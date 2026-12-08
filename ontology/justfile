@@ -104,7 +104,7 @@ site: gen-project gen-doc
 
 # Run all tests
 [group('model development')]
-test: _test-schema _test-python _test-examples
+test: lint _test-schema _test-python _test-examples
 
 # Run linting
 [group('model development')]
