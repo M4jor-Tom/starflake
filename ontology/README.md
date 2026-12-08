@@ -36,9 +36,7 @@ keep it in the LinkML schema instead of restating it in Gherkin.
 
 Run every command inside `nix develop`, for example `nix develop --command just test`.
 
-## Documentation Website
-
-[https://M4jor-Tom.github.io/starflake-ontology](https://M4jor-Tom.github.io/starflake-ontology)
+Preview the schema documentation locally with `nix develop --command just testdoc`.
 
 ## Repository Structure
 

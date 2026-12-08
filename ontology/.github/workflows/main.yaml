@@ -51,5 +51,11 @@ jobs:
       - name: Install project
         run: uv sync --group dev
 
+      - name: Build documentation
+        if: matrix.python-version == '3.13'
+        run: |
+          just gen-doc
+          uv run mkdocs build --strict
+
       - name: Run test suite
         run: just test

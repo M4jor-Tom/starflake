@@ -22,8 +22,6 @@ description: |-
 
   Units: distances in metres, time in seconds, angles in radians.
 license: Apache-2.0
-see_also:
-  - https://M4jor-Tom.github.io/starflake-ontology
 
 prefixes:
   starflake: https://w3id.org/M4jor-Tom/starflake-ontology/

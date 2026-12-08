@@ -6,7 +6,7 @@ copyright_year: '2026'
 email: tom-vautray@hotmail.fr
 existing_license_file: ''
 full_name: theta
-gh_action_docs_preview: true
+gh_action_docs_preview: false
 gh_action_pypi: false
 github_org: M4jor-Tom
 license: Apache-2.0
