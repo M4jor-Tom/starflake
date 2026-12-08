@@ -7,7 +7,7 @@ One commit of this repository records one commit of each Starflake component:
 - [`design`](https://github.com/M4jor-Tom/starflake.design): the gameplay
   specification the game is tested against.
 - [`ontology`](https://github.com/M4jor-Tom/starflake.ontology.linkml): the
-  domain model the game's types are generated from.
+  domain model and predefined starting galaxy shared by Starflake implementations.
 
 ## Restore a snapshot
 
