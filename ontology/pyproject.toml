@@ -29,7 +29,7 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-include = ["/src/**/*.yaml"]
+include = ["/src/**/*.yaml", "/data/core.json"]
 sources = ["src"]
 
 [tool.hatch.version]

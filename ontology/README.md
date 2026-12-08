@@ -2,7 +2,13 @@
 
 # starflake-ontology
 
-Domain ontology for the Starflake space exploration game
+The Starflake universe: its domain model and its predefined starting galaxy.
+
+Edit [`data/core.json`](data/core.json) to change the shared starting systems,
+ships, weapons, asteroids and raiders. It is a `Galaxy` instance validated by
+`just test`, not a test fixture or a saved game. Implementations can consume it
+from the same revision as the schema; systems discovered or generated during
+play are not written back here.
 
 ## Ontology graph
 
