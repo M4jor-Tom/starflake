@@ -39,14 +39,14 @@ classes:
         range: Distance
         required: true
 
-  ShipClass:
+  ShipBlueprint:
     in_subset: [content]
     is_a: NamedThing
     description: A ship design that pilot and raider ships are built from.
     slots: [structural_materials]
     attributes:
       structure_max_hp:
-        description: Maximum structure HP for ships of this class.
+        description: Maximum structure HP for ships built from this blueprint.
         range: Amount
         required: true
       max_speed:
@@ -84,14 +84,14 @@ classes:
         range: Speed
         required: true
       weapons:
-        description: Weapons mounted on every ship of this class.
+        description: Weapons mounted on every ship built from this blueprint.
         range: WeaponType
         multivalued: true
         inlined: false
 
 slots:
-  ship_class:
+  ship_blueprint:
     description: The ship design.
-    range: ShipClass
+    range: ShipBlueprint
     required: true
     inlined: false

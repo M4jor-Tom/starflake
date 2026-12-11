@@ -15,7 +15,7 @@ description: |-
 
   The schema has two layers:
 
-  * **Content** (`Galaxy`): what exists, such as ship classes, weapons,
+  * **Content** (`Galaxy`): what exists, such as ship blueprints, weapons,
     raider and asteroid types, and the star systems.
   * **State** (`GalaxyState`): what is where at one moment, which references
     content by identifier.

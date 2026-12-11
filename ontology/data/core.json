@@ -27,7 +27,7 @@
       "max_range": 1100
     }
   ],
-  "ship_classes": [
+  "ship_blueprints": [
     {
       "id": "scout",
       "name": "Scout",
@@ -79,7 +79,7 @@
     {
       "id": "pirate",
       "name": "Pirate",
-      "ship_class": "raider",
+      "ship_blueprint": "raider",
       "detection_range": 800,
       "fuel_yield": 15,
       "keep_distance": 250
@@ -87,7 +87,7 @@
     {
       "id": "enforcer",
       "name": "Enforcer",
-      "ship_class": "gunship",
+      "ship_blueprint": "gunship",
       "detection_range": 1000,
       "fuel_yield": 40,
       "keep_distance": 250

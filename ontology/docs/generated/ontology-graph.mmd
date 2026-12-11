@@ -73,7 +73,7 @@ Region {
 Ship {
     string id
 }
-ShipClass {
+ShipBlueprint {
     Amount acceleration
     Amount fuel_capacity
     Speed max_speed
@@ -134,7 +134,7 @@ FuelPod ||--|o Vector3D : "velocity"
 FuelPod ||--|| Vector3D : "position"
 Galaxy ||--}o AsteroidType : "asteroid_types"
 Galaxy ||--}o RaiderType : "raider_types"
-Galaxy ||--}o ShipClass : "ship_classes"
+Galaxy ||--}o ShipBlueprint : "ship_blueprints"
 Galaxy ||--}o SolidMaterial : "materials"
 Galaxy ||--}o WeaponType : "weapon_types"
 Galaxy ||--}| StarSystem : "star_systems"
@@ -146,7 +146,7 @@ PilotShip ||--|o Attitude : "orientation"
 PilotShip ||--|o Vector3D : "velocity"
 PilotShip ||--|| DamageableComponent : "structure"
 PilotShip ||--|| Pilot : "pilot"
-PilotShip ||--|| ShipClass : "ship_class"
+PilotShip ||--|| ShipBlueprint : "ship_blueprint"
 PilotShip ||--|| StarSystem : "current_system"
 PilotShip ||--|| Vector3D : "position"
 RaiderPack ||--|| RaiderType : "raider_type"
@@ -156,14 +156,14 @@ RaiderShip ||--|o Vector3D : "velocity"
 RaiderShip ||--|| DamageableComponent : "structure"
 RaiderShip ||--|| RaiderType : "raider_type"
 RaiderShip ||--|| Vector3D : "position"
-RaiderType ||--|| ShipClass : "ship_class"
+RaiderType ||--|| ShipBlueprint : "ship_blueprint"
 Region ||--|| Vector3D : "center"
 Ship ||--|o Attitude : "orientation"
 Ship ||--|o Vector3D : "velocity"
 Ship ||--|| DamageableComponent : "structure"
 Ship ||--|| Vector3D : "position"
-ShipClass ||--}o SolidMaterial : "structural_materials"
-ShipClass ||--}o WeaponType : "weapons"
+ShipBlueprint ||--}o SolidMaterial : "structural_materials"
+ShipBlueprint ||--}o WeaponType : "weapons"
 SpaceEntity ||--|o Attitude : "orientation"
 SpaceEntity ||--|o Vector3D : "velocity"
 SpaceEntity ||--|| Vector3D : "position"

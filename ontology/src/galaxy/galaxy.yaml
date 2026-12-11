@@ -28,13 +28,13 @@ classes:
         multivalued: true
         inlined_as_list: true
       weapon_types:
-        description: Weapons that ship classes mount.
+        description: Weapons specified by ship blueprints.
         range: WeaponType
         multivalued: true
         inlined_as_list: true
-      ship_classes:
+      ship_blueprints:
         description: Ship designs that pilot and raider ships are built from.
-        range: ShipClass
+        range: ShipBlueprint
         multivalued: true
         inlined_as_list: true
       raider_types:

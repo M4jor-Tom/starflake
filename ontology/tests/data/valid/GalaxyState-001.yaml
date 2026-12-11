@@ -7,7 +7,7 @@ pilots:
 pilot_ships:
   - id: ship-1
     pilot: pilot-1
-    ship_class: scout
+    ship_blueprint: scout
     current_system: sol
     structure: {current_hp: 85, max_hp: 100}
     fuel: 25

@@ -50,7 +50,7 @@ classes:
     is_a: Ship
     description: A ship flown by a pilot.
     slots:
-      - ship_class
+      - ship_blueprint
     attributes:
       pilot:
         description: The pilot flying the ship.
@@ -63,7 +63,7 @@ classes:
         required: true
         inlined: false
       fuel:
-        description: Fuel in the tank, at most the ship class fuel_capacity.
+        description: Fuel in the tank, at most the fuel_capacity specified by its ship blueprint.
         range: Amount
         required: true
 

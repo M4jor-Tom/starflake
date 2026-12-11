@@ -1,4 +1,4 @@
-# A small galaxy: two systems in a line, one weapon, two ship classes.
+# A small galaxy: two systems in a line, one weapon, two ship blueprints.
 id: milky_way
 name: Milky Way
 materials:
@@ -15,7 +15,7 @@ weapon_types:
     fire_rate: 4
     projectile_speed: 600
     max_range: 1200
-ship_classes:
+ship_blueprints:
   - id: scout
     name: Scout
     structure_max_hp: 100
@@ -41,7 +41,7 @@ ship_classes:
 raider_types:
   - id: pirate
     name: Pirate
-    ship_class: cutter
+    ship_blueprint: cutter
     detection_range: 800
     keep_distance: 250
     fuel_yield: 15
