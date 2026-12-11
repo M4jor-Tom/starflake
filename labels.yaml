@@ -4,7 +4,7 @@
 labels:
   - name: triage
     color: "fbca04"
-    description: Not yet refined
+    description: Scope not yet decided; use instead of component labels
   - name: bug
     color: "d73a4a"
     description: Something isn't working
@@ -20,3 +20,24 @@ labels:
   - name: ontology
     color: "0e8a16"
     description: Concerns the ontology
+  - name: intaken
+    color: "c5def5"
+    description: Report recorded; specification not yet complete
+  - name: specified
+    color: "bfdadc"
+    description: Requirements and acceptance criteria documented for all scopes
+  - name: built
+    color: "1d76db"
+    description: Implementation complete across all scopes
+  - name: reviewed
+    color: "d4c5f9"
+    description: Work reviewed; awaiting approval
+  - name: approved
+    color: "c2e0c6"
+    description: Reviewed work accepted for completion
+  - name: needing human
+    color: "e99695"
+    description: Blocked on a human decision; see issue comment for next step
+  - name: done
+    color: "0e8a16"
+    description: Accepted work delivered and issue closed

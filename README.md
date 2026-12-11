@@ -39,3 +39,12 @@ nix develop -c gen-csharp "ontology/$schema" -d "$out"
 
 Report problems and ideas for any part of Starflake in one place:
 <https://github.com/M4jor-Tom/starflake/issues/new/choose>.
+
+New reports start with `triage` and `intaken`. Once scope is agreed, replace
+`triage` with one or more of `ontology`, `design`, and `game`. `bug` and
+`enhancement` describe the kind of report, not its scope or progress.
+
+Use exactly one progression label: `intaken` → `specified` → `built` →
+`reviewed` → `approved` → `done`. Advance only when all scoped work meets that
+stage. If a human decision blocks progress, replace the stage with
+`needing human` and comment with the question and the stage to return to.
