@@ -1,5 +1,9 @@
 # Run every check.
-test: lint snapshot-test snapshot-check
+test: vocabulary lint snapshot-test snapshot-check
+
+# Check terminology in the workspace and every checked-out component.
+vocabulary:
+    @status=0; git grep --recurse-submodules -nIi '[h]ull' || status=$?; test "$status" = 1
 
 # Lint every tracked file with its linter's defaults.
 lint:
