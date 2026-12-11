@@ -34,7 +34,7 @@ missing. Reaching that temperature does not establish that exposed ice becomes
 liquid in vacuum or that an object is destroyed.
 
 “What happens when the pilot attempts that jump without enough fuel?” belongs in
-[design/features/jump.feature](https://github.com/M4jor-Tom/starflake.design/blob/master/features/jump.feature):
+[design.game/features/jump.feature](https://github.com/M4jor-Tom/starflake.design.game/blob/master/features/jump.feature):
 it specifies what the game does. If a statement only names a field or its type,
 keep it in the LinkML schema instead of restating it in Gherkin.
 
