@@ -1,4 +1,4 @@
-# A small galaxy: two systems in a line, one weapon, two hulls.
+# A small galaxy: two systems in a line, one weapon, two ship classes.
 id: milky_way
 name: Milky Way
 materials:
@@ -18,7 +18,7 @@ weapon_types:
 ship_classes:
   - id: scout
     name: Scout
-    max_hull: 100
+    structure_max_hp: 100
     max_speed: 250
     acceleration: 80
     turn_rate: 2.5
@@ -29,7 +29,7 @@ ship_classes:
     weapons: [pulse_laser]
   - id: cutter
     name: Cutter
-    max_hull: 40
+    structure_max_hp: 40
     max_speed: 200
     acceleration: 60
     turn_rate: 2.0

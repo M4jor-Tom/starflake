@@ -21,6 +21,10 @@ Attitude {
     float y
     float z
 }
+DamageableComponent {
+    Amount current_hp
+    Amount max_hp
+}
 FuelPod {
     Amount fuel_amount
     string id
@@ -46,7 +50,6 @@ Pilot {
 PilotShip {
     Amount fuel
     string id
-    Amount hull
 }
 RaiderPack {
     integer count
@@ -54,7 +57,6 @@ RaiderPack {
 }
 RaiderShip {
     string id
-    Amount hull
 }
 RaiderType {
     Distance detection_range
@@ -69,15 +71,14 @@ Region {
     Distance radius
 }
 Ship {
-    Amount hull
     string id
 }
 ShipClass {
     Amount acceleration
     Amount fuel_capacity
-    Amount max_hull
     Speed max_speed
     Distance scoop_radius
+    Amount structure_max_hp
     Distance tractor_range
     Speed tractor_speed
     Amount turn_rate
@@ -143,6 +144,7 @@ GalaxyState ||--}o StarSystemState : "system_states"
 GalaxyState ||--}| Pilot : "pilots"
 PilotShip ||--|o Attitude : "orientation"
 PilotShip ||--|o Vector3D : "velocity"
+PilotShip ||--|| DamageableComponent : "structure"
 PilotShip ||--|| Pilot : "pilot"
 PilotShip ||--|| ShipClass : "ship_class"
 PilotShip ||--|| StarSystem : "current_system"
@@ -151,12 +153,14 @@ RaiderPack ||--|| RaiderType : "raider_type"
 RaiderPack ||--|| Vector3D : "center"
 RaiderShip ||--|o Attitude : "orientation"
 RaiderShip ||--|o Vector3D : "velocity"
+RaiderShip ||--|| DamageableComponent : "structure"
 RaiderShip ||--|| RaiderType : "raider_type"
 RaiderShip ||--|| Vector3D : "position"
 RaiderType ||--|| ShipClass : "ship_class"
 Region ||--|| Vector3D : "center"
 Ship ||--|o Attitude : "orientation"
 Ship ||--|o Vector3D : "velocity"
+Ship ||--|| DamageableComponent : "structure"
 Ship ||--|| Vector3D : "position"
 ShipClass ||--}o SolidMaterial : "structural_materials"
 ShipClass ||--}o WeaponType : "weapons"

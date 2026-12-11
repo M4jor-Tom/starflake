@@ -31,7 +31,7 @@
     {
       "id": "scout",
       "name": "Scout",
-      "max_hull": 100,
+      "structure_max_hp": 100,
       "max_speed": 260,
       "acceleration": 120,
       "turn_rate": 1.8,
@@ -46,7 +46,7 @@
     {
       "id": "raider",
       "name": "Raider",
-      "max_hull": 40,
+      "structure_max_hp": 40,
       "max_speed": 180,
       "acceleration": 70,
       "turn_rate": 1.1,
@@ -61,7 +61,7 @@
     {
       "id": "gunship",
       "name": "Gunship",
-      "max_hull": 120,
+      "structure_max_hp": 120,
       "max_speed": 140,
       "acceleration": 50,
       "turn_rate": 0.8,

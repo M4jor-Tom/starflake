@@ -33,7 +33,7 @@ classes:
         multivalued: true
         inlined_as_list: true
       ship_classes:
-        description: Hull designs that pilot and raider ships are built from.
+        description: Ship designs that pilot and raider ships are built from.
         range: ShipClass
         multivalued: true
         inlined_as_list: true

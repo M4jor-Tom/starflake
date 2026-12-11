@@ -18,7 +18,7 @@ classes:
     in_subset: [content]
     is_a: NamedThing
     description: >-
-      A raider archetype: which hull it flies, when it engages, how close it
+      A raider archetype: which ship class it flies, when it engages, how close it
       fights, and what it leaves when destroyed.
     slots:
       - ship_class

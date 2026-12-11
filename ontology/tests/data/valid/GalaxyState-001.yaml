@@ -9,7 +9,7 @@ pilot_ships:
     pilot: pilot-1
     ship_class: scout
     current_system: sol
-    hull: 85
+    structure: {current_hp: 85, max_hp: 100}
     fuel: 25
     position: {x: 1900, y: 10, z: 480}
     velocity: {x: 0, y: 0, z: 0}
@@ -24,7 +24,7 @@ system_states:
     raider_ships:
       - id: raider-1
         raider_type: pirate
-        hull: 40
+        structure: {current_hp: 40, max_hp: 40}
         position: {x: -2950, y: 180, z: 20}
     fuel_pods:
       - id: pod-1

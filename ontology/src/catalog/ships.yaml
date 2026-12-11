@@ -2,7 +2,7 @@
 id: https://w3id.org/M4jor-Tom/starflake-ontology/schema/catalog/ships
 name: starflake-catalog-ships
 title: Starflake ships
-description: Ship hull designs and the weapons they mount.
+description: Ship designs and the weapons they mount.
 license: Apache-2.0
 
 prefixes:
@@ -21,7 +21,7 @@ classes:
     description: A ship-mounted weapon that fires projectiles.
     attributes:
       damage:
-        description: Hull or integrity points removed per hit.
+        description: Structure HP or asteroid integrity removed per hit.
         range: Amount
         required: true
       fire_rate:
@@ -42,11 +42,11 @@ classes:
   ShipClass:
     in_subset: [content]
     is_a: NamedThing
-    description: A hull design that pilot and raider ships are built from.
+    description: A ship design that pilot and raider ships are built from.
     slots: [structural_materials]
     attributes:
-      max_hull:
-        description: Hull points of an undamaged ship.
+      structure_max_hp:
+        description: Maximum structure HP for ships of this class.
         range: Amount
         required: true
       max_speed:
@@ -91,7 +91,7 @@ classes:
 
 slots:
   ship_class:
-    description: The hull design.
+    description: The ship design.
     range: ShipClass
     required: true
     inlined: false

@@ -9,6 +9,6 @@ pilot_ships:
     pilot: pilot-1
     ship_class: scout
     current_system: sol
-    hull: 100
+    structure: {current_hp: 100, max_hp: 100}
     fuel: -5
     position: {x: 0, y: 0, z: 0}

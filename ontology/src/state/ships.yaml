@@ -20,15 +20,29 @@ classes:
     is_a: NamedThing
     description: A person who flies a ship. Other pilots know them by name.
 
+  DamageableComponent:
+    in_subset: [state]
+    description: Installed component with its own remaining and maximum hit points.
+    attributes:
+      current_hp:
+        description: Remaining hit points of this component.
+        range: Amount
+        required: true
+      max_hp:
+        description: Hit points of this component when undamaged.
+        range: Amount
+        required: true
+
   Ship:
     in_subset: [state]
     abstract: true
     is_a: SpaceEntity
     description: A flying, armed entity that can be destroyed.
     attributes:
-      hull:
-        description: Remaining hull points. The ship is destroyed at zero.
-        range: Amount
+      structure:
+        description: Load-bearing component. The ship is destroyed at zero structure HP.
+        range: DamageableComponent
+        inlined: true
         required: true
 
   PilotShip:
@@ -56,6 +70,6 @@ classes:
   RaiderShip:
     in_subset: [state]
     is_a: Ship
-    description: A hostile ship. Its hull design comes from its raider type.
+    description: A hostile ship. Its ship design comes from its raider type.
     slots:
       - raider_type

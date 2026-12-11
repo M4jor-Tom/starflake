@@ -20,7 +20,7 @@ types:
     uri: xsd:float
     base: float
     minimum_value: 0
-    description: A non-negative quantity such as hull points, damage or fuel.
+    description: A non-negative quantity such as structure HP, damage or fuel.
   Distance:
     typeof: float
     uri: xsd:float

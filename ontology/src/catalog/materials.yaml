@@ -2,7 +2,7 @@
 id: https://w3id.org/M4jor-Tom/starflake-ontology/schema/catalog/materials
 name: starflake-catalog-materials
 title: Starflake materials
-description: Solid materials and their use in hulls and asteroids.
+description: Solid materials and their use in ship structures and asteroids.
 license: Apache-2.0
 
 prefixes:
