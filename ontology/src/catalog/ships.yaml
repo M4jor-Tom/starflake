@@ -15,10 +15,10 @@ imports:
   - ../core/quantities
 
 classes:
-  WeaponType:
+  WeaponBlueprint:
     in_subset: [content]
     is_a: NamedThing
-    description: A ship-mounted weapon that fires projectiles.
+    description: The design of a ship-mounted weapon that fires projectiles.
     attributes:
       damage:
         description: Structure HP or asteroid integrity removed per hit.
@@ -85,7 +85,7 @@ classes:
         required: true
       weapons:
         description: Weapons mounted on every ship built from this blueprint.
-        range: WeaponType
+        range: WeaponBlueprint
         multivalued: true
         inlined: false
 

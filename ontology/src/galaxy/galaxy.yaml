@@ -27,9 +27,9 @@ classes:
         range: SolidMaterial
         multivalued: true
         inlined_as_list: true
-      weapon_types:
-        description: Weapons specified by ship blueprints.
-        range: WeaponType
+      weapon_blueprints:
+        description: Weapon designs available to ship blueprints.
+        range: WeaponBlueprint
         multivalued: true
         inlined_as_list: true
       ship_blueprints:

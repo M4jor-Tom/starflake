@@ -1,7 +1,7 @@
 {
   "id": "local_cluster",
   "name": "Local cluster",
-  "weapon_types": [
+  "weapon_blueprints": [
     {
       "id": "pulse_laser",
       "name": "Pulse laser",

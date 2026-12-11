@@ -112,7 +112,7 @@ Vector3D {
     float y
     float z
 }
-WeaponType {
+WeaponBlueprint {
     Amount damage
     Amount fire_rate
     Distance max_range
@@ -136,7 +136,7 @@ Galaxy ||--}o AsteroidType : "asteroid_types"
 Galaxy ||--}o RaiderType : "raider_types"
 Galaxy ||--}o ShipBlueprint : "ship_blueprints"
 Galaxy ||--}o SolidMaterial : "materials"
-Galaxy ||--}o WeaponType : "weapon_types"
+Galaxy ||--}o WeaponBlueprint : "weapon_blueprints"
 Galaxy ||--}| StarSystem : "star_systems"
 GalaxyState ||--|| Galaxy : "galaxy"
 GalaxyState ||--}o PilotShip : "pilot_ships"
@@ -163,7 +163,7 @@ Ship ||--|o Vector3D : "velocity"
 Ship ||--|| DamageableComponent : "structure"
 Ship ||--|| Vector3D : "position"
 ShipBlueprint ||--}o SolidMaterial : "structural_materials"
-ShipBlueprint ||--}o WeaponType : "weapons"
+ShipBlueprint ||--}o WeaponBlueprint : "weapons"
 SpaceEntity ||--|o Attitude : "orientation"
 SpaceEntity ||--|o Vector3D : "velocity"
 SpaceEntity ||--|| Vector3D : "position"

@@ -8,7 +8,7 @@ materials:
   - id: water_ice
     name: water ice
     reference_melting_point: 273.15
-weapon_types:
+weapon_blueprints:
   - id: pulse_laser
     name: Pulse laser
     damage: 10

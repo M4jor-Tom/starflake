@@ -12,7 +12,7 @@ ontology/src/
 │   └── geometry.yaml           # Vector3D and Attitude
 ├── catalog/
 │   ├── materials.yaml          # Solid materials and structural composition
-│   ├── ships.yaml              # Ship designs and weapon types
+│   ├── ships.yaml              # Ship and weapon blueprints
 │   └── encounters.yaml         # Raider and asteroid types and their fuel yields
 ├── galaxy/
 │   ├── galaxy.yaml             # Galaxy content root
