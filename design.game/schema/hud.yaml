@@ -1,0 +1,107 @@
+---
+id: https://w3id.org/M4jor-Tom/starflake-design/hud
+name: starflake-design-hud
+title: "Starflake design: hud"
+description: "What the player sees: readouts and messages."
+
+prefixes:
+  starflake_design: https://w3id.org/M4jor-Tom/starflake-design/
+  linkml: https://w3id.org/linkml/
+default_prefix: starflake_design
+default_range: string
+
+imports:
+  - linkml:types
+  - ../.ontology/src/starflake_ontology
+
+classes:
+
+  Hud:
+    tree_root: true
+    description: What the player sees. The heads-up display drawn over the game.
+    attributes:
+      message_duration_seconds:
+        description: How long a message stays on screen.
+        range: float
+        required: true
+        minimum_value: 0
+      number_decimals:
+        description: Decimals every number is rounded to when shown.
+        range: integer
+        required: true
+        minimum_value: 0
+      readouts:
+        description: >-
+          Permanent elements, listed top to bottom within an anchor. Readouts
+          that are wordings of the same line are alternatives; the features
+          state which one is shown when.
+        range: HudReadout
+        required: true
+        multivalued: true
+        inlined_as_list: true
+      messages:
+        description: Temporary messages, shown one at a time at the top centre of the screen.
+        range: HudMessage
+        required: true
+        multivalued: true
+        inlined_as_list: true
+
+  HudReadout:
+    description: A permanent element of the display.
+    slots: [id]
+    attributes:
+      anchor:
+        description: Where on the screen the readout sits.
+        range: HudAnchor
+        required: true
+      text:
+        description: >-
+          What it shows. `{field}` placeholders name HudField values.
+          `{key:action}` placeholders show the inputs bound to a ControlAction,
+          as the HUD feature states.
+        required: true
+
+  HudMessage:
+    description: A temporary message.
+    slots: [id]
+    attributes:
+      text:
+        description: What it says. Takes the same placeholders as a readout.
+        required: true
+
+enums:
+
+  HudAnchor:
+    description: A position on the screen. Lists only the anchors in use.
+    permissible_values:
+      top_left:
+      center:
+      bottom_center:
+
+  HudField:
+    description: A value a HUD text can show through a `{placeholder}`.
+    permissible_values:
+      system_name:
+        description: Name of the star system the pilot ship is in.
+      star_class:
+        description: Spectral class of that system's star.
+      structure_hp:
+        description: Current structure HP of the pilot ship.
+      structure_max_hp:
+        description: Maximum structure HP of the pilot ship.
+      fuel:
+        description: Fuel the pilot ship holds.
+      fuel_capacity:
+        description: Fuel capacity of its ship blueprint.
+      target_name:
+        description: Name of the selected jump target.
+      fuel_missing:
+        description: Fuel still needed to reach the current system's jump fuel cost.
+      jump_fuel_cost:
+        description: Jump fuel cost of the current system.
+      asteroid_count:
+        description: Asteroids left in the current system.
+      raider_count:
+        description: Raider ships left in the current system.
+      fuel_pod_count:
+        description: Fuel pods floating in the current system.

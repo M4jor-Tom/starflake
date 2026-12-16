@@ -1,0 +1,4 @@
+# Ontology release this specification is written against.
+# Bump ONTOLOGY_REF, run `just test`, fix what breaks, commit.
+ONTOLOGY_REPO=https://github.com/M4jor-Tom/starflake.ontology.linkml.git
+ONTOLOGY_REF=8707b17db60f85f051c90b8e0b3c066b0c04f073

@@ -1,0 +1,7 @@
+extends: recommended
+rules:
+  standard_naming:
+    # Keep LinkML's snake-case slot pattern plus the imported vector components.
+    slot_pattern: "[a-z][_a-z0-9]+|[xyzw]"
+    # PhysicalKey literals used by controls. LinkML matches these names globally.
+    exclude: [KeyW, KeyS, KeyA, KeyD, KeyQ, KeyE, KeyJ, ArrowUp, ArrowDown, Space, Tab, Escape]

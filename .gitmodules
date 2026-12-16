@@ -2,7 +2,3 @@
 	path = game.godot.cs
 	url = https://github.com/M4jor-Tom/starflake.game.godot.cs.git
 	branch = master
-[submodule "design"]
-	path = design.game
-	url = https://github.com/M4jor-Tom/starflake.design.game.git
-	branch = master
