@@ -12,7 +12,7 @@ default_range: string
 
 imports:
   - linkml:types
-  - ../.ontology/src/starflake_ontology
+  - ../../ontology/src/starflake_ontology
 
 classes:
 

@@ -75,7 +75,7 @@ def not_positive(values: dict[str, object]) -> set[str]:
     return {path for path in POSITIVE if values[path] <= 0}
 
 
-def test_schema_imports_the_pinned_ontology():
+def test_schema_imports_the_workspace_ontology():
     view = SchemaView(str(SCHEMA))
     assert "Vector3D" in view.all_classes()
     assert {"Distance", "Speed", "Amount"} <= set(view.all_types())

@@ -3,7 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- Tests/Features is synced from the design release: keep generated code-behind in obj/ -->
+    <!-- Tests/Features is synced from design.game: keep generated code-behind in obj/ -->
     <ReqnrollUseIntermediateOutputPathForCodeBehind>true</ReqnrollUseIntermediateOutputPathForCodeBehind>
   </PropertyGroup>
   <ItemGroup>

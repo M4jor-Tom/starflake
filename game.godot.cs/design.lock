@@ -1,4 +1,0 @@
-# Design release (gameplay specification) the game consumes.
-# Bump DESIGN_REF, run tools/sync-design.sh, fix the bindings, commit.
-DESIGN_REPO=https://github.com/M4jor-Tom/starflake.design.game.git
-DESIGN_REF=d7943a57fb80df74dc9a58d279fea4053ec1b5e3

@@ -4,9 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir "$tmp/game"
-git ls-files -co --exclude-standard -z | tar --null -T - -cf - | tar -xf - -C "$tmp/game"
-cd "$tmp/game"
+cd ..
+git ls-files -z -- game.godot.cs ontology design.game | tar --null -T - -cf - | tar -xf - -C "$tmp"
+cd "$tmp/game.godot.cs"
 
 reject() {
   local diagnostic=$1
@@ -22,6 +22,18 @@ reject() {
 snapshots() {
   find Domain/Generated Design/Generated content/Generated Tests/Features spec -type f -print0 | sort -z | xargs -0 sha256sum
 }
+
+# Uncommitted edits must be visible to --check without publishing any files.
+snapshots > "$tmp/before"
+printf '\n' >> ../ontology/data/core.json
+printf '\n' >> ../design.game/features/camera.feature
+reject core.json just content
+reject camera.feature just design
+snapshots | diff -u "$tmp/before" -
+just generate
+cmp ../ontology/data/core.json content/Generated/core.json
+cmp ../design.game/features/camera.feature Tests/Features/camera.feature
+just check-generated
 
 echo 'local edit' > Design/Generated/notes.txt
 snapshots > "$tmp/before"
