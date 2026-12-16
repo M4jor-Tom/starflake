@@ -1,4 +1,0 @@
-[submodule "game"]
-	path = game.godot.cs
-	url = https://github.com/M4jor-Tom/starflake.game.godot.cs.git
-	branch = master

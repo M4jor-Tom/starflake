@@ -1,0 +1,13 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>Starflake</RootNamespace>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <!-- Export omits GodotSharpEditor and adds the desktop runtime graph. -->
+  <PropertyGroup Condition="'$(Configuration)' != 'Debug'">
+    <RuntimeIdentifiers>linux-x64;linux-arm64</RuntimeIdentifiers>
+    <NuGetLockFilePath>packages.export.lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+</Project>

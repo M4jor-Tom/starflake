@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Game/Main.cs" id="1"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1")
+ContentFile = "res://content/Generated/core.json"
+SpecDirectory = "res://spec"

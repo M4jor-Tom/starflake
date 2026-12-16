@@ -1,0 +1,36 @@
+---
+name: Test
+
+on:  # yamllint disable-line rule:truthy
+  push:
+    branches: [master]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  test:
+    name: ${{ matrix.runner == 'ubuntu-latest' && 'test' || 'Nix app (ARM64)' }}
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The same Godot, .NET SDK and uv as `nix develop` gives locally.
+      - name: Install Nix
+        uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9  # v32.0.0
+
+      - name: Run every check
+        if: matrix.runner == 'ubuntu-latest'
+        run: nix develop --command just test
+
+      - name: Boot the Nix app outside the checkout
+        run: |
+          nix build --no-link
+          # Hosted runners have no audio device; keep the graphical smoke test.
+          tools/boot-check.sh -- xvfb-run -a nix run "$PWD" -- --audio-driver Dummy

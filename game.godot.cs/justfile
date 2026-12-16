@@ -1,0 +1,29 @@
+# Run every check: analyzers, the acceptance scenarios, the boot check, the content and the design pin.
+test: build acceptance boot package content design
+
+# Compile the C# and the tests. Analyzer findings and warnings fail the build.
+build:
+    # NuGet creates a missing lock even in locked mode.
+    test -s packages.lock.json && test -s Tests/packages.lock.json && test -s packages.export.lock.json
+    dotnet restore Tests --locked-mode
+    dotnet build Tests --no-restore
+
+# Run the unit tests and acceptance scenarios.
+acceptance: build
+    dotnet test Tests --no-build
+
+# Boot the game headless on the real content and spec, open and close the pause menu; fail on any error.
+boot: build
+    tools/boot-check.sh
+
+# Export and boot the self-contained Linux game outside this checkout.
+package: build
+    tools/package-check.sh
+
+# Check the generated domain classes and starting galaxy against the pinned ontology.
+content:
+    tools/sync-ontology.sh --check
+
+# Check that spec/*.json, Tests/Features and Design/Generated match the pinned design release.
+design:
+    tools/sync-design.sh --check
