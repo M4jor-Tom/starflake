@@ -1,4 +1,5 @@
-# Shared by the two snapshot consumers. Stage on the same filesystem so publication uses renames.
+#!/usr/bin/env bash
+# Stage on the same filesystem so publication uses renames.
 prepare() {
   local marker=$1/.gdignore
   shift
@@ -14,8 +15,15 @@ prepare() {
   tmp=$(mktemp -d "$PWD/.sync.XXXXXXXX")
   out=$tmp/out
   trap 'rm -rf "$tmp"' EXIT
-  UV_PROJECT_ENVIRONMENT="$PWD/tools/.venv" uv sync --project tools --locked --quiet
-  export PATH="$PWD/tools/.venv/bin:$PATH"
+  # The Nix application links gen-csharp from its locked Python environment.
+  # Use its matching validator and PyYAML, never the developer's ambient Python.
+  local cli
+  cli=$(realpath "$(command -v gen-csharp)")
+  test -x "${cli%/*}/linkml-validate" && test -x "${cli%/*}/python" || {
+    echo 'missing generator environment; run inside nix develop' >&2
+    exit 1
+  }
+  export PATH="${cli%/*}:$PATH"
 }
 
 generate() {
