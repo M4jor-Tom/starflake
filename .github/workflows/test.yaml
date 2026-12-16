@@ -10,19 +10,30 @@ permissions: {}
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: ${{ matrix.runner == 'ubuntu-latest' && 'test' || 'Nix app (ARM64)' }}
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v7.0.1
+      - name: Check out repository  # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          submodules: recursive
-          # The snapshot check needs each submodule's history, not one commit.
-          fetch-depth: 0
 
-      # The same tools as `nix develop` gives locally.
-      - name: Install Nix
-        uses: cachix/install-nix-action@v32.0.0
+      - name: Install Nix  # v32.0.0
+        uses: cachix/install-nix-action@bb0495a1086c46893eee56f32fd192dfe4a15bb9
 
       - name: Run every check
-        run: nix develop --command just test
+        if: matrix.runner == 'ubuntu-latest'
+        run: nix develop --no-update-lock-file --command just test
+
+      - name: Check the native ARM64 package
+        if: matrix.runner == 'ubuntu-24.04-arm'
+        run: nix flake check --no-update-lock-file
+
+      - name: Boot the Nix app outside the checkout
+        run: |
+          # Hosted runners have no audio device; keep the graphical smoke test.
+          game.godot.cs/tools/boot-check.sh -- xvfb-run -a \
+            nix run --no-update-lock-file "$PWD" -- --audio-driver Dummy

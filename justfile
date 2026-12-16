@@ -1,46 +1,59 @@
-# Run every check.
-test: vocabulary lint snapshot-test snapshot-check
+# Full gate. Never regenerate the game's inputs before checking them.
+test: vocabulary lint check-generated ontology design game release
 
-# Check terminology in the workspace and every checked-out component.
+# Refresh from the working tree, including unpublished schema and spec edits.
+generate:
+    just -f ontology/justfile gen-graph
+    just -f game.godot.cs/justfile generate
+
+# A development build refreshes inputs. Plain `nix build` does not.
+build: generate
+    @new=$(git ls-files -o --exclude-standard -- game.godot.cs); \
+      if [ -n "$new" ]; then \
+        printf 'Nix needs new game files staged first:\n%s\n' "$new" >&2; exit 1; \
+      fi
+    nix build --no-update-lock-file --no-link --print-out-paths
+
+check-generated:
+    just -f game.godot.cs/justfile check-generated
+
+ontology:
+    just -f ontology/justfile test
+
+design:
+    just -f design.game/justfile test
+
+game:
+    just -f game.godot.cs/justfile verify
+
+release:
+    bash tools/check-dependencies.sh
+    nix flake check --no-update-lock-file
+
 vocabulary:
-    @status=0; git grep --recurse-submodules -nIi '[h]ull' || status=$?; test "$status" = 1
+    @status=0; git grep -nIi '[h]ull' || status=$?; test "$status" = 1
 
-# Lint every tracked file with its linter's defaults.
 lint:
     just --unstable --fmt --check
-    nixfmt --check flake.nix
-    shellcheck $(git ls-files '*.sh' .githooks)
+    just -f design.game/justfile --unstable --fmt --check
+    just -f game.godot.cs/justfile --unstable --fmt --check
+    nixfmt --check $(git ls-files '*.nix')
+    shellcheck -x -P game.godot.cs $(git ls-files '*.sh' .githooks)
     yamllint .github labels.yaml
+    cd ontology && yamllint $(git ls-files '*.yaml' '*.yml')
     actionlint
     check-jsonschema --check-metaschema labels.schema.json
     check-jsonschema --schemafile labels.schema.json labels.yaml
     check-jsonschema --schemafile https://json.schemastore.org/github-issue-forms.json $(git ls-files '.github/ISSUE_TEMPLATE/*.yaml')
     check-jsonschema --schemafile https://json.schemastore.org/github-issue-config.json .github/ISSUE_TEMPLATE/config.yml
+    yq -o=json '.' labels.yaml .github/ISSUE_TEMPLATE/*.yaml | jq -es '([.[1:][] | .labels[]] - [.[0].labels[].name]) == []'
     markdownlint-cli2 $(git ls-files '*.md')
 
-# Test tools/snapshot.sh against fixture repositories.
-snapshot-test:
-    bash tests/snapshot.test.sh
-
-# Check that every recorded submodule commit is on master or a tag of its declared repository.
-snapshot-check:
-    {{ justfile_directory() }}/tools/snapshot.sh check
-
-# Record the checked-out commits of game, design and ontology as one workspace commit.
-snapshot message="chore: snapshot":
-    {{ justfile_directory() }}/tools/snapshot.sh record {{ quote(message) }}
-
-# Create or update the shared labels in the workspace repository and every component repository.
+# Create or update definitions on the workspace tracker. Never delete labels.
 labels:
     #!/usr/bin/env bash
     set -euo pipefail
-    repos=("$(gh repo view --json nameWithOwner -q .nameWithOwner)")
-    while read -r _ url; do
-      repos+=("$(gh repo view "$url" --json nameWithOwner -q .nameWithOwner)")
-    done < <(git config -f .gitmodules --get-regexp '^submodule\..*\.url$')
-    for repo in "${repos[@]}"; do
-      yq -r '.labels[] | [.name, .color, .description] | @tsv' labels.yaml |
-        while IFS=$'\t' read -r name color description; do
-          gh label create "$name" --repo "$repo" --color "$color" --description "$description" --force
-        done
-    done
+    yq -r '.labels[] | [.name, .color, .description] | @tsv' labels.yaml |
+      while IFS=$'\t' read -r name color description; do
+        gh label create "$name" --color "$color" --description "$description" --force
+      done

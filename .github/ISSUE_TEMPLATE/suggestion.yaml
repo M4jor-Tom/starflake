@@ -1,7 +1,7 @@
 ---
 name: Suggest an idea
 description: Something you would like Starflake to let you do.
-labels: [triage, intaken, enhancement]
+labels: [triage, intaken]
 body:
   - type: textarea
     id: idea

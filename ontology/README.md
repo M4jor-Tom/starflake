@@ -1,6 +1,4 @@
-<a href="https://github.com/linkml/linkml-project-copier"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border-teal.json" alt="Copier Badge" style="max-width:100%;"/></a>
-
-# starflake-ontology
+# Starflake ontology
 
 The Starflake universe: its domain model and its predefined starting galaxy.
 
@@ -15,7 +13,8 @@ play are not written back here.
 Open the [ontology graph](docs/generated/ontology-graph.mmd) in a Mermaid viewer.
 Regenerate it with `just gen-graph`, which uses LinkML’s
 [`gen-erdiagram`](https://linkml.io/linkml/generators/erdiagram.html) to draw
-entity relationships across all classes. `just test` checks that the graph is up to date.
+entity relationships across all classes. `just test` checks that the graph
+is up to date.
 
 ## Where does a Gherkin scenario belong?
 
@@ -34,15 +33,16 @@ missing. Reaching that temperature does not establish that exposed ice becomes
 liquid in vacuum or that an object is destroyed.
 
 “What happens when the pilot attempts that jump without enough fuel?” belongs in
-[design.game/features/jump.feature](https://github.com/M4jor-Tom/starflake.design.game/blob/master/features/jump.feature):
+[design.game/features/jump.feature](../design.game/features/jump.feature):
 it specifies what the game does. If a statement only names a field or its type,
 keep it in the LinkML schema instead of restating it in Gherkin.
 
 ## Development on NixOS
 
-Run every command inside `nix develop`, for example `nix develop --command just test`.
-
-Preview the schema documentation locally with `nix develop --command just testdoc`.
+From the workspace root, run `nix develop .#ontology`, then `cd ontology`.
+Use `just test` to validate the model and `just testdoc` to preview docs.
+After editing, run `nix develop -c just generate` from the workspace root
+to update the graph and game. Commit those changes with the model.
 
 ## Repository Structure
 

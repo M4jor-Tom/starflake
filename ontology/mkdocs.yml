@@ -68,7 +68,8 @@ nav:
 exclude_docs: |
   /templates-linkml/
 
-repo_url: https://github.com/M4jor-Tom/starflake-ontology
+repo_url: https://github.com/M4jor-Tom/starflake
+edit_uri: edit/master/ontology/docs/
 
 # Uncomment this block to enable use of Google Analytics.
 # Replace the property value with your own ID.

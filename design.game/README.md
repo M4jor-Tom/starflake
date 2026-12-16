@@ -1,20 +1,18 @@
-# starflake-design
+# Starflake gameplay design
 
-Gameplay specification for Starflake: typed YAML in `spec/`, Gherkin in `features/`.
+Edit typed YAML in `spec/`, LinkML in `schema/` and Gherkin in `features/`.
+The schemas import the [workspace ontology](../ontology/src/) directly.
 
-```shell
-nix develop      # uv, Python, just
-just test        # run lint, then validate spec/ and features/
-just lint        # fetch the pin, check Python with Ruff, and lint schema/ with LinkML
-just fetch       # only fetch the pinned ontology
+From the repository root:
+
+```sh
+nix develop .#design -c just -f design.game/justfile lint
+nix develop .#design -c just -f design.game/justfile test
+nix develop -c just generate
 ```
 
-`nix develop` enables the pre-push hook in `.githooks/`, which runs `just test`.
-CI runs the same command on every pull request.
+The first command checks formatting, Python and LinkML. The second also
+validates the specification and scenarios. The third updates the game from
+local inputs. Commit the generated changes with the design.
 
-To upgrade the ontology, bump `ONTOLOGY_REF` in `design.lock` and run `just test`.
-
-## Reporting a problem
-
-Report problems and ideas for any part of Starflake in one place:
-<https://github.com/M4jor-Tom/starflake/issues/new/choose>.
+[Report a problem or idea](https://github.com/M4jor-Tom/starflake/issues/new/choose).

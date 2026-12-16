@@ -6,7 +6,7 @@ export LC_ALL=C
 
 check() {
   local system=$1 expected=$2 inputs actual
-  # Nix 2.34 changed the JSON representation of derivations.
+  # Normalize both Nix JSON formats to sorted derivation names and outputs.
   inputs=$(nix derivation show --no-update-lock-file ".#packages.$system.game" |
     jq -er '(.derivations // .)[] | (.inputs.drvs // .inputDrvs) | to_entries[] |
       (.key | split("/") | last) + " " + ((.value | if type == "array" then . else .outputs end) | sort | join(" "))' |

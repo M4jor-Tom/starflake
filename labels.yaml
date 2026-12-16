@@ -1,6 +1,5 @@
 ---
-# Labels shared by the workspace and every component repository, so that an
-# issue keeps its labels when it is transferred. Applied by `just labels`.
+# Workspace issue labels. Apply with `just labels`.
 labels:
   - name: triage
     color: "fbca04"

@@ -1,7 +1,7 @@
 # Built from:
 # https://docs.github.com/en/actions/guides/building-and-testing-python
 ---
-name: Build and test
+name: Ontology
 
 on:  # yamllint disable-line rule:truthy
   push:
@@ -14,9 +14,11 @@ env:
 permissions: {}
 
 jobs:
-  test:
-
+  ontology:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ontology
     strategy:
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
@@ -24,23 +26,20 @@ jobs:
 
     steps:
 
-      # https://github.com/actions/checkout
-      - name: Check out repository
-        uses: actions/checkout@v7.0.1
+      - name: Check out repository  # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
 
-      # https://github.com/astral-sh/setup-uv
-      - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.2
+      - name: Install uv  # v10.4.2
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         with:
           python-version: ${{ matrix.python-version }}
           enable-cache: true
-          cache-dependency-glob: "uv.lock"
+          cache-dependency-glob: ontology/uv.lock
 
-      # https://github.com/actions/setup-python
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7.1.0
+      - name: Set up Python ${{ matrix.python-version }}  # v7.1.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -49,7 +48,7 @@ jobs:
           uv tool install rust-just
 
       - name: Install project
-        run: uv sync --group dev
+        run: uv sync --locked --group dev
 
       - name: Build documentation
         if: matrix.python-version == '3.13'
