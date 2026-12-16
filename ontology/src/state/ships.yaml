@@ -63,7 +63,9 @@ classes:
         required: true
         inlined: false
       fuel:
-        description: Fuel in the tank, at most the fuel_capacity specified by its ship blueprint.
+        description: >-
+          Fuel in the tank, at most the fuel_capacity
+          specified by its ship blueprint.
         range: Amount
         required: true
 
