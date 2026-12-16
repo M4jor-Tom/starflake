@@ -28,5 +28,12 @@ public partial class PilotShip : Ship
     /// <summary>
     /// Fuel in the tank, at most the fuel_capacity specified by its ship blueprint.
     /// </summary>
-    public required float Fuel { get; set; }
+    public required Amount Fuel { get; set; }
+
+    /// <summary>
+    /// A unique identifier.
+    /// </summary>
+    public required PilotShipId Id { get; set; }
+
+    public override string IdValue => Id.Value;
 }

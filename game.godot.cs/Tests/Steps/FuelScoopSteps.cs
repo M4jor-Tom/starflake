@@ -19,16 +19,17 @@ public sealed class FuelScoopSteps(World world)
     Vector3 ShipAt => world.Sim.Ship.Position.ToGodot();
 
     [Given(@"a pilot ship whose ship blueprint has a scoop radius of ([\d.]+) metres")]
-    public void GivenAScoopRadius(float radius) => StartingBlueprint.ScoopRadius = radius;
+    public void GivenAScoopRadius(float radius) => StartingBlueprint.ScoopRadius = new(radius);
 
     [Given(@"a tractor range of ([\d.]+) metres and a tractor speed of ([\d.]+) metres per second")]
-    public void GivenATractorRangeAndSpeed(float range, float speed) => (StartingBlueprint.TractorRange, StartingBlueprint.TractorSpeed) = (range, speed);
+    public void GivenATractorRangeAndSpeed(float range, float speed) =>
+        (StartingBlueprint.TractorRange, StartingBlueprint.TractorSpeed) = (new Distance(range), new Speed(speed));
 
     [Given(@"a fuel capacity of ([\d.]+)")]
-    public void GivenAFuelCapacity(float capacity) => StartingBlueprint.FuelCapacity = capacity;
+    public void GivenAFuelCapacity(float capacity) => StartingBlueprint.FuelCapacity = new(capacity);
 
     [Given(@"the ship holds ([\d.]+) fuel")]
-    public void GivenTheShipHoldsFuel(float fuel) => world.Sim.Ship.Fuel = fuel;
+    public void GivenTheShipHoldsFuel(float fuel) => world.Sim.Ship.Fuel = new(fuel);
 
     // The pod is staged beside the ship at rest, along +X: the distance is exact, and one step follows.
     [When(@"a fuel pod is ([\d.]+) metres from the ship")]
@@ -46,7 +47,7 @@ public sealed class FuelScoopSteps(World world)
 
     void Drop(float distance, float amount)
     {
-        _pod = new FuelPod { Id = "pod", FuelAmount = amount, Position = Vector3D.From(ShipAt + Vector3.Right * distance) };
+        _pod = new FuelPod { Id = new("pod"), FuelAmount = new(amount), Position = Vector3D.From(ShipAt + Vector3.Right * distance) };
         (world.Sim.System.FuelPods ??= []).Add(_pod);
         StepOnce();
     }
@@ -71,7 +72,7 @@ public sealed class FuelScoopSteps(World world)
     public void ThenTheFuelPodStillMovesTowardTheShip()
     {
         Assert.Contains(ThePod, world.Sim.System.FuelPods ?? []);
-        World.AssertMeasured(StartingBlueprint.TractorSpeed, Closed / World.StepSeconds);
+        World.AssertMeasured(StartingBlueprint.TractorSpeed.Value, Closed / World.StepSeconds);
     }
 
     [Then("^the fuel pod (?:still )?does not move$")]

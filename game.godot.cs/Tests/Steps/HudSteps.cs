@@ -29,17 +29,17 @@ public sealed partial class HudSteps(World world)
     [Given("^a running session$")]
     public void GivenARunningSession()
     {
-        world.Sim.Ship.Structure.CurrentHp = FractionalStructureHp;
-        world.Sim.Ship.Fuel = FractionalFuel;
+        world.Sim.Ship.Structure.CurrentHp = new(FractionalStructureHp);
+        world.Sim.Ship.Fuel = new(FractionalFuel);
     }
 
     [Given(@"a pilot ship whose ship blueprint has a fuel capacity of ([\d.]+)")]
-    public void GivenAFuelCapacity(float capacity) => world.Galaxy.StartingShipBlueprint.FuelCapacity = capacity;
+    public void GivenAFuelCapacity(float capacity) => world.Galaxy.StartingShipBlueprint.FuelCapacity = new(capacity);
 
     [Given(@"a pilot ship in a star system whose jump fuel cost is ([\d.]+)")]
     public void GivenAJumpFuelCost(float cost)
     {
-        Home.JumpFuelCost = cost;
+        Home.JumpFuelCost = new(cost);
         EnsureJumpTarget();
     }
 
@@ -47,7 +47,7 @@ public sealed partial class HudSteps(World world)
     [When(@"the ship holds ([\d.]+) fuel")]
     public void WhenTheShipHoldsFuel(float fuel)
     {
-        world.Sim.Ship.Fuel = fuel;
+        world.Sim.Ship.Fuel = new(fuel);
         world.Run(World.StepSeconds);
     }
 
@@ -67,7 +67,7 @@ public sealed partial class HudSteps(World world)
         world.Sim.Ship.Fuel = messageId switch
         {
             "jumped" => Home.JumpFuelCost,
-            "jump_refused" => 0,
+            "jump_refused" => new(0),
             _ => throw new ArgumentException($"no play flashes '{messageId}'", nameof(messageId)),
         };
         world.Sim.Press(Actions.Jump);
@@ -119,9 +119,9 @@ public sealed partial class HudSteps(World world)
         var format = "F" + ((int)world.Spec.Number(slotPath)).ToString(CultureInfo.InvariantCulture);
         string Shows(float value) => value.ToString(format, CultureInfo.InvariantCulture);
         var shipBlueprint = world.Galaxy.StartingShipBlueprint;
-        Assert.Equal(world.Spec.Readout("structure_hp").Text.Replace("{structure_hp}", Shows(FractionalStructureHp)).Replace("{structure_max_hp}", Shows(shipBlueprint.StructureMaxHp)),
+        Assert.Equal(world.Spec.Readout("structure_hp").Text.Replace("{structure_hp}", Shows(FractionalStructureHp)).Replace("{structure_max_hp}", Shows(shipBlueprint.StructureMaxHp.Value)),
             Text("structure_hp"));
-        Assert.Equal(world.Spec.Readout("fuel").Text.Replace("{fuel}", Shows(FractionalFuel)).Replace("{fuel_capacity}", Shows(shipBlueprint.FuelCapacity)),
+        Assert.Equal(world.Spec.Readout("fuel").Text.Replace("{fuel}", Shows(FractionalFuel)).Replace("{fuel_capacity}", Shows(shipBlueprint.FuelCapacity.Value)),
             Text("fuel"));
     }
 

@@ -82,17 +82,18 @@ public sealed class Simulation
         if (button != null)
             throw new InvalidDataException($"menus.json: no button '{button}' in menu '{PauseMenu}'");
 
-        var pilot = new Pilot { Id = "pilot-1", Name = "Pilot" };
+        var pilot = new Pilot { Id = new("pilot-1"), Name = "Pilot" };
         var shipBlueprint = spec.Session.StartingShipBlueprint;
         var system = spec.Session.StartingSystem;
         var ship = new PilotShip
         {
-            Id = "ship-1", Pilot = pilot, ShipBlueprint = shipBlueprint, CurrentSystem = system, Structure = Rules.NewStructure(shipBlueprint), Fuel = 0,
+            Id = new("ship-1"), Pilot = pilot, ShipBlueprint = shipBlueprint, CurrentSystem = system,
+            Structure = Rules.NewStructure(shipBlueprint), Fuel = new(0),
             Position = Rules.ArrivalPoint(system, spec.Tuning),
             Velocity = Vector3D.From(Vector3.Zero),
             Orientation = Attitude.From(Quaternion.Identity),
         };
-        var state = new GalaxyState { Id = "solo", Galaxy = galaxy, Pilots = [pilot], PilotShips = [ship], SystemStates = [] };
+        var state = new GalaxyState { Id = new("solo"), Galaxy = galaxy, Pilots = [pilot], PilotShips = [ship], SystemStates = [] };
         if (state.Pilots.Count > spec.Session.MaxPlayers)
             throw new InvalidDataException(
                 $"session.json: max_players {spec.Session.MaxPlayers} is fewer than the {state.Pilots.Count} pilots of a solo session");
@@ -189,7 +190,7 @@ public sealed class Simulation
             input.Axis(Actions.YawRight, Actions.YawLeft),
             input.Axis(Actions.RollRight, Actions.RollLeft));
         Flight.Step(Ship, Ship.ShipBlueprint, turn, input.Axis(Actions.Reverse, Actions.Thrust), Spec.Tuning.Flight, dt);
-        HoldInBounds(Ship, Ship.CurrentSystem.BoundsRadius);
+        HoldInBounds(Ship, Ship.CurrentSystem.BoundsRadius.Value);
     }
 
     // The star system is a sphere: the pilot ship slides along its edge instead of leaving it.
@@ -222,7 +223,7 @@ public sealed class Simulation
         {
             var from = projectile.Position;
             var step = projectile.Velocity * dt;
-            var sweep = step.LimitLength(projectile.Weapon.MaxRange - projectile.Origin.DistanceTo(from));
+            var sweep = step.LimitLength(projectile.Weapon.MaxRange.Value - projectile.Origin.DistanceTo(from));
             var limit = 1d;
             SpaceEntity? hit = null;
             foreach (var (entity, radius) in TargetsOf(projectile))
@@ -241,7 +242,7 @@ public sealed class Simulation
                 Hit(hit, projectile.Weapon.Damage);
             }
             // ponytail: a projectile with zero net velocity never leaves its range and never expires; expire on a lifetime if that matters.
-            else if (projectile.Origin.DistanceTo(projectile.Position) > projectile.Weapon.MaxRange)
+            else if (projectile.Origin.DistanceTo(projectile.Position) > projectile.Weapon.MaxRange.Value)
                 _projectiles.Remove(projectile);
         }
     }
@@ -252,11 +253,11 @@ public sealed class Simulation
         var shipRadius = Spec.Tuning.Flight.ShipHitRadius;
         if (!projectile.ByPilot)
             return [(Ship, shipRadius)];
-        return (System.Asteroids ?? []).Select(a => ((SpaceEntity)a, a.AsteroidType.Radius))
+        return (System.Asteroids ?? []).Select(a => ((SpaceEntity)a, a.AsteroidType.Radius.Value))
             .Concat((System.RaiderShips ?? []).Select(r => ((SpaceEntity)r, shipRadius)));
     }
 
-    void Hit(SpaceEntity entity, float damage)
+    void Hit(SpaceEntity entity, Amount damage)
     {
         if (!Rules.Damage(entity, damage))
             return;

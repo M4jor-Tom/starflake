@@ -10,4 +10,10 @@ namespace Starflake.Domain;
 /// </summary>
 public partial class Pilot : NamedThing
 {
+    /// <summary>
+    /// A unique identifier.
+    /// </summary>
+    public required PilotId Id { get; set; }
+
+    public override string IdValue => Id.Value;
 }

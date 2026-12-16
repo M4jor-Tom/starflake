@@ -129,5 +129,5 @@ public static class SpecLoader
             : node;
 
     static Dictionary<string, T> Index<T>(IEnumerable<T>? things) where T : NamedThing =>
-        (things ?? []).ToDictionary(t => t.Id);
+        (things ?? []).ToDictionary(t => t.IdValue);
 }

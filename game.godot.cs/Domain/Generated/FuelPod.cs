@@ -13,5 +13,12 @@ public partial class FuelPod : SpaceEntity
     /// <summary>
     /// Fuel the pod holds.
     /// </summary>
-    public required float FuelAmount { get; set; }
+    public required Amount FuelAmount { get; set; }
+
+    /// <summary>
+    /// A unique identifier.
+    /// </summary>
+    public required FuelPodId Id { get; set; }
+
+    public override string IdValue => Id.Value;
 }

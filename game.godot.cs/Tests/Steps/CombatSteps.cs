@@ -27,7 +27,7 @@ public sealed class CombatSteps(World world)
     WeaponBlueprint NewWeapon(float damage)
     {
         _weapon = world.Galaxy.Weapon();
-        _weapon.Damage = damage;
+        _weapon.Damage = new(damage);
         return _weapon;
     }
 
@@ -41,7 +41,7 @@ public sealed class CombatSteps(World world)
     public void GivenAnotherWeaponFiring(float rate)
     {
         var weapon = world.Galaxy.Weapon(StartingBlueprint);
-        weapon.FireRate = rate;
+        weapon.FireRate = new(rate);
         _weapons.Add(weapon);
     }
 
@@ -99,7 +99,7 @@ public sealed class CombatSteps(World world)
     }
 
     [Given(@"a weapon with a projectile speed of ([\d.]+) metres per second")]
-    public void GivenAWeaponWithAProjectileSpeedOf(float speed) => world.Galaxy.Weapon(StartingBlueprint).ProjectileSpeed = speed;
+    public void GivenAWeaponWithAProjectileSpeedOf(float speed) => world.Galaxy.Weapon(StartingBlueprint).ProjectileSpeed = new(speed);
 
     [When("the ship fires the weapon")]
     public void WhenTheShipFiresTheWeapon()
@@ -128,7 +128,7 @@ public sealed class CombatSteps(World world)
     [Given(@"a projectile of a weapon with a max range of ([\d.]+) metres")]
     public void GivenAProjectileOfAWeaponWithAMaxRangeOf(float range)
     {
-        world.Galaxy.Weapon(StartingBlueprint).MaxRange = range;
+        world.Galaxy.Weapon(StartingBlueprint).MaxRange = new(range);
         WhenTheShipFiresTheWeapon();
         world.Hold();
     }
@@ -153,7 +153,7 @@ public sealed class CombatSteps(World world)
     {
         world.Galaxy.AsteroidField(world.Galaxy.StartingSystem, 1);
         _asteroid = world.Sim.System.Asteroids![0];
-        _asteroid.Integrity = integrity;
+        _asteroid.Integrity = new(integrity);
     }
 
     [Given(@"a raider ship with ([\d.]+) structure HP")]
@@ -161,7 +161,7 @@ public sealed class CombatSteps(World world)
     {
         world.Galaxy.RaiderPack(world.Galaxy.StartingSystem, 1);
         _raider = world.Sim.System.RaiderShips![0];
-        _raider.Structure.CurrentHp = structureHp;
+        _raider.Structure.CurrentHp = new(structureHp);
     }
 
     [Given(@"a projectile fired by the pilot ship from a weapon with a damage of ([\d.]+)")]
@@ -170,17 +170,17 @@ public sealed class CombatSteps(World world)
 
     [When("the path of the projectile passes within the radius of the asteroid's type")]
     public void WhenThePathPassesWithinTheAsteroidsRadius() =>
-        world.RunUntilWithin(TheProjectile, TheAsteroid, TheAsteroid.AsteroidType.Radius);
+        world.RunUntilWithin(TheProjectile, TheAsteroid, TheAsteroid.AsteroidType.Radius.Value);
 
     [When(@"the path of the projectile passes within the ""([a-z_.]+)"" of the (raider|pilot) ship")]
     public void WhenThePathPassesWithinTheHitRadiusOf(string path, string ship) =>
         world.RunUntilWithin(TheProjectile, ship == "raider" ? TheRaider : world.Sim.Ship, world.Spec.Number(path));
 
     [Then(@"the asteroid has ([\d.]+) integrity")]
-    public void ThenTheAsteroidHasIntegrity(float integrity) => Assert.Equal(integrity, TheAsteroid.Integrity);
+    public void ThenTheAsteroidHasIntegrity(float integrity) => Assert.Equal(integrity, TheAsteroid.Integrity.Value);
 
     [Then(@"the raider ship has ([\d.]+) structure HP")]
-    public void ThenTheRaiderShipHasStructureHp(float structureHp) => Assert.Equal(structureHp, TheRaider.Structure.CurrentHp);
+    public void ThenTheRaiderShipHasStructureHp(float structureHp) => Assert.Equal(structureHp, TheRaider.Structure.CurrentHp.Value);
 
     [When(@"it is hit by a projectile from a weapon with a damage of ([\d.]+)")]
     public void WhenItIsHitByAProjectileWithADamageOf(float damage)
@@ -204,7 +204,7 @@ public sealed class CombatSteps(World world)
 
     [When("the path of the projectile passes through an asteroid or another raider ship")]
     public void WhenThePathPassesThroughAnAsteroidOrAnotherRaiderShip() =>
-        world.RunUntilThrough(TheProjectile, TheAsteroid, TheAsteroid.AsteroidType.Radius);
+        world.RunUntilThrough(TheProjectile, TheAsteroid, TheAsteroid.AsteroidType.Radius.Value);
 
     [Then("the asteroid or raider ship is not damaged and the projectile flies on")]
     public void ThenTheAsteroidOrRaiderShipIsNotDamaged()
@@ -215,7 +215,8 @@ public sealed class CombatSteps(World world)
     }
 
     [Then(@"the pilot ship loses ([\d.]+) structure HP")]
-    public void ThenThePilotShipLosesStructureHp(float structureHp) => Assert.Equal(StartingBlueprint.StructureMaxHp - structureHp, world.Sim.Ship.Structure.CurrentHp);
+    public void ThenThePilotShipLosesStructureHp(float structureHp) =>
+        Assert.Equal(StartingBlueprint.StructureMaxHp.Value - structureHp, world.Sim.Ship.Structure.CurrentHp.Value);
 
     [Given("projectiles are in flight in a star system")]
     public void GivenProjectilesAreInFlightInAStarSystem()

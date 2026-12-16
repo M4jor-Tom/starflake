@@ -9,7 +9,7 @@ namespace Starflake.Tests.Steps;
 public sealed class JumpSteps(World world)
 {
     StarSystem? _target;
-    (StarSystem System, float Fuel, Pose Pose, string? Message)? _before;
+    (StarSystem System, Amount Fuel, Pose Pose, string? Message)? _before;
     float _messageTimeLeftBefore;
 
     StarSystem Home => world.Galaxy.StartingSystem;
@@ -73,10 +73,10 @@ public sealed class JumpSteps(World world)
     [Given(@"a pilot ship holding ([\d.]+) fuel in a star system whose jump fuel cost is ([\d.]+)")]
     public void GivenAPilotShipHoldingFuelInAStarSystemWhoseJumpFuelCostIs(float fuel, float cost)
     {
-        Home.JumpFuelCost = cost;
+        Home.JumpFuelCost = new(cost);
         _target = world.Galaxy.System("neighbour");
         GalaxyBuilder.Link(Home, _target);
-        world.Sim.Ship.Fuel = fuel;
+        world.Sim.Ship.Fuel = new(fuel);
         Displace();
     }
 
@@ -84,7 +84,7 @@ public sealed class JumpSteps(World world)
     public void GivenANeighbouringStarSystemIsSelected() => Assert.Same(_target, world.Sim.JumpTarget);
 
     [Given(@"the selected jump target has a jump fuel cost of ([\d.]+)")]
-    public void GivenTheSelectedJumpTargetHasAJumpFuelCostOf(float cost) => world.Sim.JumpTarget!.JumpFuelCost = cost;
+    public void GivenTheSelectedJumpTargetHasAJumpFuelCostOf(float cost) => world.Sim.JumpTarget!.JumpFuelCost = new(cost);
 
     [Then("the ship is in the target star system")]
     public void ThenTheShipIsInTheTargetStarSystem() => Assert.Same(_target, world.Sim.Ship.CurrentSystem);

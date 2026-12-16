@@ -14,4 +14,11 @@ public partial class RaiderShip : Ship
     /// The raider archetype.
     /// </summary>
     public required RaiderType RaiderType { get; set; }
+
+    /// <summary>
+    /// A unique identifier.
+    /// </summary>
+    public required RaiderShipId Id { get; set; }
+
+    public override string IdValue => Id.Value;
 }

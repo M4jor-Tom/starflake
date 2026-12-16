@@ -18,5 +18,12 @@ public partial class Asteroid : SpaceEntity
     /// <summary>
     /// Remaining integrity. The asteroid breaks at zero.
     /// </summary>
-    public required float Integrity { get; set; }
+    public required Amount Integrity { get; set; }
+
+    /// <summary>
+    /// A unique identifier.
+    /// </summary>
+    public required AsteroidId Id { get; set; }
+
+    public override string IdValue => Id.Value;
 }

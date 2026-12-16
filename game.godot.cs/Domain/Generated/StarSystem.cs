@@ -23,12 +23,12 @@ public partial class StarSystem : NamedThing
     /// <summary>
     /// Radius of the navigable sphere centred on the star.
     /// </summary>
-    public required float BoundsRadius { get; set; }
+    public required Distance BoundsRadius { get; set; }
 
     /// <summary>
     /// Fuel consumed by a jump out of this system.
     /// </summary>
-    public required float JumpFuelCost { get; set; }
+    public required Amount JumpFuelCost { get; set; }
 
     /// <summary>
     /// Systems reachable by a single jump from this one.
@@ -44,4 +44,11 @@ public partial class StarSystem : NamedThing
     /// Raider packs of this system.
     /// </summary>
     public global::System.Collections.Generic.List<RaiderPack>? RaiderPacks { get; set; }
+
+    /// <summary>
+    /// A unique identifier.
+    /// </summary>
+    public required StarSystemId Id { get; set; }
+
+    public override string IdValue => Id.Value;
 }

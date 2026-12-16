@@ -12,7 +12,7 @@ public static class Flight
     /// <param name="throttle">-1 (reverse) to 1 (full thrust); 0 lets drag slow the ship.</param>
     public static void Step(Ship ship, ShipBlueprint shipBlueprint, Vector3 turn, float throttle, FlightTuning tuning, float dt)
     {
-        var angle = shipBlueprint.TurnRate * dt;
+        var angle = shipBlueprint.TurnRate.Value * dt;
         var attitude = ((ship.Orientation?.ToGodot() ?? Quaternion.Identity)
             * new Quaternion(Vector3.Right, turn.X * angle)
             * new Quaternion(Vector3.Up, turn.Y * angle)
@@ -20,9 +20,9 @@ public static class Flight
 
         var velocity = ship.Velocity?.ToGodot() ?? Vector3.Zero;
         velocity = Mathf.IsZeroApprox(throttle)
-            ? velocity.MoveToward(Vector3.Zero, shipBlueprint.Acceleration * tuning.DragFraction * dt) // ponytail: arcade drag, not Newtonian
-            : velocity + attitude * Vector3.Forward * throttle * shipBlueprint.Acceleration * dt;
-        velocity = velocity.LimitLength(shipBlueprint.MaxSpeed);
+            ? velocity.MoveToward(Vector3.Zero, shipBlueprint.Acceleration.Value * tuning.DragFraction * dt) // ponytail: arcade drag, not Newtonian
+            : velocity + attitude * Vector3.Forward * throttle * shipBlueprint.Acceleration.Value * dt;
+        velocity = velocity.LimitLength(shipBlueprint.MaxSpeed.Value);
 
         ship.Orientation = Attitude.From(attitude);
         ship.Velocity = Vector3D.From(velocity);

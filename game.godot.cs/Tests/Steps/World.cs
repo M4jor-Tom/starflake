@@ -77,7 +77,7 @@ public sealed class World
         var start = target.Position.ToGodot() + Vector3.Left * Approach;
         var projectile = new Projectile
         {
-            Weapon = weapon, ByPilot = byPilot, Origin = start, Position = start, Velocity = Vector3.Right * weapon.ProjectileSpeed,
+            Weapon = weapon, ByPilot = byPilot, Origin = start, Position = start, Velocity = Vector3.Right * weapon.ProjectileSpeed.Value,
         };
         Sim.Spawn(projectile);
         return projectile;
@@ -101,8 +101,8 @@ public sealed class World
         (weapon.Damage, var radius) = target switch
         {
             Ship ship => (ship.Structure.CurrentHp, Spec.Tuning.Flight.ShipHitRadius),
-            Asteroid asteroid => (asteroid.Integrity, asteroid.AsteroidType.Radius),
-            _ => throw new ArgumentException($"{target.Id} cannot be hit", nameof(target)),
+            Asteroid asteroid => (asteroid.Integrity, asteroid.AsteroidType.Radius.Value),
+            _ => throw new ArgumentException($"{target.IdValue} cannot be hit", nameof(target)),
         };
         RunUntilWithin(FireAt(target, weapon, byPilot: target is not PilotShip), target, radius);
     }
@@ -144,7 +144,7 @@ public sealed class GalaxyBuilder
         StartingSystem = NewSystem(startingSystemId, 12000, 11);
         Galaxy = new Galaxy
         {
-            Id = "test", Name = "Test", ShipBlueprints = [StartingShipBlueprint], StarSystems = [StartingSystem],
+            Id = new("test"), Name = "Test", ShipBlueprints = [StartingShipBlueprint], StarSystems = [StartingSystem],
             RaiderTypes = [], AsteroidTypes = [], WeaponBlueprints = [],
         };
     }
@@ -174,7 +174,8 @@ public sealed class GalaxyBuilder
     {
         var weapon = new WeaponBlueprint
         {
-            Id = $"gun-{Galaxy.WeaponBlueprints!.Count}", Name = "Gun", Damage = 7, FireRate = 4, ProjectileSpeed = 430, MaxRange = 1700,
+            Id = new($"gun-{Galaxy.WeaponBlueprints!.Count}"), Name = "Gun",
+            Damage = new(7), FireRate = new(4), ProjectileSpeed = new(430), MaxRange = new(1700),
         };
         Galaxy.WeaponBlueprints.Add(weapon);
         if (mountedOn is not null)
@@ -184,9 +185,12 @@ public sealed class GalaxyBuilder
 
     public AsteroidField AsteroidField(StarSystem system, int count)
     {
-        var type = new AsteroidType { Id = $"rock-{Galaxy.AsteroidTypes!.Count}", Name = "Rock", Radius = 23, FuelYield = 13, MaxIntegrity = 37 };
+        var type = new AsteroidType
+        {
+            Id = new($"rock-{Galaxy.AsteroidTypes!.Count}"), Name = "Rock", Radius = new(23), FuelYield = new(13), MaxIntegrity = new(37),
+        };
         Galaxy.AsteroidTypes.Add(type);
-        var field = new AsteroidField { AsteroidType = type, Center = At(0, 0, -2100), Radius = 470, Count = count };
+        var field = new AsteroidField { AsteroidType = type, Center = At(0, 0, -2100), Radius = new(470), Count = count };
         (system.AsteroidFields ??= []).Add(field);
         return field;
     }
@@ -195,11 +199,12 @@ public sealed class GalaxyBuilder
     {
         var type = new RaiderType
         {
-            Id = $"raider-{Galaxy.RaiderTypes!.Count}", Name = "Raider", ShipBlueprint = ShipBlueprint($"raider-blueprint-{Galaxy.RaiderTypes.Count}"),
-            FuelYield = 21, DetectionRange = 2300, KeepDistance = 270,
+            Id = new($"raider-{Galaxy.RaiderTypes!.Count}"), Name = "Raider",
+            ShipBlueprint = ShipBlueprint($"raider-blueprint-{Galaxy.RaiderTypes.Count}"),
+            FuelYield = new(21), DetectionRange = new(2300), KeepDistance = new(270),
         };
         Galaxy.RaiderTypes.Add(type);
-        var pack = new RaiderPack { RaiderType = type, Center = At(0, 0, -3100), Radius = 310, Count = count };
+        var pack = new RaiderPack { RaiderType = type, Center = At(0, 0, -3100), Radius = new(310), Count = count };
         (system.RaiderPacks ??= []).Add(pack);
         return pack;
     }
@@ -215,12 +220,12 @@ public sealed class GalaxyBuilder
 
     static ShipBlueprint NewShipBlueprint(string id) => new()
     {
-        Id = id, Name = id, StructureMaxHp = 137, MaxSpeed = 610, Acceleration = 17, TurnRate = 0.7f,
-        FuelCapacity = 130, ScoopRadius = 33, TractorRange = 210, TractorSpeed = 47,
+        Id = new(id), Name = id, StructureMaxHp = new(137), MaxSpeed = new(610), Acceleration = new(17), TurnRate = new(0.7f),
+        FuelCapacity = new(130), ScoopRadius = new(33), TractorRange = new(210), TractorSpeed = new(47),
     };
 
     static StarSystem NewSystem(string id, float boundsRadius, float jumpCost) => new()
     {
-        Id = id, Name = id, StarClass = SpectralClass.G, BoundsRadius = boundsRadius, JumpFuelCost = jumpCost,
+        Id = new(id), Name = id, StarClass = SpectralClass.G, BoundsRadius = new(boundsRadius), JumpFuelCost = new(jumpCost),
     };
 }

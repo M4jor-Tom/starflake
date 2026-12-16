@@ -30,7 +30,7 @@ internal static class Json
     }
 
     public static Dictionary<string, T> Index<T>(JsonNode node, string key, Func<JsonNode, T> build) where T : NamedThing =>
-        Items(node, key, build, optional: true).ToDictionary(t => t.Id);
+        Items(node, key, build, optional: true).ToDictionary(t => t.IdValue);
 
     public static T Find<T>(Dictionary<string, T> index, string id, string key) =>
         index.TryGetValue(id, out var found) ? found : throw new InvalidDataException($"{key}: unknown id '{id}'");

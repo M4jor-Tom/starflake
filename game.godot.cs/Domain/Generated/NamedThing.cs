@@ -11,11 +11,6 @@ namespace Starflake.Domain;
 public abstract partial class NamedThing
 {
     /// <summary>
-    /// A unique identifier.
-    /// </summary>
-    public required string Id { get; set; }
-
-    /// <summary>
     /// A human-readable name.
     /// </summary>
     public required string Name { get; set; }
@@ -24,4 +19,6 @@ public abstract partial class NamedThing
     /// A human-readable description.
     /// </summary>
     public string? Description { get; set; }
+
+    public abstract string IdValue { get; }
 }

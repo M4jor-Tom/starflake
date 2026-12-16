@@ -13,7 +13,7 @@ public abstract partial class Region
     /// <summary>
     /// Radius of the region.
     /// </summary>
-    public required float Radius { get; set; }
+    public required Distance Radius { get; set; }
 
     /// <summary>
     /// Centre of the region, relative to the star.

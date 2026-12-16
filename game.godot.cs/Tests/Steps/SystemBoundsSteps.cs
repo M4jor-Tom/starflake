@@ -13,7 +13,7 @@ public sealed class SystemBoundsSteps(World world)
 
     Ship Subject => _ship ?? throw new InvalidOperationException("no ship given");
 
-    float Bounds => world.Sim.Ship.CurrentSystem.BoundsRadius;
+    float Bounds => world.Sim.Ship.CurrentSystem.BoundsRadius.Value;
 
     // Just inside the bounds, heading out of them and along them.
     static void PlaceAtTheEdge(Ship ship, float bounds)
@@ -25,7 +25,7 @@ public sealed class SystemBoundsSteps(World world)
     [Given(@"a pilot ship in a star system with a bounds radius of ([\d.]+) metres")]
     public void GivenAPilotShipInAStarSystemWithABoundsRadiusOf(float radius)
     {
-        world.Galaxy.StartingSystem.BoundsRadius = radius;
+        world.Galaxy.StartingSystem.BoundsRadius = new(radius);
         _ship = world.Sim.Ship;
         PlaceAtTheEdge(_ship, radius);
     }
@@ -33,7 +33,7 @@ public sealed class SystemBoundsSteps(World world)
     [Given(@"a raider ship in a star system with a bounds radius of ([\d.]+) metres")]
     public void GivenARaiderShipInAStarSystemWithABoundsRadiusOf(float radius)
     {
-        world.Galaxy.StartingSystem.BoundsRadius = radius;
+        world.Galaxy.StartingSystem.BoundsRadius = new(radius);
         world.Galaxy.RaiderPack(world.Galaxy.StartingSystem, 1);
         _ship = world.Sim.System.RaiderShips![0];
         PlaceAtTheEdge(_ship, radius);
@@ -54,7 +54,7 @@ public sealed class SystemBoundsSteps(World world)
     {
         var copy = new Probe
         {
-            Id = "probe", Structure = ship.Structure, Position = Vector3D.From(ship.Position.ToGodot()),
+            Structure = ship.Structure, Position = Vector3D.From(ship.Position.ToGodot()),
             Velocity = ship.Velocity, Orientation = ship.Orientation,
         };
         var shipBlueprint = ship is RaiderShip raider ? raider.RaiderType.ShipBlueprint : world.Sim.Ship.ShipBlueprint;
@@ -62,7 +62,10 @@ public sealed class SystemBoundsSteps(World world)
         return Pose.Of(copy);
     }
 
-    sealed class Probe : Ship;
+    sealed class Probe : Ship
+    {
+        public override string IdValue => "probe";
+    }
 
     [Then(@"the ship is held at ([\d.]+) metres from the star")]
     public void ThenTheShipIsHeldAt(float distance)

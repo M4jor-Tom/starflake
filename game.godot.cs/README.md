@@ -45,6 +45,10 @@ physical Escape and quit through the menu.
 - [Ontology](../ontology/): `tools/sync-ontology.sh` regenerates
   `Domain/Generated/` and validates and copies the starting galaxy to
   `content/Generated/core.json`. Edit `../ontology/data/core.json` instead.
+  The domain uses `--nominal-types`: construct IDs and quantities at input
+  boundaries, keep them typed in the model, and read `.Value` for maths or
+  formatting. References remain objects; `IdValue` exposes the underlying
+  string when working through `NamedThing` or `SpaceEntity`.
 - [Design](../design.game/): `tools/sync-design.sh` regenerates
   `Design/Generated/`, `spec/*.json` and `Tests/Features/` from the local
   schemas, typed gameplay specification and scenarios.

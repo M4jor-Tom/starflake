@@ -15,7 +15,7 @@ public sealed class FlightSteps(World world)
     [Given(@"a pilot ship at rest whose ship blueprint has an acceleration of ([\d.]+) metres per second squared")]
     public void GivenAPilotShipAtRestWithAnAccelerationOf(float acceleration)
     {
-        StartingBlueprint.Acceleration = acceleration;
+        StartingBlueprint.Acceleration = new(acceleration);
         _ = world.Sim; // a new session starts at rest
     }
 
@@ -25,14 +25,14 @@ public sealed class FlightSteps(World world)
     [Given(@"a pilot ship moving at its ship blueprint max speed of ([\d.]+) metres per second")]
     public void GivenAPilotShipMovingAtItsMaxSpeedOf(float speed)
     {
-        StartingBlueprint.MaxSpeed = speed;
+        StartingBlueprint.MaxSpeed = new(speed);
         SetVelocity(Pose.Of(world.Sim.Ship).Nose * speed);
     }
 
     [Given(@"a pilot ship whose ship blueprint has a turn rate of ([\d.]+) radians per second")]
     public void GivenAPilotShipWithATurnRateOf(float rate)
     {
-        StartingBlueprint.TurnRate = rate;
+        StartingBlueprint.TurnRate = new(rate);
         _ = world.Sim;
     }
 
@@ -48,7 +48,7 @@ public sealed class FlightSteps(World world)
     public void WhenThePlayerHoldsNeitherThrustNorReverse()
     {
         world.Hold();
-        var drag = world.Spec.Tuning.Flight.DragFraction * StartingBlueprint.Acceleration;
+        var drag = world.Spec.Tuning.Flight.DragFraction * StartingBlueprint.Acceleration.Value;
         world.Run(1 + Pose.Of(world.Sim.Ship).Velocity.Length() / drag + 1);
     }
 
@@ -84,7 +84,7 @@ public sealed class FlightSteps(World world)
     void AssertSpeedLostInFirstSecond(string path)
     {
         var lost = world.Speeds[0] - world.Speeds[World.StepsIn(1)];
-        World.AssertMeasured(world.Spec.Number(path) * StartingBlueprint.Acceleration, lost);
+        World.AssertMeasured(world.Spec.Number(path) * StartingBlueprint.Acceleration.Value, lost);
     }
 
     [Then("the ship stays at rest once its speed reaches 0")]

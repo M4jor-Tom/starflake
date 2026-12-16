@@ -23,7 +23,7 @@ public sealed class Guns
             var cooldown = _cooldowns.GetValueOrDefault((ship, i));
             if (firing && cooldown <= 0)
             {
-                cooldown += 1 / weapons[i].FireRate; // carries the overshoot, so the rate holds between steps
+                cooldown += 1 / weapons[i].FireRate.Value; // carries the overshoot, so the rate holds between steps
                 fired.Add(Shot(ship, weapons[i], tuning));
             }
             _cooldowns[(ship, i)] = firing ? cooldown - dt : Math.Max(cooldown - dt, 0);
@@ -38,7 +38,7 @@ public sealed class Guns
         return new Projectile
         {
             Weapon = weapon, ByPilot = ship is PilotShip, Origin = muzzle, Position = muzzle,
-            Velocity = (ship.Velocity?.ToGodot() ?? Vector3.Zero) + nose * weapon.ProjectileSpeed,
+            Velocity = (ship.Velocity?.ToGodot() ?? Vector3.Zero) + nose * weapon.ProjectileSpeed.Value,
         };
     }
 }

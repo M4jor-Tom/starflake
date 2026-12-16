@@ -13,7 +13,7 @@ public partial class GalaxyState
     /// <summary>
     /// A unique identifier.
     /// </summary>
-    public required string Id { get; set; }
+    public required GalaxyStateId Id { get; set; }
 
     /// <summary>
     /// The galaxy this is the state of.

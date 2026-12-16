@@ -13,20 +13,27 @@ public partial class WeaponBlueprint : NamedThing
     /// <summary>
     /// Structure HP or asteroid integrity removed per hit.
     /// </summary>
-    public required float Damage { get; set; }
+    public required Amount Damage { get; set; }
 
     /// <summary>
     /// Shots per second.
     /// </summary>
-    public required float FireRate { get; set; }
+    public required Amount FireRate { get; set; }
 
     /// <summary>
     /// Speed of a fired projectile.
     /// </summary>
-    public required float ProjectileSpeed { get; set; }
+    public required Speed ProjectileSpeed { get; set; }
 
     /// <summary>
     /// Distance after which a projectile dissipates.
     /// </summary>
-    public required float MaxRange { get; set; }
+    public required Distance MaxRange { get; set; }
+
+    /// <summary>
+    /// A unique identifier.
+    /// </summary>
+    public required WeaponBlueprintId Id { get; set; }
+
+    public override string IdValue => Id.Value;
 }

@@ -13,12 +13,12 @@ public partial class AsteroidType : NamedThing
     /// <summary>
     /// Collision radius of the asteroid.
     /// </summary>
-    public required float Radius { get; set; }
+    public required Distance Radius { get; set; }
 
     /// <summary>
     /// Fuel in the pod left when this is destroyed.
     /// </summary>
-    public required float FuelYield { get; set; }
+    public required Amount FuelYield { get; set; }
 
     /// <summary>
     /// Materials on which the body depends for its structure. If they melt, the body can lose its integrity; their presence does not imply destruction.
@@ -28,5 +28,12 @@ public partial class AsteroidType : NamedThing
     /// <summary>
     /// Damage needed to break the asteroid.
     /// </summary>
-    public required float MaxIntegrity { get; set; }
+    public required Amount MaxIntegrity { get; set; }
+
+    /// <summary>
+    /// A unique identifier.
+    /// </summary>
+    public required AsteroidTypeId Id { get; set; }
+
+    public override string IdValue => Id.Value;
 }

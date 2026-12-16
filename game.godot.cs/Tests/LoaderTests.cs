@@ -11,7 +11,9 @@ public class LoaderTests
     {
         var g = GalaxyLoader.Parse(File.ReadAllText(Paths.Content));
         Assert.Equal(5, g.StarSystems.Count);
-        Assert.Equal(30, g.ShipBlueprints!.Single(s => s.Id == "scout").ScoopRadius);
+        var scout = g.ShipBlueprints!.Single(s => s.Id == new ShipBlueprintId("scout"));
+        Assert.Equal(new Distance(30), scout.ScoopRadius);
+        Assert.Equal(new StarSystemId("sol"), g.StarSystems[0].Id);
         Assert.Same(g.StarSystems[0], g.StarSystems[1].JumpTargets![0]);
     }
 
@@ -139,7 +141,7 @@ public class LoaderTests
     public void The_synced_spec_loads_against_the_shipped_galaxy()
     {
         var s = Specs.Load();
-        Assert.Equal("scout", s.Session.StartingShipBlueprint.Id);
+        Assert.Equal(new ShipBlueprintId("scout"), s.Session.StartingShipBlueprint.Id);
         Assert.Equal(s.Raw["controls"]["actions"]!.AsArray().Count, s.Controls.Actions.Count);
         Assert.Equal(s.Tuning.Flight.DragFraction, s.Number("flight.drag_fraction"));
         Assert.Equal(s.Camera.FovDegrees, s.Number("camera.fov_degrees"));

@@ -9,11 +9,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1795381121,
-        "narHash": "sha256-Z1Ke4Ugs7YNAypug2XjwUVdRfCoIA5T9Kb+rsrwVZhg=",
+        "lastModified": 1797458543,
+        "narHash": "sha256-BXla50IV2OPIlGcWPCJCKcta+O0zvUEwPrb97plxTkM=",
         "owner": "M4jor-Tom",
         "repo": "linkml-csharp",
-        "rev": "aea76c127cb05bb5afc0aee1a09144b788795c6f",
+        "rev": "3810511f9cc96e97f81ad4807fe3b8f04122638b",
         "type": "github"
       },
       "original": {

@@ -14,7 +14,7 @@ public sealed class SessionSteps(World world)
     List<(Asteroid Asteroid, Vector3 Position)> _asteroidsLeft = [];
     List<(FuelPod Pod, Vector3 Position)> _podsLeft = [];
     RaiderShip? _raider;
-    (float StructureHp, Pose Pose)? _raiderWhenLeft;
+    (Amount StructureHp, Pose Pose)? _raiderWhenLeft;
 
     StarSystem System => _system ?? throw new InvalidOperationException("no star system given");
 
@@ -27,7 +27,7 @@ public sealed class SessionSteps(World world)
     };
 
     [Given(@"the ""session\.starting_ship_blueprint"" has maximum structure HP of ([\d.]+)")]
-    public void GivenTheStartingShipBlueprintHasAStructureMaxHpOf(float structureHp) => world.Spec.Session.StartingShipBlueprint.StructureMaxHp = structureHp;
+    public void GivenTheStartingShipBlueprintHasAStructureMaxHpOf(float structureHp) => world.Spec.Session.StartingShipBlueprint.StructureMaxHp = new(structureHp);
 
     [Then(@"the pilot ship is built from the ""([a-z_.]+)""")]
     public void ThenThePilotShipIsBuiltFromThe(string path) => Assert.Same(SessionThing(path), world.Sim.Ship.ShipBlueprint);
@@ -38,8 +38,8 @@ public sealed class SessionSteps(World world)
     [Then(@"the pilot ship has ([\d.]+) structure HP and ([\d.]+) fuel")]
     public void ThenThePilotShipHasStructureHpAndFuel(float structureHp, float fuel)
     {
-        Assert.Equal(structureHp, world.Sim.Ship.Structure.CurrentHp);
-        Assert.Equal(fuel, world.Sim.Ship.Fuel);
+        Assert.Equal(structureHp, world.Sim.Ship.Structure.CurrentHp.Value);
+        Assert.Equal(fuel, world.Sim.Ship.Fuel.Value);
     }
 
     [Given(@"a star system with a bounds radius of ([\d.]+) metres")]
@@ -51,7 +51,7 @@ public sealed class SessionSteps(World world)
         var point = Rules.ArrivalPoint(System, world.Spec.Tuning);
         Assert.Equal(0, point.X);
         Assert.Equal(0, point.Y);
-        Assert.Equal(world.Spec.Number(path) * System.BoundsRadius, point.Z, World.Tolerance);
+        Assert.Equal(world.Spec.Number(path) * System.BoundsRadius.Value, point.Z, World.Tolerance);
     }
 
     // Starting the session is how the pilot ship first enters the starting system.
@@ -94,7 +94,7 @@ public sealed class SessionSteps(World world)
     }
 
     static void AssertWithin(Region region, SpaceEntity entity) =>
-        Assert.InRange(entity.Position.ToGodot().DistanceTo(region.Center.ToGodot()), 0, region.Radius);
+        Assert.InRange(entity.Position.ToGodot().DistanceTo(region.Center.ToGodot()), 0, region.Radius.Value);
 
     [Given(@"the pilot ship has broken (\d+) of the (\d+) asteroids of a star system")]
     public void GivenThePilotShipHasBrokenAsteroids(int broken, int count)
@@ -112,7 +112,7 @@ public sealed class SessionSteps(World world)
     {
         var pods = world.Sim.System.FuelPods ??= [];
         for (var i = 0; i < count; i++)
-            pods.Add(new FuelPod { Id = $"pod-{i}", FuelAmount = 10, Position = new Vector3D { X = 100 * i, Y = 0, Z = -500 } });
+            pods.Add(new FuelPod { Id = new($"pod-{i}"), FuelAmount = new(10), Position = new Vector3D { X = 100 * i, Y = 0, Z = -500 } });
         _podsLeft = [.. pods.Select(p => (p, p.Position.ToGodot()))];
     }
 
@@ -123,7 +123,7 @@ public sealed class SessionSteps(World world)
         world.Galaxy.RaiderPack(System, 1);
         ArrangeRoundTrip();
         _raider = world.Sim.System.RaiderShips![0];
-        _raider.Structure.CurrentHp -= lost;
+        _raider.Structure.CurrentHp = new(_raider.Structure.CurrentHp.Value - lost);
         _raider.Velocity = new Vector3D { X = 40, Y = 0, Z = 30 };
     }
 

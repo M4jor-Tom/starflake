@@ -18,45 +18,52 @@ public partial class ShipBlueprint : NamedThing
     /// <summary>
     /// Maximum structure HP for ships built from this blueprint.
     /// </summary>
-    public required float StructureMaxHp { get; set; }
+    public required Amount StructureMaxHp { get; set; }
 
     /// <summary>
     /// Top linear speed.
     /// </summary>
-    public required float MaxSpeed { get; set; }
+    public required Speed MaxSpeed { get; set; }
 
     /// <summary>
     /// Linear acceleration under full thrust.
     /// </summary>
-    public required float Acceleration { get; set; }
+    public required Amount Acceleration { get; set; }
 
     /// <summary>
     /// Maximum angular speed.
     /// </summary>
-    public required float TurnRate { get; set; }
+    public required Amount TurnRate { get; set; }
 
     /// <summary>
     /// Maximum fuel the tank holds. Zero for ships that never jump.
     /// </summary>
-    public required float FuelCapacity { get; set; }
+    public required Amount FuelCapacity { get; set; }
 
     /// <summary>
     /// Distance within which the fuel scoop takes in a fuel pod. Zero for ships without a scoop.
     /// </summary>
-    public required float ScoopRadius { get; set; }
+    public required Distance ScoopRadius { get; set; }
 
     /// <summary>
     /// Distance within which the ship pulls fuel pods toward itself.
     /// </summary>
-    public required float TractorRange { get; set; }
+    public required Distance TractorRange { get; set; }
 
     /// <summary>
     /// Speed at which a pulled fuel pod moves toward the ship.
     /// </summary>
-    public required float TractorSpeed { get; set; }
+    public required Speed TractorSpeed { get; set; }
 
     /// <summary>
     /// Weapons mounted on every ship built from this blueprint.
     /// </summary>
     public global::System.Collections.Generic.List<WeaponBlueprint>? Weapons { get; set; }
+
+    /// <summary>
+    /// A unique identifier.
+    /// </summary>
+    public required ShipBlueprintId Id { get; set; }
+
+    public override string IdValue => Id.Value;
 }

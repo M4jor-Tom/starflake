@@ -15,14 +15,14 @@ public sealed class DestructionSteps(World world)
     [Given(@"an asteroid whose type has a fuel yield of ([\d.]+)")]
     public void GivenAnAsteroidWhoseTypeHasAFuelYieldOf(float fuel)
     {
-        world.Galaxy.AsteroidField(world.Galaxy.StartingSystem, 1).AsteroidType.FuelYield = fuel;
+        world.Galaxy.AsteroidField(world.Galaxy.StartingSystem, 1).AsteroidType.FuelYield = new(fuel);
         _entity = world.Sim.System.Asteroids![0];
     }
 
     [Given(@"a raider ship whose type has a fuel yield of ([\d.]+)")]
     public void GivenARaiderShipWhoseTypeHasAFuelYieldOf(float fuel)
     {
-        world.Galaxy.RaiderPack(world.Galaxy.StartingSystem, 1).RaiderType.FuelYield = fuel;
+        world.Galaxy.RaiderPack(world.Galaxy.StartingSystem, 1).RaiderType.FuelYield = new(fuel);
         _entity = world.Sim.System.RaiderShips![0];
     }
 
@@ -45,7 +45,7 @@ public sealed class DestructionSteps(World world)
     public void ThenAFuelPodFloatsWhereItWas(float fuel)
     {
         var pod = Assert.Single(world.Sim.System.FuelPods ?? []);
-        Assert.Equal(fuel, pod.FuelAmount);
+        Assert.Equal(fuel, pod.FuelAmount.Value);
         Assert.Equal(_where, pod.Position.ToGodot());
     }
 }

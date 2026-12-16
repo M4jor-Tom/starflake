@@ -24,7 +24,7 @@ public sealed class RaiderAiSteps(World world)
 
     RaiderType Type => Raider.RaiderType;
 
-    float TurnRate => Type.ShipBlueprint.TurnRate;
+    float TurnRate => Type.ShipBlueprint.TurnRate.Value;
 
     float Gain => world.Spec.Number("raider_ai.steering_gain");
 
@@ -34,14 +34,14 @@ public sealed class RaiderAiSteps(World world)
     void GivenARaider(float detectionRange, float? keepDistance = null)
     {
         var pack = world.Galaxy.RaiderPack(world.Galaxy.StartingSystem, 1);
-        pack.RaiderType.DetectionRange = detectionRange;
+        pack.RaiderType.DetectionRange = new(detectionRange);
         if (keepDistance is { } keep)
-            pack.RaiderType.KeepDistance = keep;
+            pack.RaiderType.KeepDistance = new(keep);
         _raider = world.Sim.System.RaiderShips![0];
         _raider.Position = Vector3D.From(Vector3.Zero);
         _raider.Velocity = Vector3D.From(Vector3.Zero);
         _raider.Orientation = Attitude.From(Quaternion.Identity);
-        world.Galaxy.Weapon(Type.ShipBlueprint).MaxRange = detectionRange * 2;
+        world.Galaxy.Weapon(Type.ShipBlueprint).MaxRange = new(detectionRange * 2);
     }
 
     // The pilot ship goes at the offset from the raider ship, then one run of the simulation.
@@ -202,7 +202,7 @@ public sealed class RaiderAiSteps(World world)
         foreach (var (maxRange, fireRate) in new[] { (range, 3f), (range / 2, 5f) }) // the longest is not the first
         {
             var weapon = world.Galaxy.Weapon(shipBlueprint);
-            (weapon.MaxRange, weapon.FireRate) = (maxRange, fireRate);
+            (weapon.MaxRange, weapon.FireRate) = (new Distance(maxRange), new Amount(fireRate));
             _weapons.Add(weapon);
         }
     }
@@ -231,7 +231,7 @@ public sealed class RaiderAiSteps(World world)
         Assert.All(_weapons, weapon =>
         {
             var shots = RaiderShots.Count(p => p.Weapon == weapon);
-            Assert.InRange(shots, weapon.FireRate * FiringSeconds - 1, weapon.FireRate * FiringSeconds + 1);
+            Assert.InRange(shots, weapon.FireRate.Value * FiringSeconds - 1, weapon.FireRate.Value * FiringSeconds + 1);
         });
     }
 }

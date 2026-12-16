@@ -39,4 +39,11 @@ public partial class Galaxy : NamedThing
     /// Every star system of the galaxy.
     /// </summary>
     public required global::System.Collections.Generic.List<StarSystem> StarSystems { get; set; }
+
+    /// <summary>
+    /// A unique identifier.
+    /// </summary>
+    public required GalaxyId Id { get; set; }
+
+    public override string IdValue => Id.Value;
 }

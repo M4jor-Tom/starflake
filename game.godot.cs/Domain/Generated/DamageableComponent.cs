@@ -13,10 +13,10 @@ public partial class DamageableComponent
     /// <summary>
     /// Remaining hit points of this component.
     /// </summary>
-    public required float CurrentHp { get; set; }
+    public required Amount CurrentHp { get; set; }
 
     /// <summary>
     /// Hit points of this component when undamaged.
     /// </summary>
-    public required float MaxHp { get; set; }
+    public required Amount MaxHp { get; set; }
 }

@@ -14,4 +14,11 @@ public partial class SolidMaterial : NamedThing
     /// Temperature at which the pure solid begins to melt at one atmosphere. Omitted if unknown or if there is no liquid phase at that pressure.
     /// </summary>
     public double? ReferenceMeltingPoint { get; set; }
+
+    /// <summary>
+    /// A unique identifier.
+    /// </summary>
+    public required SolidMaterialId Id { get; set; }
+
+    public override string IdValue => Id.Value;
 }

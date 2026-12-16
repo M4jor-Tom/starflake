@@ -17,7 +17,7 @@ public static class RaiderAi
     {
         var toPilot = pilot.Position.ToGodot() - raider.Position.ToGodot();
         var distance = toPilot.Length();
-        if (distance >= raider.RaiderType.DetectionRange)
+        if (distance >= raider.RaiderType.DetectionRange.Value)
             return default; // idle: no turn, no throttle, no fire
 
         var attitude = raider.Orientation?.ToGodot() ?? Quaternion.Identity;
@@ -27,9 +27,9 @@ public static class RaiderAi
             ? new Vector3(0, hardSide, 0)
             : new Vector3(Mathf.Clamp(local.Y * tuning.SteeringGain, -1, 1), Mathf.Clamp(-local.X * tuning.SteeringGain, -1, 1), 0);
         var aimed = (attitude * Vector3.Forward).AngleTo(toPilot) < tuning.AimCone;
-        return new RaiderIntent(turn, distance > raider.RaiderType.KeepDistance ? 1 : 0, distance < longestWeaponRange && aimed);
+        return new RaiderIntent(turn, distance > raider.RaiderType.KeepDistance.Value ? 1 : 0, distance < longestWeaponRange && aimed);
     }
 
     /// <summary>The longest max range among the weapons of the ship blueprint; 0 without weapons.</summary>
-    public static float LongestRange(ShipBlueprint shipBlueprint) => (shipBlueprint.Weapons ?? []).Select(w => w.MaxRange).DefaultIfEmpty(0).Max();
+    public static float LongestRange(ShipBlueprint shipBlueprint) => (shipBlueprint.Weapons ?? []).Select(w => w.MaxRange.Value).DefaultIfEmpty(0).Max();
 }

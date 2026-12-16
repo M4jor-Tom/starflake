@@ -57,7 +57,7 @@ public static class Scenery
         {
             LightColor = color,
             LightEnergy = 1.5f,
-            OmniRange = system.BoundsRadius * 3,
+            OmniRange = system.BoundsRadius.Value * 3,
             OmniAttenuation = 0,
         });
         return star;
@@ -86,7 +86,7 @@ public static class Scenery
     public static MeshInstance3D Asteroid(AsteroidType type, Random rng) => new()
     {
         Mesh = RockMesh,
-        Scale = type.Radius * new Vector3(Stretch(rng), Stretch(rng), Stretch(rng)),
+        Scale = type.Radius.Value * new Vector3(Stretch(rng), Stretch(rng), Stretch(rng)),
     };
 
     /// <summary>A random tumble for an asteroid: an axis scaled by radians per second.</summary>

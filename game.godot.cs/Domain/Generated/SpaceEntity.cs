@@ -11,11 +11,6 @@ namespace Starflake.Domain;
 public abstract partial class SpaceEntity
 {
     /// <summary>
-    /// A unique identifier.
-    /// </summary>
-    public required string Id { get; set; }
-
-    /// <summary>
     /// Position relative to the star of the current system.
     /// </summary>
     public required Vector3D Position { get; set; }
@@ -29,4 +24,6 @@ public abstract partial class SpaceEntity
     /// Facing of the entity.
     /// </summary>
     public Attitude? Orientation { get; set; }
+
+    public abstract string IdValue { get; }
 }

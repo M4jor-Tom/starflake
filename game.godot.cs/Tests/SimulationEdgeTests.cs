@@ -183,7 +183,7 @@ public class SimulationEdgeTests
     static (World World, Asteroid Asteroid) OneAsteroid()
     {
         var world = new World();
-        world.Galaxy.AsteroidField(world.Galaxy.StartingSystem, 1).AsteroidType.Radius = 20;
+        world.Galaxy.AsteroidField(world.Galaxy.StartingSystem, 1).AsteroidType.Radius = new(20);
         return (world, world.Sim.System.Asteroids![0]);
     }
 
@@ -192,11 +192,11 @@ public class SimulationEdgeTests
     {
         var (world, asteroid) = OneAsteroid();
         var weapon = world.Galaxy.Weapon();
-        weapon.ProjectileSpeed = 100000;
+        weapon.ProjectileSpeed = new(100000);
         var integrity = asteroid.Integrity;
         world.FireAt(asteroid, weapon, byPilot: true);
         world.Sim.Step(Dt, PilotInput.None);
-        Assert.Equal(integrity - weapon.Damage, asteroid.Integrity);
+        Assert.Equal(integrity.Value - weapon.Damage.Value, asteroid.Integrity.Value);
         Assert.Empty(world.Sim.Projectiles);
     }
 
@@ -208,11 +208,11 @@ public class SimulationEdgeTests
     {
         var (world, asteroid) = OneAsteroid();
         var weapon = world.Galaxy.Weapon();
-        (weapon.MaxRange, weapon.ProjectileSpeed) = (range, 20000);
+        (weapon.MaxRange, weapon.ProjectileSpeed) = (new Distance(range), new Speed(20000));
         var integrity = asteroid.Integrity;
         world.FireAt(asteroid, weapon, byPilot: true);
         world.Sim.Step(Dt, PilotInput.None);
-        Assert.Equal(hits ? integrity - weapon.Damage : integrity, asteroid.Integrity);
+        Assert.Equal(hits ? integrity.Value - weapon.Damage.Value : integrity.Value, asteroid.Integrity.Value);
         Assert.Empty(world.Sim.Projectiles);
     }
 
@@ -223,16 +223,16 @@ public class SimulationEdgeTests
     {
         var (world, asteroid) = OneAsteroid();
         asteroid.Position = Vector3D.From(new Vector3(4, 4, 0));
-        asteroid.AsteroidType.Radius = 1;
+        asteroid.AsteroidType.Radius = new(1);
         var weapon = world.Galaxy.Weapon();
-        weapon.MaxRange = atRange ? 5 : MathF.BitDecrement(5);
+        weapon.MaxRange = new(atRange ? 5 : MathF.BitDecrement(5));
         world.Sim.Spawn(new Projectile
         {
             Weapon = weapon, ByPilot = true, Origin = Vector3.Zero, Position = Vector3.Zero, Velocity = new Vector3(6, 8, 0),
         });
         var integrity = asteroid.Integrity;
         world.Sim.Step(1, PilotInput.None);
-        Assert.Equal(atRange ? integrity - weapon.Damage : integrity, asteroid.Integrity);
+        Assert.Equal(atRange ? integrity.Value - weapon.Damage.Value : integrity.Value, asteroid.Integrity.Value);
         Assert.Empty(world.Sim.Projectiles);
     }
 
@@ -244,17 +244,17 @@ public class SimulationEdgeTests
     {
         var world = new World();
         world.Galaxy.AsteroidField(world.Galaxy.StartingSystem, 1);
-        world.Galaxy.AsteroidField(world.Galaxy.StartingSystem, 1).AsteroidType.Radius = radius;
+        world.Galaxy.AsteroidField(world.Galaxy.StartingSystem, 1).AsteroidType.Radius = new(radius);
         var rocks = world.Sim.System.Asteroids!;
         var (far, near) = (rocks[0], rocks[1]);
         near.Position = Vector3D.From(far.Position.ToGodot() + Vector3.Left * lead);
         if (reverse)
             rocks.Reverse();
         var weapon = world.Galaxy.Weapon();
-        weapon.ProjectileSpeed = 20000;
+        weapon.ProjectileSpeed = new(20000);
         world.FireAt(far, weapon, byPilot: true);
         world.Sim.Step(Dt, PilotInput.None);
-        Assert.Equal(near.AsteroidType.MaxIntegrity - weapon.Damage, near.Integrity);
+        Assert.Equal(near.AsteroidType.MaxIntegrity.Value - weapon.Damage.Value, near.Integrity.Value);
         Assert.Equal(far.AsteroidType.MaxIntegrity, far.Integrity);
         Assert.Empty(world.Sim.Projectiles);
     }
@@ -281,9 +281,9 @@ public class SimulationEdgeTests
         var ship = world.Sim.Ship;
         ship.Position = new Vector3D { X = 500, Y = 0, Z = 0 }; // away from the arrival point it respawns at
         var lethal = world.Galaxy.Weapon();
-        (lethal.Damage, lethal.ProjectileSpeed) = (ship.Structure.CurrentHp, 100000);
+        (lethal.Damage, lethal.ProjectileSpeed) = (ship.Structure.CurrentHp, new Speed(100000));
         var gun = world.Galaxy.Weapon();
-        gun.ProjectileSpeed = 100000;
+        gun.ProjectileSpeed = new(100000);
         world.FireAt(ship, lethal, byPilot: false);
         var second = world.FireAt(ship, lethal, byPilot: false);
         world.FireAt(asteroid, gun, byPilot: true);
@@ -295,7 +295,7 @@ public class SimulationEdgeTests
         Assert.Equal("ship_destroyed", world.Sim.MessageId);
         Assert.Equal(Rules.ArrivalPoint(ship.CurrentSystem, world.Spec.Tuning).ToGodot(), ship.Position.ToGodot());
         Assert.Equal([second], world.Sim.Projectiles); // the respawned ship was gone from its path: one respawn
-        Assert.Equal(integrity - gun.Damage, asteroid.Integrity);
+        Assert.Equal(integrity.Value - gun.Damage.Value, asteroid.Integrity.Value);
         var pose = Pose.Of(ship);
         Assert.True(float.IsFinite(pose.Position.LengthSquared() + pose.Velocity.LengthSquared() + pose.Attitude.LengthSquared()));
         Assert.True(float.IsFinite(second.Position.LengthSquared()));
@@ -305,7 +305,7 @@ public class SimulationEdgeTests
     public void A_projectile_with_zero_velocity_does_not_produce_NaN()
     {
         var world = new World();
-        world.Galaxy.Weapon(world.Galaxy.StartingShipBlueprint).ProjectileSpeed = 0;
+        world.Galaxy.Weapon(world.Galaxy.StartingShipBlueprint).ProjectileSpeed = new(0);
         world.Galaxy.RaiderPack(world.Galaxy.StartingSystem, 1);
         var raider = world.Sim.System.RaiderShips![0];
         world.Hold(Actions.Fire);
@@ -314,7 +314,7 @@ public class SimulationEdgeTests
         raider.Position = Vector3D.From(projectile.Position); // a target exactly where it sits
         world.Run(1);
         Assert.All(world.Sim.Projectiles, p => Assert.True(float.IsFinite(p.Position.LengthSquared()), $"{p.Position}"));
-        Assert.True(raider.Structure.CurrentHp < raider.RaiderType.ShipBlueprint.StructureMaxHp, "the projectile sitting on the raider did not hit it");
+        Assert.True(raider.Structure.CurrentHp.Value < raider.RaiderType.ShipBlueprint.StructureMaxHp.Value, "the projectile sitting on the raider did not hit it");
     }
 
     [Fact]
@@ -322,7 +322,7 @@ public class SimulationEdgeTests
     {
         var world = new World();
         var ship = world.Sim.Ship;
-        var pod = new FuelPod { Id = "pod", FuelAmount = 9, Position = Vector3D.From(ship.Position.ToGodot()) };
+        var pod = new FuelPod { Id = new("pod"), FuelAmount = new(9), Position = Vector3D.From(ship.Position.ToGodot()) };
         (world.Sim.System.FuelPods ??= []).Add(pod);
         world.Sim.Step(Dt, PilotInput.None);
         Assert.Equal(pod.FuelAmount, ship.Fuel);
@@ -336,8 +336,8 @@ public class SimulationEdgeTests
     {
         var world = new World();
         var ship = world.Sim.Ship;
-        world.Galaxy.StartingShipBlueprint.ScoopRadius = 0; // distance 0 is not below it: the tractor branch, at zero distance
-        var pod = new FuelPod { Id = "pod", FuelAmount = 9, Position = Vector3D.From(ship.Position.ToGodot()) };
+        world.Galaxy.StartingShipBlueprint.ScoopRadius = new(0); // distance 0 is not below it: the tractor branch, at zero distance
+        var pod = new FuelPod { Id = new("pod"), FuelAmount = new(9), Position = Vector3D.From(ship.Position.ToGodot()) };
         (world.Sim.System.FuelPods ??= []).Add(pod);
         Assert.False(Rules.TankFull(ship));
         world.Sim.Step(Dt, PilotInput.None);

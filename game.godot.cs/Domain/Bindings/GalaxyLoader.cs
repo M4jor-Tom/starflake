@@ -24,57 +24,57 @@ public static class GalaxyLoader
     {
         var materials = Index(root, "materials", m => new SolidMaterial
         {
-            Id = Str(m, "id"), Name = Str(m, "name"), Description = (string?)m["description"],
+            Id = new(Str(m, "id")), Name = Str(m, "name"), Description = (string?)m["description"],
             ReferenceMeltingPoint = (double?)m["reference_melting_point"],
         });
 
         var weapons = Index(root, "weapon_blueprints", w => new WeaponBlueprint
         {
-            Id = Str(w, "id"), Name = Str(w, "name"), Description = (string?)w["description"],
-            Damage = Num(w, "damage"),
-            FireRate = Num(w, "fire_rate"),
-            ProjectileSpeed = Num(w, "projectile_speed"),
-            MaxRange = Num(w, "max_range"),
+            Id = new(Str(w, "id")), Name = Str(w, "name"), Description = (string?)w["description"],
+            Damage = new(Num(w, "damage")),
+            FireRate = new(Num(w, "fire_rate")),
+            ProjectileSpeed = new(Num(w, "projectile_speed")),
+            MaxRange = new(Num(w, "max_range")),
         });
         var ships = Index(root, "ship_blueprints", s => new ShipBlueprint
         {
-            Id = Str(s, "id"), Name = Str(s, "name"), Description = (string?)s["description"],
+            Id = new(Str(s, "id")), Name = Str(s, "name"), Description = (string?)s["description"],
             StructuralMaterials = Refs(materials, s, "structural_materials"),
-            StructureMaxHp = Num(s, "structure_max_hp"),
-            MaxSpeed = Num(s, "max_speed"),
-            Acceleration = Num(s, "acceleration"),
-            TurnRate = Num(s, "turn_rate"),
-            FuelCapacity = Num(s, "fuel_capacity"),
-            ScoopRadius = Num(s, "scoop_radius"),
-            TractorRange = Num(s, "tractor_range"),
-            TractorSpeed = Num(s, "tractor_speed"),
+            StructureMaxHp = new(Num(s, "structure_max_hp")),
+            MaxSpeed = new(Num(s, "max_speed")),
+            Acceleration = new(Num(s, "acceleration")),
+            TurnRate = new(Num(s, "turn_rate")),
+            FuelCapacity = new(Num(s, "fuel_capacity")),
+            ScoopRadius = new(Num(s, "scoop_radius")),
+            TractorRange = new(Num(s, "tractor_range")),
+            TractorSpeed = new(Num(s, "tractor_speed")),
             Weapons = Refs(weapons, s, "weapons"),
         });
         var raiders = Index(root, "raider_types", r => new RaiderType
         {
-            Id = Str(r, "id"), Name = Str(r, "name"), Description = (string?)r["description"],
+            Id = new(Str(r, "id")), Name = Str(r, "name"), Description = (string?)r["description"],
             ShipBlueprint = Ref(ships, r, "ship_blueprint"),
-            DetectionRange = Num(r, "detection_range"),
-            KeepDistance = Num(r, "keep_distance"),
-            FuelYield = Num(r, "fuel_yield"),
+            DetectionRange = new(Num(r, "detection_range")),
+            KeepDistance = new(Num(r, "keep_distance")),
+            FuelYield = new(Num(r, "fuel_yield")),
         });
         var asteroids = Index(root, "asteroid_types", a => new AsteroidType
         {
-            Id = Str(a, "id"), Name = Str(a, "name"), Description = (string?)a["description"],
+            Id = new(Str(a, "id")), Name = Str(a, "name"), Description = (string?)a["description"],
             StructuralMaterials = Refs(materials, a, "structural_materials"),
-            Radius = Num(a, "radius"),
-            MaxIntegrity = Num(a, "max_integrity"),
-            FuelYield = Num(a, "fuel_yield"),
+            Radius = new(Num(a, "radius")),
+            MaxIntegrity = new(Num(a, "max_integrity")),
+            FuelYield = new(Num(a, "fuel_yield")),
         });
 
-        var systems = Items(root, "star_systems", s => SystemOf(s, asteroids, raiders)).ToDictionary(s => s.Id);
+        var systems = Items(root, "star_systems", s => SystemOf(s, asteroids, raiders)).ToDictionary(s => s.IdValue);
         // Systems reference each other: link jump routes once all of them exist.
         foreach (var s in Items(root, "star_systems", s => s))
             systems[Str(s, "id")].JumpTargets!.AddRange(Refs(systems, s, "jump_targets"));
 
         return new Galaxy
         {
-            Id = Str(root, "id"), Name = Str(root, "name"), Description = (string?)root["description"],
+            Id = new(Str(root, "id")), Name = Str(root, "name"), Description = (string?)root["description"],
             Materials = [.. materials.Values],
             WeaponBlueprints = [.. weapons.Values],
             ShipBlueprints = [.. ships.Values],
@@ -86,23 +86,23 @@ public static class GalaxyLoader
 
     static StarSystem SystemOf(JsonNode s, Dictionary<string, AsteroidType> asteroids, Dictionary<string, RaiderType> raiders) => new()
     {
-        Id = Str(s, "id"), Name = Str(s, "name"), Description = (string?)s["description"],
+        Id = new(Str(s, "id")), Name = Str(s, "name"), Description = (string?)s["description"],
         StarClass = Enum<SpectralClass>(s, "star_class"),
-        BoundsRadius = Num(s, "bounds_radius"),
-        JumpFuelCost = Num(s, "jump_fuel_cost"),
+        BoundsRadius = new(Num(s, "bounds_radius")),
+        JumpFuelCost = new(Num(s, "jump_fuel_cost")),
         JumpTargets = [],
         AsteroidFields = Items(s, "asteroid_fields", f => new AsteroidField
         {
             AsteroidType = Ref(asteroids, f, "asteroid_type"),
             Center = Vec(f, "center"),
-            Radius = Num(f, "radius"),
+            Radius = new(Num(f, "radius")),
             Count = Integer(f, "count", 1),
         }, optional: true),
         RaiderPacks = Items(s, "raider_packs", p => new RaiderPack
         {
             RaiderType = Ref(raiders, p, "raider_type"),
             Center = Vec(p, "center"),
-            Radius = Num(p, "radius"),
+            Radius = new(Num(p, "radius")),
             Count = Integer(p, "count", 1),
         }, optional: true),
     };

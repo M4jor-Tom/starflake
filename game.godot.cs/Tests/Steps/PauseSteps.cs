@@ -15,7 +15,7 @@ public sealed class PauseSteps(World world)
 
     /// <summary>What a paused session must hold still: the motion of every ship, projectile and fuel pod,
     /// every structure HP and integrity value, and the message on screen with its time left; and the menu open.</summary>
-    sealed record Snapshot(List<object> Motion, List<float> Damage, (string? Id, float TimeLeft) Message, string? Menu)
+    sealed record Snapshot(List<object> Motion, List<Amount> Damage, (string? Id, float TimeLeft) Message, string? Menu)
     {
         public static Snapshot Of(Simulation sim)
         {
@@ -45,7 +45,7 @@ public sealed class PauseSteps(World world)
         raider.Orientation = Attitude.From(new Quaternion(Vector3.Up, MathF.PI)); // nose toward the pilot ship
         (sim.System.FuelPods ??= []).Add(new FuelPod
         {
-            Id = "pod", FuelAmount = 9, Position = Vector3D.From(ship.Position.ToGodot() + Vector3.Right * 120),
+            Id = new("pod"), FuelAmount = new(9), Position = Vector3D.From(ship.Position.ToGodot() + Vector3.Right * 120),
         });
         w.FireAt(sim.System.Asteroids![0], w.Galaxy.Weapon(), byPilot: true);
         w.Run(0.25f);

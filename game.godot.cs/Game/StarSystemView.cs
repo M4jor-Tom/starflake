@@ -60,7 +60,7 @@ public partial class StarSystemView : Node3D
                 node.AddChild(Scenery.RaiderMarker());
                 break;
             case Asteroid asteroid:
-                var rng = new Random(StableHash(asteroid.Id)); // the same shape and tumble on every visit
+                var rng = new Random(StableHash(asteroid.Id.Value)); // the same shape and tumble on every visit
                 node.AddChild(Spinning(Scenery.Asteroid(asteroid.AsteroidType, rng), Scenery.AsteroidSpin(rng)));
                 break;
             case FuelPod:
@@ -92,7 +92,7 @@ public partial class StarSystemView : Node3D
         foreach (var mesh in node.GetChildren().OfType<Node3D>())
             _spins.Remove(mesh);
         node.QueueFree();
-        if (entity is Projectile p && p.Origin.DistanceTo(p.Position) <= p.Weapon.MaxRange)
+        if (entity is Projectile p && p.Origin.DistanceTo(p.Position) <= p.Weapon.MaxRange.Value)
             Scenery.Spark(this, p.Position);
     }
 

@@ -18,15 +18,22 @@ public partial class RaiderType : NamedThing
     /// <summary>
     /// Fuel in the pod left when this is destroyed.
     /// </summary>
-    public required float FuelYield { get; set; }
+    public required Amount FuelYield { get; set; }
 
     /// <summary>
     /// Distance within which the raider notices and chases a pilot ship.
     /// </summary>
-    public required float DetectionRange { get; set; }
+    public required Distance DetectionRange { get; set; }
 
     /// <summary>
     /// Distance from its target at which the raider stops closing in.
     /// </summary>
-    public required float KeepDistance { get; set; }
+    public required Distance KeepDistance { get; set; }
+
+    /// <summary>
+    /// A unique identifier.
+    /// </summary>
+    public required RaiderTypeId Id { get; set; }
+
+    public override string IdValue => Id.Value;
 }

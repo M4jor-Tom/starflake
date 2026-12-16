@@ -18,13 +18,13 @@ public static class FuelScoop
                 return;
             var position = pod.Position.ToGodot();
             var distance = position.DistanceTo(at);
-            if (distance < shipBlueprint.ScoopRadius)
+            if (distance < shipBlueprint.ScoopRadius.Value)
             {
-                ship.Fuel = Math.Min(shipBlueprint.FuelCapacity, ship.Fuel + pod.FuelAmount); // the overflow is lost
+                ship.Fuel = new(Math.Min(shipBlueprint.FuelCapacity.Value, ship.Fuel.Value + pod.FuelAmount.Value)); // the overflow is lost
                 state.FuelPods!.Remove(pod);
             }
-            else if (distance < shipBlueprint.TractorRange)
-                pod.Position = Vector3D.From(position.MoveToward(at, shipBlueprint.TractorSpeed * dt)); // no direction needed: safe at zero distance
+            else if (distance < shipBlueprint.TractorRange.Value)
+                pod.Position = Vector3D.From(position.MoveToward(at, shipBlueprint.TractorSpeed.Value * dt)); // no direction needed: safe at zero distance
         }
     }
 }

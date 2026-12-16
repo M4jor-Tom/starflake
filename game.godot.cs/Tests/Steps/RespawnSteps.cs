@@ -16,9 +16,9 @@ public sealed class RespawnSteps(World world)
     [Given(@"a pilot ship holding ([\d.]+) fuel whose ship blueprint has maximum structure HP of ([\d.]+)")]
     public void GivenAPilotShipHoldingFuel(float fuel, float maxStructureHp)
     {
-        world.Galaxy.StartingShipBlueprint.StructureMaxHp = maxStructureHp;
+        world.Galaxy.StartingShipBlueprint.StructureMaxHp = new(maxStructureHp);
         var ship = world.Sim.Ship;
-        ship.Fuel = fuel;
+        ship.Fuel = new(fuel);
         // Away from the arrival point, turned, and moving head-on into the -X side World.FireAt shoots from,
         // so the respawn has a pose to undo and the shot still meets the ship.
         ship.Position = new Vector3D { X = 400, Y = -300, Z = 700 };
@@ -31,10 +31,10 @@ public sealed class RespawnSteps(World world)
     public void WhenAHitTakesItsStructureHpTo0() => world.HitToZero(world.Sim.Ship);
 
     [Then(@"the ship has ([\d.]+) structure HP")]
-    public void ThenTheShipHasStructureHp(float structureHp) => Assert.Equal(structureHp, world.Sim.Ship.Structure.CurrentHp);
+    public void ThenTheShipHasStructureHp(float structureHp) => Assert.Equal(structureHp, world.Sim.Ship.Structure.CurrentHp.Value);
 
     [Then(@"the ship holds ([\d.]+) fuel")]
-    public void ThenTheShipHoldsFuel(float fuel) => Assert.Equal(fuel, world.Sim.Ship.Fuel);
+    public void ThenTheShipHoldsFuel(float fuel) => Assert.Equal(fuel, world.Sim.Ship.Fuel.Value);
 
     // Every scenario stating it starts there and has not jumped before.
     [Then("the ship is in the same star system")]
@@ -48,7 +48,7 @@ public sealed class RespawnSteps(World world)
         for (var i = 0; i < raiders; i++)
             state.RaiderShips![i].Velocity = new Vector3D { X = 40 + 5 * i, Y = 0, Z = 30 };
         for (var i = 0; i < pods; i++)
-            (state.FuelPods ??= []).Add(new FuelPod { Id = $"pod-{i}", FuelAmount = 9, Position = new Vector3D { X = 70 * i, Y = 0, Z = -600 } });
+            (state.FuelPods ??= []).Add(new FuelPod { Id = new($"pod-{i}"), FuelAmount = new(9), Position = new Vector3D { X = 70 * i, Y = 0, Z = -600 } });
     }
 
     [Given(@"a star system holding (\d+) asteroids, (\d+) raider ships and (\d+) fuel pods?")]
