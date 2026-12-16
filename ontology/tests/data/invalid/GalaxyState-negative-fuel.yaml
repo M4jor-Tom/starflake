@@ -1,0 +1,14 @@
+# Invalid: fuel cannot be negative.
+id: state-bad
+galaxy: milky_way
+pilots:
+  - id: pilot-1
+    name: Theta
+pilot_ships:
+  - id: ship-1
+    pilot: pilot-1
+    ship_blueprint: scout
+    current_system: sol
+    structure: {current_hp: 100, max_hp: 100}
+    fuel: -5
+    position: {x: 0, y: 0, z: 0}

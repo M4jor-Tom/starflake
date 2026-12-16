@@ -1,0 +1,35 @@
+---
+id: https://w3id.org/M4jor-Tom/starflake-ontology
+name: starflake-ontology
+title: Starflake ontology
+description: |-
+  Domain ontology for Starflake, an open-world 3D space explorer.
+
+  A pilot flies a ship through a galaxy of star systems, shoots raiders and
+  asteroids, scoops up the fuel they leave, and jumps to a neighbouring system
+  once the tank holds enough fuel.
+
+  The ontology describes the universe only, in words one of its inhabitants
+  would use. How the game is played, hosted and tuned is specified in the
+  design repository.
+
+  The schema has two layers:
+
+  * **Content** (`Galaxy`): what exists, such as ship blueprints, weapons,
+    raider and asteroid types, and the star systems.
+  * **State** (`GalaxyState`): what is where at one moment, which references
+    content by identifier.
+
+  Units: distances in metres, time in seconds, angles in radians.
+license: Apache-2.0
+
+prefixes:
+  starflake: https://w3id.org/M4jor-Tom/starflake-ontology/
+  linkml: https://w3id.org/linkml/
+  schema: http://schema.org/
+default_prefix: starflake
+default_range: string
+
+imports:
+  - galaxy/galaxy
+  - state/snapshots

@@ -1,50 +1,60 @@
-# Starflake workspace
+# Starflake
 
-One commit of this repository records one commit of each Starflake component:
-
-- [`game.godot.cs`](https://github.com/M4jor-Tom/starflake.game.godot.cs): the Godot
-  game, written in C#.
-- [`design.game`](https://github.com/M4jor-Tom/starflake.design.game): the gameplay
-  specification the game is tested against.
-- [`ontology`](https://github.com/M4jor-Tom/starflake.ontology.linkml): the
-  domain model and predefined starting galaxy shared by Starflake implementations.
-
-## Restore a snapshot
+Play on x86-64 or ARM64 Linux with Nix flakes enabled:
 
 ```sh
-git clone --recurse-submodules https://github.com/M4jor-Tom/starflake.git
-cd starflake
-git checkout <commit> && git submodule update --init
+nix run github:M4jor-Tom/starflake
 ```
 
-Record a new one with `just snapshot`, inside `nix develop`. It refuses any
-component commit that is not on `master` or a tag of its repository.
+One checkout contains the [domain model and starting galaxy](ontology/),
+[gameplay specification](design.game/) and [Godot C# game](game.godot.cs/).
+Clone normally. No submodules or sibling repositories are required.
 
-A snapshot records what was checked out together. The game builds against the
-versions in `game.godot.cs/ontology.lock` and `game.godot.cs/design.lock`, which
-may differ from the `design.game` and `ontology` commits of the same snapshot.
+## Develop
 
-## Generate C# from a LinkML schema
-
-The workspace shell includes `gen-csharp`; no separate checkout or Python setup
-is needed. For example, to generate the ontology classes into a fresh directory:
+From the repository root:
 
 ```sh
-out=$(mktemp -d)
-schema=$(git -C ontology ls-files 'src/*starflake_ontology.yaml')
-nix develop -c gen-csharp "ontology/$schema" -d "$out"
+nix develop             # All tools; also enables the pre-push hook
+just generate           # Update the ontology graph, C#, JSON and scenarios
+just check-generated    # Compare game inputs without rewriting them
+just build              # Regenerate, then build the Linux release
+just test               # Full gate, including ontology graph freshness
 ```
+
+For a smaller shell, use `nix develop .#ontology`, `.#design` or `.#game`.
+The component READMEs describe their local commands. The root shell also
+provides `gen-csharp` for experimenting with a schema in a fresh directory.
+
+Edit the authored inputs, not the copies in the game. Regeneration reads
+local files, including uncommitted changes. Review and commit the outputs
+with their sources. Stage new files before building: Nix ignores untracked
+files in a Git checkout.
+
+## Release and checks
+
+`nix build` and `nix run` use only the game sources and assets selected by
+[`package.nix`](game.godot.cs/package.nix). They never regenerate anything.
+If you edit a schema without regenerating, they still use the old game files.
+
+`nix flake check` independently checks generation, runtime dependencies and
+the packaged game boot on the native architecture. `just release` also
+checks the build dependencies for both Linux architectures. `just test`
+runs these gates, project lint, model validation, gameplay tests and exports.
+CI and the pre-push hook invoke `nix develop --no-update-lock-file -c just test`.
+CI also runs the ontology Python matrix and graphical Linux package tests.
 
 ## Report a problem
 
-Report problems and ideas for any part of Starflake in one place:
-<https://github.com/M4jor-Tom/starflake/issues/new/choose>.
+[Report problems and ideas](https://github.com/M4jor-Tom/starflake/issues/new/choose)
+for any component in this repository. `just labels` publishes definitions
+from `labels.yaml` to this tracker only.
 
 New reports start with `triage` and `intaken`. Once scope is agreed, replace
-`triage` with one or more of `ontology`, `design`, and `game`. `bug` and
-`enhancement` describe the kind of report, not its scope or progress.
+`triage` with one or more of `ontology`, `design.game` and `game.godot.cs`.
+`bug` describes the kind of report, not its scope or progress.
 
-Use exactly one progression label: `intaken` → `specified` → `built` →
+Use exactly one progression label: `intaken` → `refined` → `built` →
 `reviewed` → `approved` → `done`. Advance only when all scoped work meets that
 stage. If a human decision blocks progress, replace the stage with
 `needing human` and comment with the question and the stage to return to.

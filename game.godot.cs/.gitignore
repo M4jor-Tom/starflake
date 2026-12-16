@@ -1,0 +1,8 @@
+# Godot
+.godot/
+# .NET
+bin/
+obj/
+*.user
+# Locked snapshot tools
+tools/.venv/

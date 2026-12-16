@@ -1,0 +1,176 @@
+erDiagram
+Asteroid {
+    Amount integrity
+    string id
+}
+AsteroidField {
+    integer count
+    Distance radius
+}
+AsteroidType {
+    Amount fuel_yield
+    Amount max_integrity
+    Distance radius
+    string id
+    string name
+    string description
+}
+Attitude {
+    float w
+    float x
+    float y
+    float z
+}
+DamageableComponent {
+    Amount current_hp
+    Amount max_hp
+}
+FuelPod {
+    Amount fuel_amount
+    string id
+}
+Galaxy {
+    string id
+    string name
+    string description
+}
+GalaxyState {
+    string id
+}
+NamedThing {
+    string id
+    string name
+    string description
+}
+Pilot {
+    string id
+    string name
+    string description
+}
+PilotShip {
+    Amount fuel
+    string id
+}
+RaiderPack {
+    integer count
+    Distance radius
+}
+RaiderShip {
+    string id
+}
+RaiderType {
+    Distance detection_range
+    Amount fuel_yield
+    Distance keep_distance
+    string id
+    string name
+    string description
+}
+Region {
+    integer count
+    Distance radius
+}
+Ship {
+    string id
+}
+ShipBlueprint {
+    Amount acceleration
+    Amount fuel_capacity
+    Speed max_speed
+    Distance scoop_radius
+    Amount structure_max_hp
+    Distance tractor_range
+    Speed tractor_speed
+    Amount turn_rate
+    string id
+    string name
+    string description
+}
+SolidMaterial {
+    double reference_melting_point
+    string id
+    string name
+    string description
+}
+SpaceEntity {
+    string id
+}
+StarSystem {
+    Distance bounds_radius
+    Amount jump_fuel_cost
+    SpectralClass star_class
+    double stellar_luminosity
+    string id
+    string name
+    string description
+}
+StarSystemState {
+
+}
+Vector3D {
+    float x
+    float y
+    float z
+}
+WeaponBlueprint {
+    Amount damage
+    Amount fire_rate
+    Distance max_range
+    Speed projectile_speed
+    string id
+    string name
+    string description
+}
+
+Asteroid ||--|o Attitude : "orientation"
+Asteroid ||--|o Vector3D : "velocity"
+Asteroid ||--|| AsteroidType : "asteroid_type"
+Asteroid ||--|| Vector3D : "position"
+AsteroidField ||--|| AsteroidType : "asteroid_type"
+AsteroidField ||--|| Vector3D : "center"
+AsteroidType ||--}o SolidMaterial : "structural_materials"
+FuelPod ||--|o Attitude : "orientation"
+FuelPod ||--|o Vector3D : "velocity"
+FuelPod ||--|| Vector3D : "position"
+Galaxy ||--}o AsteroidType : "asteroid_types"
+Galaxy ||--}o RaiderType : "raider_types"
+Galaxy ||--}o ShipBlueprint : "ship_blueprints"
+Galaxy ||--}o SolidMaterial : "materials"
+Galaxy ||--}o WeaponBlueprint : "weapon_blueprints"
+Galaxy ||--}| StarSystem : "star_systems"
+GalaxyState ||--|| Galaxy : "galaxy"
+GalaxyState ||--}o PilotShip : "pilot_ships"
+GalaxyState ||--}o StarSystemState : "system_states"
+GalaxyState ||--}| Pilot : "pilots"
+PilotShip ||--|o Attitude : "orientation"
+PilotShip ||--|o Vector3D : "velocity"
+PilotShip ||--|| DamageableComponent : "structure"
+PilotShip ||--|| Pilot : "pilot"
+PilotShip ||--|| ShipBlueprint : "ship_blueprint"
+PilotShip ||--|| StarSystem : "current_system"
+PilotShip ||--|| Vector3D : "position"
+RaiderPack ||--|| RaiderType : "raider_type"
+RaiderPack ||--|| Vector3D : "center"
+RaiderShip ||--|o Attitude : "orientation"
+RaiderShip ||--|o Vector3D : "velocity"
+RaiderShip ||--|| DamageableComponent : "structure"
+RaiderShip ||--|| RaiderType : "raider_type"
+RaiderShip ||--|| Vector3D : "position"
+RaiderType ||--|| ShipBlueprint : "ship_blueprint"
+Region ||--|| Vector3D : "center"
+Ship ||--|o Attitude : "orientation"
+Ship ||--|o Vector3D : "velocity"
+Ship ||--|| DamageableComponent : "structure"
+Ship ||--|| Vector3D : "position"
+ShipBlueprint ||--}o SolidMaterial : "structural_materials"
+ShipBlueprint ||--}o WeaponBlueprint : "weapons"
+SpaceEntity ||--|o Attitude : "orientation"
+SpaceEntity ||--|o Vector3D : "velocity"
+SpaceEntity ||--|| Vector3D : "position"
+StarSystem ||--}o AsteroidField : "asteroid_fields"
+StarSystem ||--}o RaiderPack : "raider_packs"
+StarSystem ||--}o StarSystem : "jump_targets"
+StarSystemState ||--|| StarSystem : "star_system"
+StarSystemState ||--}o Asteroid : "asteroids"
+StarSystemState ||--}o FuelPod : "fuel_pods"
+StarSystemState ||--}o RaiderShip : "raider_ships"
