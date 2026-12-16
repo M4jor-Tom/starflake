@@ -8,13 +8,10 @@ labels:
   - name: bug
     color: "d73a4a"
     description: Something isn't working
-  - name: enhancement
-    color: "a2eeef"
-    description: New feature or request
-  - name: game
+  - name: game.godot.cs
     color: "1d76db"
     description: Concerns the game
-  - name: design
+  - name: design.game
     color: "5319e7"
     description: Concerns the design specification
   - name: ontology
@@ -23,7 +20,7 @@ labels:
   - name: intaken
     color: "c5def5"
     description: Report recorded; specification not yet complete
-  - name: specified
+  - name: refined
     color: "bfdadc"
     description: Requirements and acceptance criteria documented for all scopes
   - name: built
