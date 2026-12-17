@@ -24,6 +24,10 @@ struct Camera {
     Q rotation{0, 0, 0, 1};
 };
 
+// What a raider asks of its flight and guns this tick: idle beyond detection, else chase and shoot.
+Intent decide(const model::RaiderShip &raider, const model::PilotShip &pilot,
+              const Catalog &catalog, const model::RaiderAiTuning &tuning);
+
 class Session {
   public:
     Session(Catalog catalog, Spec spec, std::uint32_t seed);
@@ -35,6 +39,7 @@ class Session {
     std::optional<model::StarSystemId> target() const;
     const Catalog &catalog() const;
     const model::CameraRig &camera_rig() const;
+    const Spec &spec() const;
     void press(std::string_view action);
     void choose(std::string_view button);
     void arrive();
@@ -43,6 +48,7 @@ class Session {
               bool by_pilot, bool held, double dt);
     void resolve(double dt);
     void scoop(float dt);
+    void update_raiders(double dt);
 
     std::vector<Shot> shots;
     std::vector<V> impacts;

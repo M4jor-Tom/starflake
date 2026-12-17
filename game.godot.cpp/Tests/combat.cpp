@@ -13,14 +13,7 @@ namespace {
 using nlohmann::json;
 constexpr double tick = 1.0 / 60;
 
-// A session whose current system holds nothing but the pilot ship, moved to the star.
-sim::Session empty(const json &galaxy = fixture::core()) {
-    auto s = fixture::start(galaxy, fixture::docs());
-    s.system().asteroids.clear();
-    s.system().raider_ships.clear();
-    s.pilot().position = {};
-    return s;
-}
+using fixture::empty;
 
 std::string add_rock(sim::Session &s, sim::V at, const char *type = "ice_rock") {
     model::Asteroid rock{};
@@ -122,6 +115,7 @@ void cooldown_survives_jump() {
 
 void raider_cooldown_pruned() {
     auto s = empty();
+    s.pilot().position = {0, 0, 1000}; // beyond detection: the raider holds still
     model::RaiderShip raider{};
     raider.id = model::RaiderShipId{"raider-x"};
     raider.raider_type = model::RaiderTypeId{"pirate"};

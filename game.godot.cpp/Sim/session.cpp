@@ -81,6 +81,8 @@ const Catalog &Session::catalog() const { return catalog_; }
 
 const model::CameraRig &Session::camera_rig() const { return spec_.camera; }
 
+const Spec &Session::spec() const { return spec_; }
+
 void Session::follow(double dt, bool snap) {
     camera.rotation = rotation(pilot());
     const V target = vec(pilot().position) + camera.rotation.xform(vec(spec_.camera.offset));
@@ -167,6 +169,7 @@ void Session::step(double dt, Intent input) {
         if (outward > 0)
             ship.velocity = xyz(current - radial * outward);
     }
+    update_raiders(dt);
     resolve(dt);
     scoop(step_dt);
     follow(dt, false);

@@ -36,4 +36,13 @@ inline sim::Session start(const json &galaxy, const Documents &documents, std::u
 }
 
 inline sim::Session start() { return start(core(), docs()); }
+
+// A session whose current system holds nothing but the pilot ship, moved to the star.
+inline sim::Session empty(const json &galaxy = core()) {
+    auto s = start(galaxy, docs());
+    s.system().asteroids.clear();
+    s.system().raider_ships.clear();
+    s.pilot().position = {};
+    return s;
+}
 } // namespace fixture
