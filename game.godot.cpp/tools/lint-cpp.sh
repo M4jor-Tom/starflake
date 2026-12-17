@@ -13,4 +13,5 @@ for f in "${src[@]}"; do
 done
 clang-format --dry-run --Werror "${src[@]}"
 clang-tidy -p .build/check Domain/*.cpp Design/*.cpp Sim/*.cpp Tests/edges.cpp
-clang-tidy Domain/*.cpp Design/*.cpp Tests/*.cpp Sim/*.cpp -- -std=c++17 -DCOMBINED -I. -IGenerated
+clang-tidy Domain/*.cpp Design/*.cpp Tests/*.cpp Sim/*.cpp -- -std=c++17 -DCOMBINED -I. -IGenerated \
+  -isystem "$GODOT_CPP/include" -isystem .build/check/godot-cpp/gen/include

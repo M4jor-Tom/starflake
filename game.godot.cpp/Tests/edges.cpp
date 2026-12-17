@@ -1,4 +1,5 @@
 #include "Tests/fixture.hpp"
+#include "Tests/require.hpp"
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -6,13 +7,12 @@
 #include <utility>
 #include <vector>
 
+void camera_checks();
+void motion_checks();
+void bounds_and_pause_checks();
+
 namespace {
 using nlohmann::json;
-
-void require(bool condition, const char *message) {
-    if (!condition)
-        throw std::runtime_error(message);
-}
 
 bool near(float a, float b) { return std::abs(a - b) < 0.001f; }
 
@@ -319,6 +319,9 @@ void run(const char *name, void (*test)()) {
 
 int main() {
     try {
+        run("camera_checks", camera_checks);
+        run("motion_checks", motion_checks);
+        run("bounds_and_pause_checks", bounds_and_pause_checks);
         run("travel", travel);
         run("insufficient_fuel", insufficient_fuel);
         run("start_state", start_state);

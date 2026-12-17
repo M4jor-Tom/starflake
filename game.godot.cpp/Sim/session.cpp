@@ -1,5 +1,7 @@
 #include "session.hpp"
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -50,6 +52,7 @@ Session::Session(Catalog catalog, Spec spec, std::uint32_t seed)
     visit(spec_.session.starting_system);
     arrive();
     flash("welcome");
+    follow(0, true);
 }
 
 model::PilotShip &Session::pilot() { return state_.pilot_ships.at(0); }
@@ -75,6 +78,18 @@ std::optional<model::StarSystemId> Session::target() const {
 }
 
 const Catalog &Session::catalog() const { return catalog_; }
+
+const model::CameraRig &Session::camera_rig() const { return spec_.camera; }
+
+void Session::follow(double dt, bool snap) {
+    camera.rotation = rotation(pilot());
+    const V target = vec(pilot().position) + camera.rotation.xform(vec(spec_.camera.offset));
+    if (snap) {
+        camera.position = target;
+        return;
+    }
+    camera.position = camera.position.lerp(target, -std::expm1(-spec_.camera.follow_rate * dt));
+}
 
 void Session::press(std::string_view action) {
     const auto &actions = spec_.controls.actions;
@@ -103,6 +118,7 @@ void Session::press(std::string_view action) {
         selected = 0;
         visit(*destination);
         arrive();
+        follow(0, true);
         flash("jumped");
     }
 }
@@ -121,6 +137,33 @@ void Session::choose(std::string_view button) {
         paused = false;
     else if (button == "quit")
         quit = true;
+}
+
+void Session::step(double dt, Intent input) {
+    if (!std::isfinite(dt) || dt < 0 || dt > std::numeric_limits<float>::max())
+        throw std::invalid_argument("step dt must be finite and nonnegative");
+    if (paused || quit || dt == 0)
+        return;
+    message_left = std::max(0.0, message_left - dt);
+    if (message_left == 0)
+        message_id.clear();
+
+    const float step_dt = static_cast<float>(dt);
+    auto &ship = pilot();
+    const auto &blueprint = catalog_.ship(ship.ship_blueprint);
+    fly(ship, blueprint, input, spec_.tuning.flight, step_dt);
+
+    const float radius = vec(ship.position).length();
+    const float bounds = catalog_.system(ship.current_system).bounds_radius.value;
+    if (radius > bounds && radius > 0) {
+        const V radial = vec(ship.position) / radius;
+        ship.position = xyz(radial * bounds);
+        const V current = velocity(ship);
+        const float outward = current.dot(radial);
+        if (outward > 0)
+            ship.velocity = xyz(current - radial * outward);
+    }
+    follow(dt, false);
 }
 
 void Session::arrive() {
