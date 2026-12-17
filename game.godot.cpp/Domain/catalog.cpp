@@ -118,6 +118,18 @@ const model::StarSystem &Catalog::system(const model::StarSystemId &id) const {
 const model::SolidMaterial &Catalog::material(const model::SolidMaterialId &id) const {
     return find(materials, galaxy.materials, id, "unknown material");
 }
+const model::ShipBlueprint &Catalog::ship(const model::ShipBlueprintId &id) const {
+    return find(ships, galaxy.ship_blueprints, id, "unknown ship blueprint");
+}
+const model::WeaponBlueprint &Catalog::weapon(const model::WeaponBlueprintId &id) const {
+    return find(weapons, galaxy.weapon_blueprints, id, "unknown weapon blueprint");
+}
+const model::RaiderType &Catalog::raider(const model::RaiderTypeId &id) const {
+    return find(raiders, galaxy.raider_types, id, "unknown raider type");
+}
+const model::AsteroidType &Catalog::asteroid(const model::AsteroidTypeId &id) const {
+    return find(asteroids, galaxy.asteroid_types, id, "unknown asteroid type");
+}
 
 void Catalog::validate_links() const {
     const auto &g = galaxy;

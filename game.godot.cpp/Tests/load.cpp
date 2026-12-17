@@ -1,3 +1,4 @@
+#include "Design/play.hpp"
 #include "Design/spec.hpp"
 #include "Domain/catalog.hpp"
 #include "Domain/json.hpp"
@@ -121,6 +122,23 @@ void canonical_links(const json &doc, const Catalog &catalog) {
     } catch (const std::invalid_argument &e) {
         check(std::string(e.what()).find("ghost") != std::string::npos);
     }
+    check(&catalog.ship(ShipBlueprintId{"scout"}) == &catalog.galaxy.ship_blueprints.at(0));
+    check(&catalog.weapon(WeaponBlueprintId{"pulse_laser"}) ==
+          &catalog.galaxy.weapon_blueprints.at(0));
+    check(&catalog.raider(RaiderTypeId{"pirate"}) == &catalog.galaxy.raider_types.at(0));
+    check(&catalog.asteroid(AsteroidTypeId{"ice_rock"}) == &catalog.galaxy.asteroid_types.at(0));
+    const auto rejects_ghost = [&](auto lookup) {
+        try {
+            lookup();
+            check(false);
+        } catch (const std::invalid_argument &e) {
+            check(std::string(e.what()).find("ghost") != std::string::npos);
+        }
+    };
+    rejects_ghost([&] { (void)catalog.ship(ShipBlueprintId{"ghost"}); });
+    rejects_ghost([&] { (void)catalog.weapon(WeaponBlueprintId{"ghost"}); });
+    rejects_ghost([&] { (void)catalog.raider(RaiderTypeId{"ghost"}); });
+    rejects_ghost([&] { (void)catalog.asteroid(AsteroidTypeId{"ghost"}); });
 }
 void malformed_catalog_rows(const json &doc) {
     const std::vector<std::string> catalogs = {"materials",       "weapon_blueprints",
@@ -403,6 +421,114 @@ void optional_numbers(const json &doc) {
     for (const auto *text : {"{", "null", "[]", "1", "{\"id\":1e309}"})
         bad_text(text, {});
 }
+void bad_play(const Catalog &catalog, const Documents &edited, std::string_view filename,
+              std::initializer_list<std::string_view> details) {
+    try {
+        validate_play(load_spec(edited, catalog));
+    } catch (const std::invalid_argument &error) {
+        const std::string message = error.what();
+        bool correct = message.find(std::string(filename) + ".json") != message.npos;
+        for (const auto detail : details)
+            correct = correct && message.find(detail) != message.npos;
+        if (!correct) {
+            std::cerr << "Wrong playable diagnostic (expected " << filename << "): " << message
+                      << '\n';
+            std::abort();
+        }
+        return;
+    }
+    check(false);
+}
+Documents edit_play_field(const Documents &files, std::string_view document,
+                          std::string_view pointer, const json &value) {
+    auto edited = files;
+    auto root = json::parse(edited.at(std::string(document)));
+    root[json::json_pointer(std::string(pointer))] = value;
+    edited[std::string(document)] = root.dump();
+    return edited;
+}
+void playable_numeric_contracts(const Documents &files, const Catalog &catalog) {
+    using Case = std::tuple<std::string_view, std::string_view, double, std::string_view,
+                            std::string_view, std::string_view>;
+    const std::vector<Case> invalid = {
+        {"tuning", "/flight/ship_hit_radius", -1, "tuning", "ship_hit_radius", "-1"},
+        {"camera", "/fov_degrees", 200, "camera", "fov_degrees", "200"},
+        {"camera", "/follow_rate", 0, "camera", "follow_rate", "0"},
+        {"camera", "/far_plane", 0, "camera", "far_plane", "0"},
+        {"tuning", "/raider_ai/steering_gain", 0, "tuning", "steering_gain", "0"},
+        {"tuning", "/flight/drag_fraction", 2, "tuning", "drag_fraction", "2"},
+        {"tuning", "/flight/arrival_distance_fraction", 2, "tuning", "arrival_distance_fraction",
+         "2"},
+        {"tuning", "/flight/muzzle_clearance", -1, "tuning", "muzzle_clearance", "-1"},
+        {"tuning", "/raider_ai/aim_cone", -1, "tuning", "aim_cone", "-1"},
+        {"hud", "/message_duration_seconds", -1, "hud", "message_duration_seconds", "-1"}};
+    for (const auto &[document, pointer, number, filename, field, shown] : invalid)
+        bad_play(catalog, edit_play_field(files, document, pointer, number), filename,
+                 {field, shown});
+    for (const auto &[document, pointer] :
+         {std::pair<std::string_view, std::string_view>{"tuning", "/flight/drag_fraction"},
+          {"tuning", "/flight/arrival_distance_fraction"},
+          {"tuning", "/flight/ship_hit_radius"},
+          {"tuning", "/flight/muzzle_clearance"},
+          {"tuning", "/raider_ai/aim_cone"},
+          {"hud", "/message_duration_seconds"}})
+        validate_play(load_spec(edit_play_field(files, document, pointer, 0), catalog));
+}
+void playable_contracts(const Documents &files, const Catalog &catalog) {
+    validate_play(load_spec(files, catalog));
+    auto edited = files;
+    auto controls = json::parse(files.at("controls"));
+    for (auto &row : controls["actions"])
+        if (row.at("id") == "jump")
+            row["kind"] = "hold";
+    edited["controls"] = controls.dump();
+    const auto permissive = load_spec(edited, catalog);
+    const auto jump =
+        std::find_if(permissive.controls.actions.begin(), permissive.controls.actions.end(),
+                     [](const auto &row) { return row.id.value == "jump"; });
+    check(jump != permissive.controls.actions.end() && jump->kind == ActionKind::HOLD);
+    try {
+        validate_play(load_spec(edited, catalog));
+        check(false);
+    } catch (const std::invalid_argument &e) {
+        const std::string what = e.what();
+        check(what.find("controls.json") != what.npos && what.find("jump") != what.npos &&
+              what.find("hold") != what.npos);
+    }
+    auto hud = json::parse(files.at("hud"));
+    hud["readouts"][0]["text"] = "{warp}";
+    edited = files;
+    edited["hud"] = hud.dump();
+    bad_play(catalog, edited, "hud", {"system", "warp"});
+    hud = json::parse(files.at("hud"));
+    hud["readouts"][0]["text"] = "{key:warp}";
+    edited["hud"] = hud.dump();
+    bad_play(catalog, edited, "hud", {"system", "key:warp"});
+    hud = json::parse(files.at("hud"));
+    hud["readouts"][0]["id"] = "missing";
+    edited = files;
+    edited["hud"] = hud.dump();
+    bad_play(catalog, edited, "hud", {"missing id 'system'"});
+    hud = json::parse(files.at("hud"));
+    hud["messages"].erase(0);
+    edited["hud"] = hud.dump();
+    bad_play(catalog, edited, "hud", {"missing id 'welcome'"});
+    auto menus = json::parse(files.at("menus"));
+    menus["menus"][0]["id"] = "other";
+    edited = files;
+    edited["menus"] = menus.dump();
+    bad_play(catalog, edited, "menus", {"pause_menu"});
+    menus = json::parse(files.at("menus"));
+    menus["menus"][0]["buttons"][0]["id"] = "other";
+    edited = files;
+    edited["menus"] = menus.dump();
+    bad_play(catalog, edited, "menus", {"resume"});
+    menus = json::parse(files.at("menus"));
+    menus["menus"][0]["buttons"][1]["id"] = "other";
+    edited["menus"] = menus.dump();
+    bad_play(catalog, edited, "menus", {"quit"});
+    playable_numeric_contracts(files, catalog);
+}
 int main() {
     numeric_readers();
     std::ifstream input("content/Generated/core.json");
@@ -453,6 +579,7 @@ int main() {
     check(!spec.hud.readouts.empty() && !spec.menus.menus.empty());
     check(spec.tuning.flight.ship_hit_radius.value > 0);
     spec_checks(files, catalog, rejected);
+    playable_contracts(files, catalog);
 
     precision(doc);
     canonical_links(doc, catalog);

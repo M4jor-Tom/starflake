@@ -1,3 +1,4 @@
+#include "Design/play.hpp"
 #include "Design/spec.hpp"
 #include <climits>
 #include <cstdint>
@@ -49,6 +50,7 @@ class StarflakeMain : public Label {
                  {"controls", "tuning", "camera", "hud", "menus", "session"})
                 docs.emplace(key, read_json("res://spec/" + key + ".json"));
             const auto spec = load_spec(docs, catalog);
+            validate_play(spec);
             const auto &system = catalog.system(spec.session.starting_system);
             set_text(String("Starflake\n") + String::utf8(system.name.c_str()));
             if (OS::get_singleton()->get_cmdline_user_args().has("--boot-check")) {

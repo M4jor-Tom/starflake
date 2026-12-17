@@ -8,7 +8,7 @@ set(GODOTCPP_BUILD_PROFILE "${CMAKE_CURRENT_SOURCE_DIR}/build-profile.json"
     CACHE FILEPATH "Required classes")
 add_subdirectory("$ENV{GODOT_CPP}" godot-cpp)
 find_package(nlohmann_json CONFIG REQUIRED)
-add_library(starflake SHARED Game/main.cpp Domain/catalog.cpp Design/spec.cpp)
+add_library(starflake SHARED Game/main.cpp Domain/catalog.cpp Design/spec.cpp Design/play.cpp)
 target_compile_features(starflake PRIVATE cxx_std_17)
 target_compile_options(starflake PRIVATE -Wall -Wextra -Werror)
 target_include_directories(starflake PRIVATE . Generated)

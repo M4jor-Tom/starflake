@@ -81,8 +81,16 @@ load:
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
     c++ -std=c++17 -Wall -Wextra -Werror -I. -IGenerated \
-        Tests/load.cpp Tests/spec_checks.cpp Domain/catalog.cpp Design/spec.cpp -o "$tmp/load"
+        Tests/load.cpp Tests/spec_checks.cpp Domain/catalog.cpp Design/spec.cpp Design/play.cpp -o "$tmp/load"
     "$tmp/load"
+
+unit:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p .build
+    c++ -std=c++17 -Wall -Wextra -Werror -pedantic-errors -I. -IGenerated \
+        Tests/unit.cpp Design/play.cpp -o .build/unit
+    .build/unit
 
 boot: prepare
     bash tools/boot-check.sh "$(jq -er .starting_system spec/session.json)" -- godot --headless --path "$PWD"

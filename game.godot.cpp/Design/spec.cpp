@@ -204,12 +204,11 @@ SessionRules session(const Json &root, const Catalog &catalog) {
     result.max_players = integer(required(root, "max_players", ""), 1, "max_players");
     result.starting_ship_blueprint = ShipBlueprintId{text(root, "starting_ship_blueprint", "")};
     result.starting_system = StarSystemId{text(root, "starting_system", "")};
-    const auto &ships = catalog.galaxy.ship_blueprints;
-    if (std::none_of(ships.begin(), ships.end(), [&](const auto &ship) {
-            return ship.id.value == result.starting_ship_blueprint.value;
-        }))
-        throw std::invalid_argument("starting_ship_blueprint: unknown id '" +
-                                    result.starting_ship_blueprint.value + "'");
+    try {
+        (void)catalog.ship(result.starting_ship_blueprint);
+    } catch (const std::invalid_argument &e) {
+        throw std::invalid_argument(std::string("starting_ship_blueprint: ") + e.what());
+    }
     try {
         (void)catalog.system(result.starting_system);
     } catch (const std::invalid_argument &e) {

@@ -3,7 +3,7 @@ Checks: >-
   -*,readability-function-size,
   readability-function-cognitive-complexity
 WarningsAsErrors: '*'
-HeaderFilterRegex: '(^|/)(Game|Domain|Design|Tests)/.*\.hpp$'
+HeaderFilterRegex: '(^|/)(Game|Domain|Design|Sim|Tests)/.*\.hpp$'
 CheckOptions:
   # clang-tidy counts end minus start; 79 rejects functions over 80 physical lines.
   readability-function-size.LineThreshold: '79'
