@@ -92,8 +92,6 @@ void validate_play(const Spec &spec) {
     constexpr std::array<std::string_view, 4> messages = {"welcome", "jumped", "jump_refused",
                                                           "ship_destroyed"};
     validate_controls(spec.controls);
-    reject(spec.session.hosting_mode == HostingMode::SOLO, "session",
-           "hosting_mode must be 'solo': " + std::string(to_string(spec.session.hosting_mode)));
     reject(spec.session.max_players >= 1, "session",
            "max_players must be at least 1: " + std::to_string(spec.session.max_players));
     reject(spec.camera.aim == CameraAim::PARALLEL_TO_NOSE, "camera",

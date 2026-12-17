@@ -1,0 +1,175 @@
+#include "session.hpp"
+#include <algorithm>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+namespace sim {
+namespace {
+model::Vector3D scatter(const model::Region &region, std::mt19937 &rng) {
+    std::uniform_real_distribution<float> sample(-1.0f, 1.0f);
+    float x{}, y{}, z{};
+    do {
+        x = sample(rng);
+        y = sample(rng);
+        z = sample(rng);
+    } while (x * x + y * y + z * z > 1.0f);
+    return {region.center.x + x * region.radius.value, region.center.y + y * region.radius.value,
+            region.center.z + z * region.radius.value};
+}
+
+std::string entity_id(const model::StarSystemId &system, std::string_view kind, std::size_t index) {
+    return system.value + "-" + std::string(kind) + "-" + std::to_string(index);
+}
+} // namespace
+
+Session::Session(Catalog catalog, Spec spec, std::uint32_t seed)
+    : catalog_(std::move(catalog)), spec_(std::move(spec)), rng_(seed) {
+    if (spec_.session.hosting_mode != model::HostingMode::SOLO)
+        throw std::invalid_argument("session.json: hosting_mode " +
+                                    std::string(model::to_string(spec_.session.hosting_mode)) +
+                                    " is not supported, only solo");
+    validate_play(spec_);
+
+    const auto &blueprint = catalog_.ship(spec_.session.starting_ship_blueprint);
+    model::Pilot player{};
+    player.id = model::PilotId{"pilot-1"};
+    player.name = "Pilot";
+    state_.pilots.push_back(std::move(player));
+
+    model::PilotShip ship{};
+    ship.id = model::PilotShipId{"ship-1"};
+    ship.pilot = state_.pilots.front().id;
+    ship.ship_blueprint = blueprint.id;
+    ship.current_system = spec_.session.starting_system;
+    ship.structure = {blueprint.structure_max_hp, blueprint.structure_max_hp};
+    ship.fuel = model::Amount{0};
+    state_.pilot_ships.push_back(std::move(ship));
+    state_.id = model::GalaxyStateId{"solo"};
+    state_.galaxy = catalog_.galaxy.id;
+    visit(spec_.session.starting_system);
+    arrive();
+    flash("welcome");
+}
+
+model::PilotShip &Session::pilot() { return state_.pilot_ships.at(0); }
+const model::PilotShip &Session::pilot() const { return state_.pilot_ships.at(0); }
+
+model::StarSystemState &Session::system() {
+    const auto &id = pilot().current_system;
+    return *std::find_if(state_.system_states.begin(), state_.system_states.end(),
+                         [&](const auto &row) { return row.star_system.value == id.value; });
+}
+
+const model::StarSystemState &Session::system() const {
+    const auto &id = pilot().current_system;
+    return *std::find_if(state_.system_states.begin(), state_.system_states.end(),
+                         [&](const auto &row) { return row.star_system.value == id.value; });
+}
+
+std::optional<model::StarSystemId> Session::target() const {
+    const auto &routes = catalog_.system(pilot().current_system).jump_targets;
+    if (routes.empty())
+        return std::nullopt;
+    return routes.at(selected % routes.size());
+}
+
+const Catalog &Session::catalog() const { return catalog_; }
+
+void Session::press(std::string_view action) {
+    const auto &actions = spec_.controls.actions;
+    if (std::none_of(actions.begin(), actions.end(),
+                     [&](const auto &row) { return row.id.value == action; }))
+        throw std::invalid_argument("controls.json: unknown action '" + std::string(action) + "'");
+    if (paused && action != "pause")
+        return;
+    if (action == "pause") {
+        paused = !paused;
+    } else if (action == "next_target") {
+        const auto &routes = catalog_.system(pilot().current_system).jump_targets;
+        if (!routes.empty())
+            selected = (selected + 1) % routes.size();
+    } else if (action == "jump") {
+        const auto destination = target();
+        if (!destination)
+            return;
+        const auto &departure = catalog_.system(pilot().current_system);
+        if (pilot().fuel.value < departure.jump_fuel_cost.value) {
+            flash("jump_refused");
+            return;
+        }
+        pilot().fuel.value -= departure.jump_fuel_cost.value;
+        pilot().current_system = *destination;
+        selected = 0;
+        visit(*destination);
+        arrive();
+        flash("jumped");
+    }
+}
+
+void Session::choose(std::string_view button) {
+    const bool known =
+        std::any_of(spec_.menus.menus.begin(), spec_.menus.menus.end(), [&](const auto &menu) {
+            return std::any_of(menu.buttons.begin(), menu.buttons.end(),
+                               [&](const auto &row) { return row.id.value == button; });
+        });
+    if (!known)
+        throw std::invalid_argument("menus.json: unknown button '" + std::string(button) + "'");
+    if (!paused)
+        return;
+    if (button == "resume")
+        paused = false;
+    else if (button == "quit")
+        quit = true;
+}
+
+void Session::arrive() {
+    auto &ship = pilot();
+    const auto &definition = catalog_.system(ship.current_system);
+    ship.position = {
+        0, 0, definition.bounds_radius.value * spec_.tuning.flight.arrival_distance_fraction};
+    ship.velocity = model::Vector3D{};
+    ship.orientation = model::Attitude{0, 0, 0, 1};
+}
+
+void Session::visit(const model::StarSystemId &id) {
+    const auto found =
+        std::find_if(state_.system_states.begin(), state_.system_states.end(),
+                     [&](const auto &row) { return row.star_system.value == id.value; });
+    if (found != state_.system_states.end())
+        return;
+
+    const auto &definition = catalog_.system(id);
+    model::StarSystemState visited{};
+    visited.star_system = id;
+    for (const auto &field : definition.asteroid_fields) {
+        const auto &type = catalog_.asteroid(field.asteroid_type);
+        for (std::int32_t i = 0; i < field.count; ++i) {
+            model::Asteroid asteroid{};
+            asteroid.id = model::AsteroidId{entity_id(id, "asteroid", visited.asteroids.size())};
+            asteroid.asteroid_type = type.id;
+            asteroid.integrity = type.max_integrity;
+            asteroid.position = scatter(field, rng_);
+            visited.asteroids.push_back(std::move(asteroid));
+        }
+    }
+    for (const auto &pack : definition.raider_packs) {
+        const auto &type = catalog_.raider(pack.raider_type);
+        const auto &ship = catalog_.ship(type.ship_blueprint);
+        for (std::int32_t i = 0; i < pack.count; ++i) {
+            model::RaiderShip raider{};
+            raider.id = model::RaiderShipId{entity_id(id, "raider", visited.raider_ships.size())};
+            raider.raider_type = type.id;
+            raider.structure = {ship.structure_max_hp, ship.structure_max_hp};
+            raider.position = scatter(pack, rng_);
+            visited.raider_ships.push_back(std::move(raider));
+        }
+    }
+    state_.system_states.push_back(std::move(visited));
+}
+
+void Session::flash(std::string_view id) {
+    message_id = id;
+    message_left = spec_.hud.message_duration_seconds;
+}
+} // namespace sim

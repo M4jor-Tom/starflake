@@ -13,6 +13,7 @@ pkgs.stdenv.mkDerivation {
     root = ./.;
     fileset = lib.fileset.unions [
       ./Game
+      ./Sim
       ./Design
       ./Domain
       ./Generated/model.hpp

@@ -5,18 +5,32 @@ check-generated:
     PYTHONDONTWRITEBYTECODE=1 python -B tools/sync.py --check
 
 [positional-arguments]
-native mode="debug":
+configure mode="debug" tests="OFF":
     #!/usr/bin/env bash
     set -euo pipefail
-    case "$1" in
+    case "{{mode}}" in
       debug) type=Debug ;;
       release) type=Release ;;
       *) exit 2 ;;
     esac
-    cmake -S . -B ".build/$1" -G Ninja -DCMAKE_BUILD_TYPE="$type" \
-      -DGODOTCPP_TARGET="template_$1"
-    cmake --build ".build/$1" --target starflake \
+    build_dir=".build/{{mode}}"
+    if [[ "{{tests}}" == ON ]]; then build_dir=.build/check; fi
+    cmake -S . -B "$build_dir" -G Ninja -DCMAKE_BUILD_TYPE="$type" \
+      -DGODOTCPP_TARGET="template_{{mode}}" -DSTARFLAKE_TESTS="{{tests}}"
+
+native mode="debug":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just configure {{mode}} OFF
+    cmake --build ".build/{{mode}}" --target starflake \
       --parallel "${NIX_BUILD_CORES:-2}"
+
+edges:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just configure debug ON
+    cmake --build .build/check --target edges --parallel "${NIX_BUILD_CORES:-2}"
+    .build/check/edges
 
 prepare: native import-project
 
@@ -54,6 +68,8 @@ validate:
     python -B -c 'from pathlib import Path; from tools.sync import validate; validate(Path(".."))'
 
 lint: prepare
+    just configure debug ON
+    cmake --build .build/check --target generate_bindings --parallel "${NIX_BUILD_CORES:-2}"
     clang-tidy -p .build/debug Game/main.cpp
     ./tools/lint-cpp.sh
     ruff check tools/sync.py Tests/change_contract.py

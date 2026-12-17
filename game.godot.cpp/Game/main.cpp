@@ -1,5 +1,5 @@
-#include "Design/play.hpp"
 #include "Design/spec.hpp"
+#include "Sim/session.hpp"
 #include <climits>
 #include <cstdint>
 #include <godot_cpp/classes/engine.hpp>
@@ -10,8 +10,11 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <optional>
+#include <random>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 using namespace godot;
 
@@ -37,6 +40,7 @@ class StarflakeMain : public Label {
   private:
     String ready_id;
     uint64_t initial_frame = 0;
+    std::optional<sim::Session> session;
 
   public:
     void _ready() override {
@@ -49,12 +53,13 @@ class StarflakeMain : public Label {
             for (const std::string key :
                  {"controls", "tuning", "camera", "hud", "menus", "session"})
                 docs.emplace(key, read_json("res://spec/" + key + ".json"));
-            const auto spec = load_spec(docs, catalog);
-            validate_play(spec);
-            const auto &system = catalog.system(spec.session.starting_system);
+            auto spec = load_spec(docs, catalog);
+            std::random_device seed;
+            session.emplace(std::move(catalog), std::move(spec), seed());
+            const auto &system = session->catalog().system(session->pilot().current_system);
             set_text(String("Starflake\n") + String::utf8(system.name.c_str()));
             if (OS::get_singleton()->get_cmdline_user_args().has("--boot-check")) {
-                ready_id = String::utf8(system.id.value.c_str());
+                ready_id = String::utf8(session->pilot().current_system.value.c_str());
                 initial_frame = Engine::get_singleton()->get_process_frames();
                 set_process(true);
             }
