@@ -18,9 +18,18 @@ native mode="debug":
     cmake --build ".build/$1" --target starflake \
       --parallel "${NIX_BUILD_CORES:-2}"
 
-build: native
+build: native import-project
+
+import-project:
     #!/usr/bin/env bash
     set -euo pipefail
+    # Pre-register before import to avoid Godot 4.7.2's late extension-doc shutdown callback.
+    mkdir -p .godot
+    descriptor=res://starflake.gdextension
+    list=.godot/extension_list.cfg
+    if ! grep -Fxq -- "$descriptor" "$list" 2>/dev/null; then
+      printf '%s\n' "$descriptor" >> "$list"
+    fi
     log=$(mktemp)
     trap 'rm -f "$log"' EXIT
     status=0
