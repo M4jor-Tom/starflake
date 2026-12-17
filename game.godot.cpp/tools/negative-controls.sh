@@ -10,7 +10,7 @@ just import-project
 boot() { local id=$1; shift; bash "$check" "$id" -- godot --headless --path "$PWD" "$@"; }
 reject() {
   local rc=0
-  boot "$id" > "$e/log" 2>&1 || rc=$?
+  boot "$id" "${@:2}" > "$e/log" 2>&1 || rc=$?
   (( rc != 0 && rc != 124 ))
   grep -F -- "$1" "$e/log"
   if grep -F 'Starflake ready:' "$e/log"; then exit 1; fi
@@ -33,8 +33,4 @@ for path in content/Generated/core.json spec/*.json; do
   mv "$e/file" "$path"
 done
 mv bin "$e/libraries"
-rc=0
-boot "$id" --quit-after 10 > "$e/log" 2>&1 || rc=$?
-(( rc != 0 ))
-grep -F 'libstarflake' "$e/log"
-if grep -F 'Starflake ready:' "$e/log"; then exit 1; fi
+reject 'libstarflake' --quit-after 10

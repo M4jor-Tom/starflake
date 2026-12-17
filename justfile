@@ -4,18 +4,18 @@ test: vocabulary lint check-generated ontology design game release
 # Refresh from the working tree, including unpublished schema and spec edits.
 generate:
     just -f ontology/justfile gen-graph
-    just -f game.godot.cs/justfile generate
+    just -f game.godot.cpp/justfile generate
 
 # A development build refreshes inputs. Plain `nix build` does not.
 build: generate
-    @new=$(git ls-files -o --exclude-standard -- game.godot.cs); \
+    @new=$(git ls-files -o --exclude-standard -- game.godot.cpp); \
       if [ -n "$new" ]; then \
         printf 'Nix needs new game files staged first:\n%s\n' "$new" >&2; exit 1; \
       fi
     nix build --no-update-lock-file --no-link --print-out-paths
 
 check-generated:
-    just -f game.godot.cs/justfile check-generated
+    just -f game.godot.cpp/justfile check-generated
 
 ontology:
     just -f ontology/justfile test
@@ -24,7 +24,7 @@ design:
     just -f design.game/justfile test
 
 game:
-    just -f game.godot.cs/justfile verify
+    just -f game.godot.cpp/justfile verify
 
 release:
     bash tools/check-dependencies.sh
@@ -36,9 +36,9 @@ vocabulary:
 lint:
     just --unstable --fmt --check
     just -f design.game/justfile --unstable --fmt --check
-    just -f game.godot.cs/justfile --unstable --fmt --check
+    just -f game.godot.cpp/justfile --unstable --fmt --check
     nixfmt --check $(git ls-files '*.nix')
-    shellcheck -x -P game.godot.cs $(git ls-files '*.sh' .githooks)
+    shellcheck -x -P game.godot.cpp $(git ls-files '*.sh' .githooks)
     yamllint .github labels.yaml
     cd ontology && yamllint $(git ls-files '*.yaml' '*.yml')
     actionlint

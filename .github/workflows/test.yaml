@@ -35,5 +35,7 @@ jobs:
       - name: Boot the Nix app outside the checkout
         run: |
           # Hosted runners have no audio device; keep the graphical smoke test.
-          game.godot.cs/tools/boot-check.sh -- xvfb-run -a \
+          nix build --no-update-lock-file "$PWD"
+          id=$(jq -er .starting_system game.godot.cpp/spec/session.json)
+          bash game.godot.cpp/tools/boot-check.sh "$id" -- xvfb-run -a \
             nix run --no-update-lock-file "$PWD" -- --audio-driver Dummy

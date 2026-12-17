@@ -18,15 +18,17 @@ native mode="debug":
     cmake --build ".build/$1" --target starflake \
       --parallel "${NIX_BUILD_CORES:-2}"
 
-build: native import-project
+prepare: native import-project
+
+build: generate prepare
 
 import-project:
     #!/usr/bin/env bash
     set -euo pipefail
-    # Pre-register before import to avoid Godot 4.7.2's late extension-doc shutdown callback.
     mkdir -p .godot
     descriptor=res://starflake.gdextension
     list=.godot/extension_list.cfg
+    # Register before import to avoid Godot's late extension-doc shutdown callback.
     if ! grep -Fxq -- "$descriptor" "$list" 2>/dev/null; then
       printf '%s\n' "$descriptor" >> "$list"
     fi
@@ -44,18 +46,20 @@ import-project:
       exit 1
     fi
 
-verify: build
-    clang-tidy -p .build/debug Game/main.cpp
+verify: lint contract load boot controls
 
-lint: verify
-    #!/usr/bin/env bash
-    set -euo pipefail
+test: validate check-generated verify
+
+validate:
+    python -B -c 'from pathlib import Path; from tools.sync import validate; validate(Path(".."))'
+
+lint: prepare
+    clang-tidy -p .build/debug Game/main.cpp
     ./tools/lint-cpp.sh
     ruff check tools/sync.py Tests/change_contract.py
     ruff format --check tools/sync.py Tests/change_contract.py
-    nixfmt --check shell.nix toolchain.nix
 
-contract: check-generated
+contract:
     #!/usr/bin/env bash
     set -euo pipefail
     export PYTHONDONTWRITEBYTECODE=1
@@ -80,11 +84,8 @@ load:
         Tests/load.cpp Tests/spec_checks.cpp Domain/catalog.cpp Design/spec.cpp -o "$tmp/load"
     "$tmp/load"
 
-test: lint contract load
-    python -B -c 'from pathlib import Path; from tools.sync import validate; validate(Path(".."))'
-
-boot: build
+boot: prepare
     bash tools/boot-check.sh "$(jq -er .starting_system spec/session.json)" -- godot --headless --path "$PWD"
 
-controls: build
+controls: prepare
     bash tools/negative-controls.sh

@@ -18,5 +18,5 @@ check() {
   fi
 }
 
-check x86_64-linux d11adec37b07643c05348cb6ab9e4944ffc91763c99390db827af6f96ee5630c
-check aarch64-linux c7bb17c7ebd1a7ba13e62d263d86a4ea5ce1925ebc0efff58c5fbb224c86a8fb
+check x86_64-linux 0d7f1599fbf2040fe93ae7bae99a1de9ca4cccbb3533603f320ee2e5f4107c07
+check aarch64-linux 8b5e1ef2e910dbb9f507f7dd209141115310657b433294bd5ff9605b555542ab

@@ -9,12 +9,14 @@ let
     pkgs.mkShell (
       args
       // {
-        packages = [
-          pkgs.uv
-          pkgs.python314
-          pkgs.just
-        ]
-        ++ args.packages;
+        packages = pkgs.lib.unique (
+          args.packages
+          ++ [
+            pkgs.uv
+            pkgs.python314
+            pkgs.just
+          ]
+        );
         UV_PYTHON_DOWNLOADS = "never";
         UV_LOCKED = "1";
         shellHook = ''
@@ -28,7 +30,7 @@ let
     );
   ontology = pkgs.callPackage ./ontology/shell.nix { };
   design = pkgs.callPackage ./design.game/shell.nix { };
-  game = import ./game.godot.cs/shell.nix { inherit toolchain generator; };
+  game = import ./game.godot.cpp/shell.nix { inherit pkgs toolchain generator; };
 in
 {
   ontology = shell { packages = ontology; };
@@ -44,7 +46,6 @@ in
         ++ [
           pkgs.gh
           pkgs.yq-go
-          pkgs.jq
           pkgs.check-jsonschema
           pkgs.yamllint
           pkgs.actionlint

@@ -7,7 +7,7 @@ labels:
   - name: bug
     color: "d73a4a"
     description: Something isn't working
-  - name: game.godot.cs
+  - name: game.godot.cpp
     color: "1d76db"
     description: Concerns the game
   - name: design.game
