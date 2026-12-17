@@ -116,6 +116,8 @@ void Session::press(std::string_view action) {
         pilot().fuel.value -= departure.jump_fuel_cost.value;
         pilot().current_system = *destination;
         selected = 0;
+        shots.clear();
+        impacts.clear();
         visit(*destination);
         arrive();
         follow(0, true);
@@ -151,6 +153,8 @@ void Session::step(double dt, Intent input) {
     const float step_dt = static_cast<float>(dt);
     auto &ship = pilot();
     const auto &blueprint = catalog_.ship(ship.ship_blueprint);
+    impacts.clear();
+    fire(ship, blueprint, ship.id.value, true, input.fire, dt);
     fly(ship, blueprint, input, spec_.tuning.flight, step_dt);
 
     const float radius = vec(ship.position).length();
@@ -163,6 +167,8 @@ void Session::step(double dt, Intent input) {
         if (outward > 0)
             ship.velocity = xyz(current - radial * outward);
     }
+    resolve(dt);
+    scoop(step_dt);
     follow(dt, false);
 }
 

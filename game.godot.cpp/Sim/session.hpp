@@ -1,14 +1,24 @@
 #pragma once
 #include "Design/play.hpp"
+#include "Sim/combat.hpp"
 #include "Sim/flight.hpp"
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <random>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace sim {
+struct Shot {
+    std::uint64_t id{};
+    model::WeaponBlueprintId weapon;
+    bool by_pilot{};
+    V origin{}, position{}, velocity{};
+};
+
 struct Camera {
     V position{};
     Q rotation{0, 0, 0, 1};
@@ -29,6 +39,14 @@ class Session {
     void choose(std::string_view button);
     void arrive();
     void step(double dt, Intent input);
+    void fire(const model::Ship &ship, const model::ShipBlueprint &blueprint, const std::string &id,
+              bool by_pilot, bool held, double dt);
+    void resolve(double dt);
+    void scoop(float dt);
+
+    std::vector<Shot> shots;
+    std::vector<V> impacts;
+    std::uint64_t next_shot{};
 
     std::size_t selected{};
     bool paused{}, quit{};
@@ -41,6 +59,17 @@ class Session {
     Spec spec_;
     model::GalaxyState state_{};
     std::mt19937 rng_;
+    std::map<std::pair<std::string, std::size_t>, double> cooldowns_;
+
+    enum class Target { none, asteroid, raider, pilot };
+    struct Hit {
+        Target target{};
+        std::size_t index{};
+        double fraction{};
+    };
+    Hit first_hit(const Shot &shot, V step, double limit) const;
+    void strike(const Hit &hit, model::Amount damage, std::uint64_t shot);
+    void drop(model::Vector3D at, model::Amount yield, std::uint64_t shot);
 
     void visit(const model::StarSystemId &id);
     void follow(double dt, bool snap);

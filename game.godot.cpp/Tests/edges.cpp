@@ -10,6 +10,7 @@
 void camera_checks();
 void motion_checks();
 void bounds_and_pause_checks();
+void combat_checks();
 
 namespace {
 using nlohmann::json;
@@ -319,6 +320,7 @@ void run(const char *name, void (*test)()) {
 
 int main() {
     try {
+        run("combat_checks", combat_checks);
         run("camera_checks", camera_checks);
         run("motion_checks", motion_checks);
         run("bounds_and_pause_checks", bounds_and_pause_checks);

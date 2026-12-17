@@ -1,4 +1,5 @@
 #include "Design/play.hpp"
+#include "Sim/combat.hpp"
 #include "Tests/require.hpp"
 #include <array>
 #include <iostream>
@@ -62,6 +63,28 @@ void text_templates() {
         require(false, "malformed template accepted");
     }
 }
+void cooldowns() {
+    double left = 0;
+    require(sim::ready(left, 2, true, 0.125), "first shot");
+    require(!sim::ready(left, 2, false, 0.125), "release");
+    require(!sim::ready(left, 2, true, 0.25), "not yet");
+    require(sim::ready(left, 2, true, 0.125), "exact deadline");
+    require(!sim::ready(left, 0, true, 1), "zero rate disabled");
+    for (const double rate : {2.0, 5.0}) {
+        double cooldown = 0;
+        std::vector<int> ticks;
+        for (int i = 0; i < 120; ++i)
+            if (sim::ready(cooldown, static_cast<float>(rate), true, 1.0 / 60))
+                ticks.push_back(i);
+        const std::vector<int> expected =
+            rate == 2 ? std::vector<int>{0, 30, 60, 90}
+                      : std::vector<int>{0, 12, 24, 36, 48, 60, 72, 84, 96, 108};
+        require(ticks == expected, "stable shot tick indices");
+    }
+    model::Amount hp{5};
+    sim::damage(hp, model::Amount{12});
+    require(hp.value == 0, "overkill clamps at zero");
+}
 void controls() {
     const auto valid = scheme();
     validate_controls(valid);
@@ -78,6 +101,7 @@ void controls() {
 } // namespace
 
 int main() {
+    cooldowns();
     controls();
     text_templates();
     std::cout << "unit: playable validation and templates passed\n";

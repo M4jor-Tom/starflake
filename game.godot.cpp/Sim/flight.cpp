@@ -30,7 +30,8 @@ Intent held_intent(const std::vector<std::string_view> &held) {
     return {{signed_axis(held, "pitch_up", "pitch_down"),
              signed_axis(held, "yaw_left", "yaw_right"),
              signed_axis(held, "roll_left", "roll_right")},
-            signed_axis(held, "thrust", "reverse")};
+            signed_axis(held, "thrust", "reverse"),
+            std::find(held.begin(), held.end(), "fire") != held.end()};
 }
 
 void fly(model::Ship &ship, const model::ShipBlueprint &blueprint, Intent input,
