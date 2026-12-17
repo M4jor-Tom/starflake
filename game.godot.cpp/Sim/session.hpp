@@ -2,6 +2,7 @@
 #include "Design/play.hpp"
 #include "Sim/combat.hpp"
 #include "Sim/flight.hpp"
+#include "Sim/hud.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -30,7 +31,7 @@ Intent decide(const model::RaiderShip &raider, const model::PilotShip &pilot,
 
 class Session {
   public:
-    Session(Catalog catalog, Spec spec, std::uint32_t seed);
+    Session(Catalog catalog, Spec spec, std::uint32_t seed, Labels labels = {});
 
     model::PilotShip &pilot();
     const model::PilotShip &pilot() const;
@@ -40,6 +41,7 @@ class Session {
     const Catalog &catalog() const;
     const model::CameraRig &camera_rig() const;
     const Spec &spec() const;
+    const Labels &labels() const;
     void press(std::string_view action);
     void choose(std::string_view button);
     void arrive();
@@ -57,6 +59,7 @@ class Session {
     std::size_t selected{};
     bool paused{}, quit{};
     std::string message_id;
+    std::string message_text;
     double message_left{};
     Camera camera;
 
@@ -65,6 +68,7 @@ class Session {
     Spec spec_;
     model::GalaxyState state_{};
     std::mt19937 rng_;
+    Labels labels_;
     std::map<std::pair<std::string, std::size_t>, double> cooldowns_;
 
     enum class Target { none, asteroid, raider, pilot };
@@ -79,6 +83,6 @@ class Session {
 
     void visit(const model::StarSystemId &id);
     void follow(double dt, bool snap);
-    void flash(std::string_view id);
+    void flash(std::string_view id, const std::optional<model::StarSystemId> &target);
 };
 } // namespace sim

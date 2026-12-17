@@ -29,10 +29,11 @@ inline Documents docs() {
     return result;
 }
 
-inline sim::Session start(const json &galaxy, const Documents &documents, std::uint32_t seed = 1) {
+inline sim::Session start(const json &galaxy, const Documents &documents, std::uint32_t seed = 1,
+                          sim::Labels labels = {}) {
     auto catalog = load_galaxy(galaxy.dump());
     auto spec = load_spec(documents, catalog);
-    return sim::Session{std::move(catalog), std::move(spec), seed};
+    return sim::Session{std::move(catalog), std::move(spec), seed, std::move(labels)};
 }
 
 inline sim::Session start() { return start(core(), docs()); }

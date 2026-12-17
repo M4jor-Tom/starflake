@@ -100,7 +100,7 @@ void Session::strike(const Hit &hit, model::Amount damage, std::uint64_t shot) {
             return;
         ship.structure.current_hp = ship.structure.max_hp;
         arrive();
-        flash("ship_destroyed");
+        flash("ship_destroyed", target());
     }
 }
 

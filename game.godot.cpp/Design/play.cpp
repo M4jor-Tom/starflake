@@ -123,6 +123,11 @@ void validate_play(const Spec &spec) {
     reject(spec.hud.message_duration_seconds >= 0, "hud",
            "message_duration_seconds must be non-negative: " +
                value(spec.hud.message_duration_seconds));
+    // Bounds the display strings a number can grow to; floats carry no more decimals than this.
+    reject(spec.hud.number_decimals <= std::numeric_limits<float>::max_digits10, "hud",
+           "number_decimals must be at most " +
+               std::to_string(std::numeric_limits<float>::max_digits10) + ": " +
+               std::to_string(spec.hud.number_decimals));
     required_ids(spec.hud.readouts, readouts, "hud");
     required_ids(spec.hud.messages, messages, "hud");
     const auto menu = std::find_if(spec.menus.menus.begin(), spec.menus.menus.end(),

@@ -25,8 +25,8 @@ std::string entity_id(const model::StarSystemId &system, std::string_view kind, 
 }
 } // namespace
 
-Session::Session(Catalog catalog, Spec spec, std::uint32_t seed)
-    : catalog_(std::move(catalog)), spec_(std::move(spec)), rng_(seed) {
+Session::Session(Catalog catalog, Spec spec, std::uint32_t seed, Labels labels)
+    : catalog_(std::move(catalog)), spec_(std::move(spec)), rng_(seed), labels_(std::move(labels)) {
     if (spec_.session.hosting_mode != model::HostingMode::SOLO)
         throw std::invalid_argument("session.json: hosting_mode " +
                                     std::string(model::to_string(spec_.session.hosting_mode)) +
@@ -51,7 +51,7 @@ Session::Session(Catalog catalog, Spec spec, std::uint32_t seed)
     state_.galaxy = catalog_.galaxy.id;
     visit(spec_.session.starting_system);
     arrive();
-    flash("welcome");
+    flash("welcome", target());
     follow(0, true);
 }
 
@@ -83,6 +83,8 @@ const model::CameraRig &Session::camera_rig() const { return spec_.camera; }
 
 const Spec &Session::spec() const { return spec_; }
 
+const Labels &Session::labels() const { return labels_; }
+
 void Session::follow(double dt, bool snap) {
     camera.rotation = rotation(pilot());
     const V target = vec(pilot().position) + camera.rotation.xform(vec(spec_.camera.offset));
@@ -112,7 +114,7 @@ void Session::press(std::string_view action) {
             return;
         const auto &departure = catalog_.system(pilot().current_system);
         if (pilot().fuel.value < departure.jump_fuel_cost.value) {
-            flash("jump_refused");
+            flash("jump_refused", target());
             return;
         }
         pilot().fuel.value -= departure.jump_fuel_cost.value;
@@ -123,7 +125,7 @@ void Session::press(std::string_view action) {
         visit(*destination);
         arrive();
         follow(0, true);
-        flash("jumped");
+        flash("jumped", destination);
     }
 }
 
@@ -149,8 +151,11 @@ void Session::step(double dt, Intent input) {
     if (paused || quit || dt == 0)
         return;
     message_left = std::max(0.0, message_left - dt);
-    if (message_left == 0)
+    if (message_left <= dt * 1e-6) { // repeated 1/60 steps leave roundoff at the deadline
+        message_left = 0;
         message_id.clear();
+        message_text.clear();
+    }
 
     const float step_dt = static_cast<float>(dt);
     auto &ship = pilot();
@@ -220,8 +225,12 @@ void Session::visit(const model::StarSystemId &id) {
     state_.system_states.push_back(std::move(visited));
 }
 
-void Session::flash(std::string_view id) {
+void Session::flash(std::string_view id, const std::optional<model::StarSystemId> &target) {
+    const auto &messages = spec_.hud.messages;
+    const auto found = std::find_if(messages.begin(), messages.end(),
+                                    [&](const auto &row) { return row.id.value == id; });
     message_id = id;
+    message_text = render(*this, found->text, target);
     message_left = spec_.hud.message_duration_seconds;
 }
 } // namespace sim
