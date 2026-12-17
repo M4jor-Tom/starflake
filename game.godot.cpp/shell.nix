@@ -8,6 +8,7 @@ let
     sha256 = lock.narHash;
   }) { };
   pin = builtins.fromJSON (builtins.readFile ./linkml-pin.json);
+  toolchain = pkgs.callPackage ./toolchain.nix { };
   source = builtins.fetchTarball {
     url =
       if candidate == null then
@@ -24,17 +25,21 @@ in
 assert builtins.match "[0-9a-f]{40}" pin.rev != null;
 pkgs.mkShell {
   packages = [
+    (pkgs.python314.withPackages (p: [ p.pyyaml ]))
     generator
     pkgs.just
     pkgs.clang-tools
-    pkgs.nlohmann_json
     pkgs.nixfmt
     pkgs.uv
     pkgs.jq
     pkgs.ripgrep
     pkgs.ruff
-    (pkgs.python314.withPackages (p: [ p.pyyaml ]))
-  ];
+  ]
+  ++ toolchain.nativeBuildInputs
+  ++ toolchain.buildInputs
+  ++ [ toolchain.godot ];
+  GODOT_CPP = toolchain.godotCpp;
+  GODOT_ARCH = toolchain.arch;
   UV_PYTHON_DOWNLOADS = "never";
   LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ];
 }

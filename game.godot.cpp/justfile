@@ -4,13 +4,47 @@ generate:
 check-generated:
     PYTHONDONTWRITEBYTECODE=1 python -B tools/sync.py --check
 
-lint:
+[positional-arguments]
+native mode="debug":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "$1" in
+      debug) type=Debug ;;
+      release) type=Release ;;
+      *) exit 2 ;;
+    esac
+    cmake -S . -B ".build/$1" -G Ninja -DCMAKE_BUILD_TYPE="$type" \
+      -DGODOTCPP_TARGET="template_$1"
+    cmake --build ".build/$1" --target starflake \
+      --parallel "${NIX_BUILD_CORES:-2}"
+
+build: native
+    #!/usr/bin/env bash
+    set -euo pipefail
+    log=$(mktemp)
+    trap 'rm -f "$log"' EXIT
+    status=0
+    timeout 120 godot --headless --path . --import >"$log" 2>&1 || status=$?
+    cat "$log"
+    if (( status != 0 )); then
+      echo "Godot import exited with $status" >&2
+      exit 1
+    fi
+    if grep -Eq 'ERROR|SCRIPT ERROR|Failed to load' "$log"; then
+      echo "Godot import printed an error" >&2
+      exit 1
+    fi
+
+verify: build
+    clang-tidy -p .build/debug Game/main.cpp
+
+lint: verify
     #!/usr/bin/env bash
     set -euo pipefail
     ./tools/lint-cpp.sh
     ruff check tools/sync.py Tests/change_contract.py
     ruff format --check tools/sync.py Tests/change_contract.py
-    nixfmt --check shell.nix
+    nixfmt --check shell.nix toolchain.nix
 
 contract: check-generated
     #!/usr/bin/env bash
@@ -38,3 +72,6 @@ load:
     "$tmp/load"
 
 test: lint contract load
+
+boot: build
+    bash tools/boot-check.sh "$(jq -er .starting_system spec/session.json)" -- godot --headless --path "$PWD"
