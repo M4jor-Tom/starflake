@@ -1,0 +1,40 @@
+generate:
+    PYTHONDONTWRITEBYTECODE=1 python -B tools/sync.py
+
+check-generated:
+    PYTHONDONTWRITEBYTECODE=1 python -B tools/sync.py --check
+
+lint:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    ./tools/lint-cpp.sh
+    ruff check tools/sync.py Tests/change_contract.py
+    ruff format --check tools/sync.py Tests/change_contract.py
+    nixfmt --check shell.nix
+
+contract: check-generated
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export PYTHONDONTWRITEBYTECODE=1
+    PYTHONPATH=. python -B Tests/change_contract.py
+    out=$(mktemp -d)
+    trap 'rm -rf "$out"' EXIT
+    for root in ../ontology/src/starflake_ontology.yaml ../design.game/schema/starflake_design.yaml; do
+      gen-cpp-header --id-references --nominal-types --namespace model "$root" > "$out/model.hpp"
+      args=()
+      if [[ $root == *starflake_design.yaml ]]; then args=(-DCOMBINED); fi
+      c++ -std=c++17 -Wall -Wextra -Werror -pedantic-errors -I"$out" "${args[@]}" -fsyntax-only Tests/model_contract.cpp
+      printf '%s: generation=0 compile=0\n' "$root"
+    done
+    c++ -std=c++17 -Wall -Wextra -Werror -pedantic-errors -DCOMBINED -IGenerated -fsyntax-only Tests/model_contract.cpp
+
+load:
+    #!/usr/bin/env bash
+    set -eu
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    c++ -std=c++17 -Wall -Wextra -Werror -I. -IGenerated \
+        Tests/load.cpp Tests/spec_checks.cpp Domain/catalog.cpp Design/spec.cpp -o "$tmp/load"
+    "$tmp/load"
+
+test: lint contract load
