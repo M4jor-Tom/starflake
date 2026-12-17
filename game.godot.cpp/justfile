@@ -84,3 +84,6 @@ test: lint contract load
 
 boot: build
     bash tools/boot-check.sh "$(jq -er .starting_system spec/session.json)" -- godot --headless --path "$PWD"
+
+controls: build
+    bash tools/negative-controls.sh
