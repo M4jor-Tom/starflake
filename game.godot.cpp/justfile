@@ -81,6 +81,7 @@ load:
     "$tmp/load"
 
 test: lint contract load
+    python -B -c 'from pathlib import Path; from tools.sync import validate; validate(Path(".."))'
 
 boot: build
     bash tools/boot-check.sh "$(jq -er .starting_system spec/session.json)" -- godot --headless --path "$PWD"

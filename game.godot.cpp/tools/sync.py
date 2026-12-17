@@ -95,7 +95,7 @@ def check(outputs: dict[Path, bytes]) -> bool:
 
 
 def publish(outputs: dict[Path, bytes]):
-    # Both staging and backups live on the output filesystem, as in sync-common.sh.
+    # Both staging and backups live on the output filesystem.
     with tempfile.TemporaryDirectory(prefix=".sync-", dir=".") as temporary:
         stage = Path(temporary)
         for directory, pattern in MANAGED.items():
@@ -148,11 +148,10 @@ def main():
     args = parser.parse_args()
     os.chdir(Path(__file__).resolve().parents[1])
     inputs = Path("..")
-    validate(inputs)
-    outputs = snapshots(inputs)
     if args.check:
-        return 0 if check(outputs) else 1
-    publish(outputs)
+        return 0 if check(snapshots(inputs)) else 1
+    validate(inputs)
+    publish(snapshots(inputs))
     return 0
 
 
