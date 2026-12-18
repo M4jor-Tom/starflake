@@ -1,10 +1,15 @@
+#include "Design/play.hpp"
 #include "Design/spec.hpp"
+#include "Game/boot.hpp"
+#include "Game/input.hpp"
+#include "Game/view.hpp"
 #include "Sim/session.hpp"
 #include <climits>
 #include <cstdint>
+#include <exception>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/file_access.hpp>
-#include <godot_cpp/classes/label.hpp>
+#include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -18,6 +23,7 @@
 
 using namespace godot;
 
+namespace {
 std::string read_json(const std::string &path) {
     auto f = FileAccess::open(String::utf8(path.c_str()), FileAccess::READ);
     if (f.is_null())
@@ -30,51 +36,93 @@ std::string read_json(const std::string &path) {
         throw std::runtime_error(path + ": short read");
     return {reinterpret_cast<const char *>(bytes.ptr()), static_cast<size_t>(size)};
 }
+} // namespace
 
-class StarflakeMain : public Label {
-    GDCLASS(StarflakeMain, Label)
+class StarflakeMain : public Node3D {
+    GDCLASS(StarflakeMain, Node3D)
 
   protected:
     static void _bind_methods() {}
 
   private:
-    String ready_id;
-    uint64_t initial_frame = 0;
     std::optional<sim::Session> session;
+    std::optional<model::ControlScheme> bound; // the actions this scene added to InputMap
+    game::View view;
+    std::optional<game::Boot> boot;
+    bool failed = false;
 
-  public:
-    void _ready() override {
-        set_process(false);
-        if (Engine::get_singleton()->is_editor_hint())
-            return;
+    // No exception crosses back into Godot: the first failure stops the game with exit code 1.
+    template <class Run> void guard(Run &&run) {
         try {
-            const auto catalog = load_galaxy(read_json("res://content/Generated/core.json"));
-            Documents docs;
-            for (const std::string key :
-                 {"controls", "tuning", "camera", "hud", "menus", "session"})
-                docs.emplace(key, read_json("res://spec/" + key + ".json"));
-            auto spec = load_spec(docs, catalog);
-            std::random_device seed;
-            session.emplace(std::move(catalog), std::move(spec), seed());
-            const auto &system = session->catalog().system(session->pilot().current_system);
-            set_text(String("Starflake\n") + String::utf8(system.name.c_str()));
-            if (OS::get_singleton()->get_cmdline_user_args().has("--boot-check")) {
-                ready_id = String::utf8(session->pilot().current_system.value.c_str());
-                initial_frame = Engine::get_singleton()->get_process_frames();
-                set_process(true);
-            }
+            run();
         } catch (const std::exception &error) {
-            UtilityFunctions::push_error(String::utf8(error.what()));
-            get_tree()->quit(1);
+            fail(error.what());
+        } catch (...) {
+            fail("unknown error");
         }
     }
 
-    void _process(double) override {
-        if (Engine::get_singleton()->get_process_frames() <= initial_frame + 1)
-            return;
-        set_process(false);
-        UtilityFunctions::print(String("Starflake ready: ") + ready_id);
+    void fail(const char *what) {
+        failed = true;
+        set_physics_process(false);
+        set_process_unhandled_input(false);
+        UtilityFunctions::push_error(String::utf8(what));
+        get_tree()->quit(1);
+    }
+
+    void start() {
+        auto catalog = load_galaxy(read_json("res://content/Generated/core.json"));
+        Documents docs;
+        for (const std::string key : {"controls", "tuning", "camera", "hud", "menus", "session"})
+            docs.emplace(key, read_json("res://spec/" + key + ".json"));
+        auto spec = load_spec(docs, catalog);
+        validate_play(spec); // reject a bad scheme before it reaches the global InputMap
+        auto labels = game::bind_inputs(spec.controls);
+        bound = spec.controls;
+        std::random_device seed;
+        session.emplace(std::move(catalog), std::move(spec), seed(), std::move(labels));
+        view.build(*this, *session);
+        if (OS::get_singleton()->get_cmdline_user_args().has("--boot-check"))
+            boot.emplace();
+        set_physics_process(true);
+        set_process_unhandled_input(true);
+    }
+
+    void pass() {
+        boot.reset();
+        UtilityFunctions::print("Starflake input: flight fire release");
+        UtilityFunctions::print(String("Starflake ready: ") +
+                                String::utf8(session->pilot().current_system.value.c_str()));
         get_tree()->quit();
+    }
+
+  public:
+    void _ready() override {
+        set_physics_process(false);
+        set_process_unhandled_input(false);
+        if (!Engine::get_singleton()->is_editor_hint())
+            guard([this] { start(); });
+    }
+
+    void _physics_process(double delta) override {
+        guard([&] {
+            session->step(delta, game::held(session->spec().controls));
+            view.refresh(*session, session->paused || session->quit ? 0 : delta);
+            if (boot && boot->tick(*session, view, *this) && !failed)
+                pass();
+        });
+    }
+
+    void _unhandled_input(const Ref<InputEvent> &event) override {
+        guard([&] { game::dispatch(event, *session); });
+    }
+
+    void _exit_tree() override {
+        guard([this] {
+            if (bound)
+                game::unbind_inputs(*bound);
+            bound.reset();
+        });
     }
 };
 

@@ -1,0 +1,130 @@
+#include "Game/input.hpp"
+#include <godot_cpp/classes/display_server.hpp>
+#include <godot_cpp/classes/input.hpp>
+#include <godot_cpp/classes/input_event_key.hpp>
+#include <godot_cpp/classes/input_event_mouse_button.hpp>
+#include <godot_cpp/classes/input_map.hpp>
+#include <godot_cpp/classes/os.hpp>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace game {
+namespace {
+godot::StringName action_name(const model::ControlAction &action) {
+    return {action.id.value.c_str()};
+}
+
+godot::Ref<godot::InputEvent> configured(const model::Binding &binding) {
+    if (binding.key) {
+        godot::Ref<godot::InputEventKey> event;
+        event.instantiate();
+        event->set_physical_keycode(key(*binding.key));
+        return event;
+    }
+    if (binding.button) {
+        godot::Ref<godot::InputEventMouseButton> event;
+        event.instantiate();
+        switch (*binding.button) {
+        case model::MouseButton::LEFT:
+            event->set_button_index(godot::MOUSE_BUTTON_LEFT);
+            return event;
+        }
+    }
+    throw std::invalid_argument("controls.json: a binding without a Godot key or button");
+}
+
+// The headless display server knows no layout; HUD labels then fall back to US key names.
+sim::Labels labels(const model::ControlScheme &controls) {
+    sim::Labels out;
+    auto *display = godot::DisplayServer::get_singleton();
+    if (display->get_name() == "headless")
+        return out;
+    for (const auto &action : controls.actions)
+        for (const auto &binding : action.bindings)
+            if (binding.key) {
+                const auto label = display->keyboard_get_label_from_physical(key(*binding.key));
+                out[*binding.key] =
+                    godot::OS::get_singleton()->get_keycode_string(label).utf8().get_data();
+            }
+    return out;
+}
+} // namespace
+
+godot::Key key(model::PhysicalKey physical) {
+    using P = model::PhysicalKey;
+    switch (physical) {
+    case P::KEY_W:
+        return godot::KEY_W;
+    case P::KEY_S:
+        return godot::KEY_S;
+    case P::KEY_A:
+        return godot::KEY_A;
+    case P::KEY_D:
+        return godot::KEY_D;
+    case P::KEY_Q:
+        return godot::KEY_Q;
+    case P::KEY_E:
+        return godot::KEY_E;
+    case P::KEY_J:
+        return godot::KEY_J;
+    case P::ARROW_UP:
+        return godot::KEY_UP;
+    case P::ARROW_DOWN:
+        return godot::KEY_DOWN;
+    case P::SPACE:
+        return godot::KEY_SPACE;
+    case P::TAB:
+        return godot::KEY_TAB;
+    case P::ESCAPE:
+        return godot::KEY_ESCAPE;
+    }
+    throw std::invalid_argument(std::string("controls.json: no Godot key for '") +
+                                model::to_string(physical) + "'");
+}
+
+sim::Labels bind_inputs(const model::ControlScheme &controls) {
+    auto *map = godot::InputMap::get_singleton();
+    for (const auto &action : controls.actions)
+        if (map->has_action(action_name(action)))
+            throw std::invalid_argument("controls.json: input action '" + action.id.value +
+                                        "' already exists");
+    try {
+        for (const auto &action : controls.actions) {
+            map->add_action(action_name(action));
+            for (const auto &binding : action.bindings)
+                map->action_add_event(action_name(action), configured(binding));
+        }
+        return labels(controls);
+    } catch (...) {
+        unbind_inputs(controls);
+        throw;
+    }
+}
+
+void unbind_inputs(const model::ControlScheme &controls) {
+    auto *map = godot::InputMap::get_singleton();
+    for (const auto &action : controls.actions)
+        if (map->has_action(action_name(action)))
+            map->erase_action(action_name(action));
+}
+
+sim::Intent held(const model::ControlScheme &controls) {
+    auto *input = godot::Input::get_singleton();
+    std::vector<std::string_view> down;
+    for (const auto &action : controls.actions)
+        if (action.kind == model::ActionKind::HOLD && input->is_action_pressed(action_name(action)))
+            down.push_back(action.id.value);
+    return sim::held_intent(down);
+}
+
+void dispatch(const godot::Ref<godot::InputEvent> &event, sim::Session &session) {
+    if (event.is_null())
+        return;
+    for (const auto &action : session.spec().controls.actions)
+        if (action.kind == model::ActionKind::PRESS &&
+            event->is_action_pressed(action_name(action)))
+            session.press(action.id.value);
+}
+} // namespace game

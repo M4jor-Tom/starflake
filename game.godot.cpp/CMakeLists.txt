@@ -9,7 +9,8 @@ set(GODOTCPP_BUILD_PROFILE "${CMAKE_CURRENT_SOURCE_DIR}/build-profile.json"
 add_subdirectory("$ENV{GODOT_CPP}" godot-cpp)
 find_package(nlohmann_json CONFIG REQUIRED)
 set(rules Domain/catalog.cpp Design/spec.cpp Design/play.cpp Sim/flight.cpp Sim/combat.cpp Sim/raiders.cpp Sim/hud.cpp Sim/session.cpp)
-add_library(starflake SHARED Game/main.cpp ${rules})
+set(game Game/main.cpp Game/input.cpp Game/view.cpp Game/scenery.cpp Game/boot.cpp)
+add_library(starflake SHARED ${game} ${rules})
 option(STARFLAKE_TESTS "Build standalone gameplay checks" OFF)
 if(STARFLAKE_TESTS)
     # The rules both test programs exercise, built once with the sanitizers the programs use.

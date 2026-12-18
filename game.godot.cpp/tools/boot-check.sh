@@ -26,3 +26,4 @@ if grep -Eq 'ERROR|SCRIPT ERROR|Failed to load' "$log"; then
     exit 1
 fi
 grep -Fxq -- "Starflake ready: $id" "$log"
+grep -Fxq 'Starflake input: flight fire release' "$log"

@@ -1,1 +1,1 @@
-{"enabled_classes":["Engine","FileAccess","Label","OS","SceneTree"]}
+{"enabled_classes":["Engine","FileAccess","Label","OS","SceneTree","Node3D","Camera3D","WorldEnvironment","Environment","OmniLight3D","MeshInstance3D","MultiMeshInstance3D","MultiMesh","SphereMesh","PrismMesh","BoxMesh","StandardMaterial3D","Label3D","Input","InputMap","InputEventKey","InputEventMouseButton","DisplayServer","Viewport","Window"]}

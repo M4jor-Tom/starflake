@@ -80,7 +80,7 @@ validate:
 lint: prepare
     just configure debug ON
     cmake --build .build/check --target generate_bindings --parallel "${NIX_BUILD_CORES:-2}"
-    clang-tidy -p .build/debug Game/main.cpp
+    clang-tidy -p .build/debug Game/*.cpp
     ./tools/lint-cpp.sh
     ruff check tools/sync.py Tests/change_contract.py Tests/features.py
     ruff format --check tools/sync.py Tests/change_contract.py Tests/features.py
