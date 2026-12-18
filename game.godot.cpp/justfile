@@ -32,6 +32,16 @@ edges:
     cmake --build .build/check --target edges --parallel "${NIX_BUILD_CORES:-2}"
     .build/check/edges
 
+# The edge cases and every authored scenario, built and run under ASan and UBSan.
+acceptance:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just configure debug ON
+    cmake --build .build/check --target edges scenarios --parallel "${NIX_BUILD_CORES:-2}"
+    export ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+    .build/check/edges
+    uv run --locked --project ../design.game python -B Tests/features.py
+
 prepare: native import-project
 
 build: generate prepare
@@ -72,8 +82,8 @@ lint: prepare
     cmake --build .build/check --target generate_bindings --parallel "${NIX_BUILD_CORES:-2}"
     clang-tidy -p .build/debug Game/main.cpp
     ./tools/lint-cpp.sh
-    ruff check tools/sync.py Tests/change_contract.py
-    ruff format --check tools/sync.py Tests/change_contract.py
+    ruff check tools/sync.py Tests/change_contract.py Tests/features.py
+    ruff format --check tools/sync.py Tests/change_contract.py Tests/features.py
 
 contract:
     #!/usr/bin/env bash

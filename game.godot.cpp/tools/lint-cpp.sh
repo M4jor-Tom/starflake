@@ -12,6 +12,9 @@ for f in "${src[@]}"; do
   awk 'NR > 1000 { print FILENAME ": too long"; exit 1 }' "$f"
 done
 clang-format --dry-run --Werror "${src[@]}"
-clang-tidy -p .build/check Domain/*.cpp Design/*.cpp Sim/*.cpp Tests/edges.cpp
+# The check build instruments the rules for GCC's sanitizers, whose headers clang cannot see;
+# the analysis reads the same code uninstrumented.
+clang-tidy -p .build/check --extra-arg=-fno-sanitize=all --extra-arg=-UASAN_ENABLED \
+  --extra-arg=-UUBSAN_ENABLED Domain/*.cpp Design/*.cpp Sim/*.cpp Tests/edges.cpp
 clang-tidy Domain/*.cpp Design/*.cpp Tests/*.cpp Sim/*.cpp -- -std=c++17 -DCOMBINED -I. -IGenerated \
   -isystem "$GODOT_CPP/include" -isystem .build/check/godot-cpp/gen/include
