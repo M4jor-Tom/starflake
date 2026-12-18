@@ -1,3 +1,5 @@
+mutation_threshold := "80"
+
 generate:
     PYTHONDONTWRITEBYTECODE=1 python -B tools/sync.py
 
@@ -31,12 +33,15 @@ edges:
     cmake --build .build/check --target edges --parallel "${NIX_BUILD_CORES:-2}"
     .build/check/edges
 
-# The edge cases and every authored scenario, built and run under ASan and UBSan.
-acceptance:
-    #!/usr/bin/env bash
-    set -euo pipefail
+# The edges and scenarios programs, built with ASan and UBSan.
+sanitized:
     just configure debug ON
     cmake --build .build/check --target edges scenarios --parallel "${NIX_BUILD_CORES:-2}"
+
+# The edge cases and every authored scenario, built and run under ASan and UBSan.
+acceptance: sanitized
+    #!/usr/bin/env bash
+    set -euo pipefail
     export ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
     .build/check/edges
     uv run --locked --project ../design.game python -B Tests/features.py
@@ -72,20 +77,33 @@ import-project:
 # Contract probes, loader, sanitized edges and scenarios, source boot and controls.
 integration: contract load acceptance boot controls
 
-verify: lint unit integration
+verify: lint unit integration mutate
 
 test: validate check-generated verify
 
 validate:
     python -B -c 'from pathlib import Path; from tools.sync import validate; validate(Path(".."))'
 
+# Formats every C++ and Python source the lint checks, and this justfile.
+fmt:
+    tools/format.sh $(git ls-files '*.cpp' '*.hpp' '*.py')
+    just --unstable --fmt
+
+# Mutates the rules sources changed against master; fails under the threshold.
+mutate: acceptance unit load
+    THRESHOLD={{ mutation_threshold }} BASE=master tools/mutate.sh diff
+
+# Every mutant of the rules sources, or one shard "k/N" of them (k from 0).
+mutate-full shard="0/1": acceptance unit load
+    THRESHOLD={{ mutation_threshold }} SHARD={{ shard }} tools/mutate.sh full
+
 # Commit group: no native build, Godot import or tests; compiles the game library.
 lint:
     just configure debug ON
     cmake --build .build/check --target generate_bindings --parallel "${NIX_BUILD_CORES:-2}"
     ./tools/lint-cpp.sh
-    ruff check tools/sync.py Tests/change_contract.py Tests/features.py
-    ruff format --check tools/sync.py Tests/change_contract.py Tests/features.py
+    ruff check $(git ls-files '*.py')
+    ruff format --check $(git ls-files '*.py')
 
 contract:
     #!/usr/bin/env bash

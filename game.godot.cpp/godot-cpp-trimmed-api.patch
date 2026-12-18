@@ -1,0 +1,15 @@
+--- a/cmake/GodotCPPModule.cmake
++++ b/cmake/GodotCPPModule.cmake
+@@ -30,9 +30,11 @@
+     execute_process(
+         COMMAND
+             "${Python3_EXECUTABLE}" "${godot-cpp_SOURCE_DIR}/build_profile.py" "${BUILD_PROFILE}" "${INPUT_JSON}"
+-            "${OUTPUT_JSON}"
++            "${OUTPUT_JSON}.new"
+         WORKING_DIRECTORY ${godot-cpp_SOURCE_DIR}
+     )
++    # Keep an unchanged API's date: a rewrite regenerates every binding.
++    file(COPY_FILE "${OUTPUT_JSON}.new" "${OUTPUT_JSON}" ONLY_IF_DIFFERENT)
+ endfunction()
+ 
+ #[[ Generate File List
