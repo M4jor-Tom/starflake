@@ -27,7 +27,11 @@ cd "$root"
 git init -q --object-format="$format"
 git add -f -A -- .
 if [[ $1 == push-check ]]; then
-  test "$(git write-tree)" = "$2"
+  actual=$(git write-tree)
+  if [[ $actual != "$2" ]]; then
+    echo "check-tree: snapshot tree $actual differs from $2" >&2
+    exit 1
+  fi
 else
   git ls-files --stage -z >"$tmp/observed"
   cmp "$tmp/expected" "$tmp/observed"

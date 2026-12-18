@@ -7,8 +7,8 @@
 #include <vector>
 
 namespace {
+using fixture::tick;
 using nlohmann::json;
-constexpr double tick = 1.0 / 60;
 const float inf = std::numeric_limits<float>::infinity();
 
 // Pirates detect at 800 and keep 250; their blaster reaches only 500, inside detection.
@@ -142,11 +142,7 @@ void off_system_frozen() {
     guard.position = {0, 0, 400};
     guard.orientation = about_face;
     guard.velocity = model::Vector3D{};
-    model::FuelPod pod{};
-    pod.id = model::FuelPodId{"kept"};
-    pod.position = {0, 0, 700};
-    pod.fuel_amount = model::Amount{5};
-    s.system().fuel_pods.push_back(pod);
+    fixture::add_pod(s, "kept", {0, 0, 700}, 5);
     s.step(tick, {});
     require(raider_shots(s).size() == 1, "guard fires before the pilot leaves");
     const auto before = s.system();

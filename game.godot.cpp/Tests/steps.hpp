@@ -65,6 +65,7 @@ struct Rule {
     void (*run)(World &, const std::smatch &);
 };
 using Rules = std::vector<Rule>;
+using M = const std::smatch &;
 
 // Binds a full-text phrase to a role, in every feature or, with a URI, in that feature only.
 void add(Rules &rules, const char *uri, const char *role, const char *phrase,
@@ -91,7 +92,8 @@ const model::RaiderShip *raider(const sim::Session &s, const std::string &id);
 const model::Asteroid *asteroid(const sim::Session &s, const std::string &id);
 const model::FuelPod *pod(const sim::Session &s, const std::string &id);
 const sim::Shot *projectile(const sim::Session &s, std::uint64_t id);
-bool near(sim::V a, sim::V b, float tolerance = 1e-3f);
+using fixture::near;
+inline sim::V pos(const model::SpaceEntity &e) { return sim::vec(e.position); }
 // An attitude turned about every axis, so that local and global axes differ.
 sim::Q tilted();
 void face(model::SpaceEntity &entity, sim::Q attitude);

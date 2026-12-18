@@ -21,12 +21,6 @@ std::string value(float number) {
     return result.str();
 }
 
-const ControlAction *action(const ControlScheme &controls, std::string_view id) {
-    const auto found = std::find_if(controls.actions.begin(), controls.actions.end(),
-                                    [&](const auto &row) { return row.id.value == id; });
-    return found == controls.actions.end() ? nullptr : &*found;
-}
-
 void validate_template(std::string_view text, std::string_view file, std::string_view id,
                        const ControlScheme &controls) {
     try {
@@ -56,6 +50,12 @@ void required_ids(const Rows &rows, const std::array<std::string_view, N> &ids,
                std::string(file), "missing id '" + std::string(id) + "'");
 }
 } // namespace
+
+const model::ControlAction *action(const model::ControlScheme &controls, std::string_view id) {
+    const auto found = std::find_if(controls.actions.begin(), controls.actions.end(),
+                                    [&](const auto &row) { return row.id.value == id; });
+    return found == controls.actions.end() ? nullptr : &*found;
+}
 
 void validate_controls(const model::ControlScheme &controls) {
     constexpr std::array<std::string_view, 9> hold = {"thrust",    "reverse",    "yaw_left",

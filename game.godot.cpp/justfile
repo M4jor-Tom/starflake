@@ -4,7 +4,6 @@ generate:
 check-generated:
     PYTHONDONTWRITEBYTECODE=1 python -B tools/sync.py --check
 
-[positional-arguments]
 configure mode="debug" tests="OFF":
     #!/usr/bin/env bash
     set -euo pipefail

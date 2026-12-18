@@ -119,12 +119,16 @@ sim::Intent held(const model::ControlScheme &controls) {
     return sim::held_intent(down);
 }
 
-void dispatch(const godot::Ref<godot::InputEvent> &event, sim::Session &session) {
+bool dispatch(const godot::Ref<godot::InputEvent> &event, sim::Session &session) {
     if (event.is_null())
-        return;
+        return false;
+    bool pressed = false;
     for (const auto &action : session.spec().controls.actions)
         if (action.kind == model::ActionKind::PRESS &&
-            event->is_action_pressed(action_name(action)))
+            event->is_action_pressed(action_name(action))) {
             session.press(action.id.value);
+            pressed = true;
+        }
+    return pressed;
 }
 } // namespace game

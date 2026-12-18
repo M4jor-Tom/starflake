@@ -13,6 +13,7 @@ sim::Labels bind_inputs(const model::ControlScheme &controls);
 void unbind_inputs(const model::ControlScheme &controls);
 // The hold actions down now, as the session's pilot input.
 sim::Intent held(const model::ControlScheme &controls);
-// Presses each press action the event presses; releases and echoes press nothing.
-void dispatch(const godot::Ref<godot::InputEvent> &event, sim::Session &session);
+// Presses each press action the event presses; releases and echoes press nothing. Returns
+// whether it pressed any.
+bool dispatch(const godot::Ref<godot::InputEvent> &event, sim::Session &session);
 } // namespace game

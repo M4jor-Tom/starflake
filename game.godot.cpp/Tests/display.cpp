@@ -7,8 +7,8 @@
 #include <vector>
 
 namespace {
+using fixture::tick;
 using nlohmann::json;
-constexpr double tick = 1.0 / 60;
 
 // The shipped documents with hud.json edited.
 template <class Edit> Documents with_hud(Edit edit) {
@@ -176,12 +176,7 @@ void death_flash() {
     galaxy["weapon_blueprints"][1]["damage"] = 100;
     auto s = fixture::empty(galaxy);
     s.step(tick, {});
-    s.shots.push_back({++s.next_shot,
-                       model::WeaponBlueprintId{"pirate_blaster"},
-                       false,
-                       {0, 0, -50},
-                       {0, 0, -50},
-                       {0, 0, 6000}});
+    fixture::shoot(s, {0, 0, -50}, {0, 0, 6000}, false, "pirate_blaster");
     s.step(tick, {});
     require(s.message_id == "ship_destroyed" &&
                 s.message_text == "Ship destroyed. Repaired at the arrival point, fuel kept." &&

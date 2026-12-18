@@ -82,18 +82,15 @@ double num(const std::ssub_match &match) {
     return value;
 }
 
-nlohmann::json &row(nlohmann::json &rows, const std::string &id) {
-    for (auto &entry : rows)
-        if (entry.at("id") == id)
-            return entry;
-    throw std::runtime_error("no row " + id);
-}
-
 const nlohmann::json &row(const nlohmann::json &rows, const std::string &id) {
     for (const auto &entry : rows)
         if (entry.at("id") == id)
             return entry;
     throw std::runtime_error("no row " + id);
+}
+
+nlohmann::json &row(nlohmann::json &rows, const std::string &id) {
+    return const_cast<nlohmann::json &>(row(std::as_const(rows), id));
 }
 
 nlohmann::json &blueprint(World &w) {
@@ -139,8 +136,6 @@ const sim::Shot *projectile(const sim::Session &s, std::uint64_t id) {
             return &entry;
     return nullptr;
 }
-
-bool near(sim::V a, sim::V b, float tolerance) { return (a - b).length() < tolerance; }
 
 void turned(sim::Q from, sim::Q to, sim::V probe, sim::V toward, double angle) {
     const auto relative = from.inverse() * to;

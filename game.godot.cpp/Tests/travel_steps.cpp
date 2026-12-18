@@ -7,9 +7,6 @@
 
 namespace {
 using nlohmann::json;
-using M = const std::smatch &;
-
-sim::V pos(const model::SpaceEntity &e) { return sim::vec(e.position); }
 
 std::string current(const World &w) { return w.session->pilot().current_system.value; }
 
@@ -34,8 +31,7 @@ void at_arrival(const World &w, const std::string &system) {
     const sim::V point{0, 0, bounds * fraction};
     require(near(pos(ship), point), "not at the arrival point");
     require(sim::velocity(ship).length() == 0, "not at rest");
-    require(near(sim::rotation(ship).xform({0, 0, -1}), -point.normalized()),
-            "not facing the star");
+    require(near(sim::nose(ship), -point.normalized()), "not facing the star");
 }
 
 json single(const json &regions, double count) {
@@ -123,11 +119,8 @@ void stage_pods(World &w, double count) {
     w.stage([count](World &v) {
         auto &s = v.game();
         for (int i = 0; i < count; ++i) {
-            model::FuelPod pod{};
-            pod.id = model::FuelPodId{"pod-" + std::to_string(i)};
-            pod.fuel_amount = model::Amount{9};
-            pod.position = model::Vector3D{70.0f * static_cast<float>(i), 0, -900};
-            s.system().fuel_pods.push_back(pod);
+            fixture::add_pod(s, "pod-" + std::to_string(i),
+                             {70.0f * static_cast<float>(i), 0, -900}, 9);
         }
     });
 }
@@ -495,9 +488,8 @@ void kill_pilot(World &w) {
     w.control.value().step(World::dt, {});
     const float gap = s.spec().tuning.flight.ship_hit_radius.value + 1;
     const auto at = pos(s.pilot()) - sim::V{gap, 0, 0};
-    s.shots.push_back(
-        {++s.next_shot, weapon.id, false, at, at, sim::V{weapon.projectile_speed.value, 0, 0}});
-    w.shot = s.next_shot;
+    w.shot =
+        fixture::shoot(s, at, sim::V{weapon.projectile_speed.value, 0, 0}, false, weapon.id.value);
     w.ticks(1, {});
     require(projectile(s, w.shot) == nullptr, "the shot missed the pilot ship");
 }

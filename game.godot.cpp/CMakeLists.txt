@@ -42,7 +42,7 @@ foreach(target IN LISTS targets)
 endforeach()
 if(STARFLAKE_TESTS)
     # GCC flags libstdc++'s own std::regex compiler as maybe-uninitialized under the sanitizers.
-    target_compile_options(scenarios PRIVATE -Wno-maybe-uninitialized)
+    set_source_files_properties(Tests/scenarios.cpp PROPERTIES COMPILE_OPTIONS -Wno-maybe-uninitialized)
 endif()
 target_link_libraries(starflake PRIVATE godot::cpp)
 get_target_property(arch godot-cpp GODOTCPP_ARCH)

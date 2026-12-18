@@ -8,9 +8,6 @@
 
 namespace {
 using nlohmann::json;
-using M = const std::smatch &;
-
-sim::V pos(const model::SpaceEntity &e) { return sim::vec(e.position); }
 
 // The named hold actions, after checking the controls document declares each as one.
 std::vector<std::string_view> holdable(const World &w, const std::vector<std::string> &actions) {
@@ -70,7 +67,7 @@ void stays_at_rest(World &w, M) {
 
 void along_nose(World &w, M m) {
     const auto v = sim::velocity(w.session->pilot());
-    const auto nose = sim::rotation(w.session->pilot()).xform({0, 0, -1});
+    const auto nose = sim::nose(w.session->pilot());
     const float sign = m[2].str() == "of" ? 1.0f : -1.0f;
     require(std::abs(v.length() - num(m[1])) < 1e-3, "speed");
     require(near(v.normalized(), nose * sign, 1e-4f), "direction");
@@ -93,8 +90,7 @@ void kept_direction(World &w, M) {
     const auto start = sim::velocity(w.before.value().pilot()).normalized();
     for (const auto &sample : w.samples)
         require(near(sim::velocity(sample.pilot).normalized(), start, 1e-4f), "velocity turned");
-    require(!near(sim::rotation(w.session->pilot()).xform({0, 0, -1}),
-                  sim::rotation(w.before.value().pilot()).xform({0, 0, -1})),
+    require(!near(sim::nose(w.session->pilot()), sim::nose(w.before.value().pilot())),
             "the ship did not turn");
     dragged(w, "flight.drag_fraction");
 }
@@ -288,7 +284,7 @@ void looks_along(const sim::Camera &camera, const model::PilotShip &ship) {
 
 void aims(World &w, M m) {
     require(w.slot(m[1].str()) == "parallel_to_nose" &&
-                w.session->camera_rig().aim == model::CameraAim::PARALLEL_TO_NOSE,
+                w.session->spec().camera.aim == model::CameraAim::PARALLEL_TO_NOSE,
             "unsupported camera aim");
     looks_along(w.session->camera, w.session->pilot());
 }
@@ -317,11 +313,11 @@ void camera_rules(Rules &r) {
         R"~(the camera looks along the "(camera\.aim)", with the ship's up as its up)~", aims);
     add(r, "", "Outcome", R"~(the field of view is the "(camera\.fov_degrees)")~",
         [](World &w, M m) {
-            require(w.session->camera_rig().fov_degrees == w.number(m[1].str()), "field of view");
+            require(w.session->spec().camera.fov_degrees == w.number(m[1].str()), "field of view");
         });
     add(r, "", "Outcome", R"~(nothing farther than the "(camera\.far_plane)" is drawn)~",
         [](World &w, M m) {
-            require(w.session->camera_rig().far_plane.value == w.number(m[1].str()), "far plane");
+            require(w.session->spec().camera.far_plane.value == w.number(m[1].str()), "far plane");
         });
     add(r, "", "Action", "the ship moves or turns", [](World &w, M) {
         w.act();

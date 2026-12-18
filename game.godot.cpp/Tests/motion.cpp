@@ -9,21 +9,22 @@
 #include <vector>
 
 namespace {
+using fixture::tick;
 using nlohmann::json;
 } // namespace
 
 void camera_checks() {
     auto s = fixture::start();
     const auto target = sim::vec(s.pilot().position) +
-                        sim::rotation(s.pilot()).xform(sim::vec(s.camera_rig().offset));
+                        sim::rotation(s.pilot()).xform(sim::vec(s.spec().camera.offset));
     require((s.camera.position - target).length() < 0.001f, "camera starts snapped");
     const auto old = s.camera.position;
     const auto old_rotation = s.camera.rotation;
     const auto dt = 1.0 / 60;
     s.step(dt, {sim::V{1, 1, 0}, 1, false});
     const auto goal = sim::vec(s.pilot().position) +
-                      sim::rotation(s.pilot()).xform(sim::vec(s.camera_rig().offset));
-    const auto expected = (goal - old) * std::exp(-s.camera_rig().follow_rate * dt);
+                      sim::rotation(s.pilot()).xform(sim::vec(s.spec().camera.offset));
+    const auto expected = (goal - old) * std::exp(-s.spec().camera.follow_rate * dt);
     require((goal - s.camera.position - expected).length() < 0.001f, "camera gap");
     require(s.camera.rotation != old_rotation, "camera aim changes immediately on turn");
     require(s.camera.rotation == sim::rotation(s.pilot()), "camera aim matches ship instantly");
@@ -36,7 +37,7 @@ void camera_checks() {
     s.pilot().fuel = model::Amount{60};
     s.press("jump");
     const auto jumped = sim::vec(s.pilot().position) +
-                        sim::rotation(s.pilot()).xform(sim::vec(s.camera_rig().offset));
+                        sim::rotation(s.pilot()).xform(sim::vec(s.spec().camera.offset));
     require((s.camera.position - jumped).length() < 0.001f, "jump snaps camera");
     s.camera.position += sim::V{5, 0, 0};
     const auto displaced_camera = s.camera.position;
@@ -45,15 +46,14 @@ void camera_checks() {
 
     for (const float throttle : {1.0f, -1.0f}) {
         auto moving = fixture::start();
-        constexpr double tick = 1.0 / 60;
         for (int i = 0; i < 600; ++i)
             moving.step(tick, {{}, throttle, false});
         const auto relative = moving.camera.position - sim::vec(moving.pilot().position);
         const auto speed = moving.catalog().ship(moving.pilot().ship_blueprint).max_speed.value;
         const auto excess =
-            speed * static_cast<float>(tick) / std::expm1(moving.camera_rig().follow_rate * tick);
-        const auto expected_depth = throttle > 0 ? moving.camera_rig().offset.z + excess
-                                                 : moving.camera_rig().offset.z - excess;
+            speed * static_cast<float>(tick) / std::expm1(moving.spec().camera.follow_rate * tick);
+        const auto expected_depth = throttle > 0 ? moving.spec().camera.offset.z + excess
+                                                 : moving.spec().camera.offset.z - excess;
         require(std::abs(relative.z - expected_depth) < 0.1f, "moving chase camera steady depth");
     }
 }

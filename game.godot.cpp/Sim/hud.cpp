@@ -44,7 +44,7 @@ std::string label(const model::Binding &binding, const Labels &labels) {
     const auto found = labels.find(*binding.key);
     if (found != labels.end())
         return found->second;
-    return std::string(model::to_string(*binding.key)).substr(3); // "KeyW" prints W on US layouts
+    return us_name(*binding.key);
 }
 
 std::string value(const Session &s, model::HudField field,
@@ -104,6 +104,14 @@ bool shown(const Session &s, std::string_view id) {
 }
 } // namespace
 
+std::string us_name(model::PhysicalKey key) {
+    std::string name = model::to_string(key);
+    for (const std::string_view prefix : {"Key", "Arrow"})
+        if (name.rfind(prefix, 0) == 0)
+            return name.substr(prefix.size());
+    return name;
+}
+
 std::string keys(const model::ControlAction &action, const Labels &labels) {
     std::string out;
     for (const auto &binding : action.bindings) {
@@ -118,14 +126,9 @@ std::string render(const Session &s, std::string_view text,
                    const std::optional<model::StarSystemId> &target) {
     return render_text(text, [&](std::string_view token) {
         constexpr std::string_view key = "key:";
-        if (token.substr(0, key.size()) == key) {
-            const auto &actions = s.spec().controls.actions;
-            const auto action = std::find_if(actions.begin(), actions.end(), [&](const auto &row) {
-                return row.id.value == token.substr(key.size());
-            });
-            if (action != actions.end())
-                return keys(*action, s.labels());
-        }
+        if (token.substr(0, key.size()) == key)
+            if (const auto *found = action(s.spec().controls, token.substr(key.size())))
+                return keys(*found, s.labels());
         model::HudField field{};
         if (model::from_string(std::string(token).c_str(), field))
             return value(s, field, target);

@@ -125,8 +125,8 @@ class StarflakeMain : public Node3D {
 
     void _unhandled_input(const Ref<InputEvent> &event) override {
         guard([&] {
-            game::dispatch(event, *session);
-            overlay.refresh(*session); // a pause opens or closes the menu at once
+            if (game::dispatch(event, *session))
+                overlay.refresh(*session); // a pause opens or closes the menu at once
         });
     }
 

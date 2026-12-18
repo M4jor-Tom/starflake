@@ -9,13 +9,10 @@
 
 namespace {
 using nlohmann::json;
-using M = const std::smatch &;
 
 const sim::V target_at{0, 0, -1500}; // beyond every raider's detection of the arrival point
 const sim::V raider_home{0, 0, 1000};
 const char *const bystander = "raider-bystander";
-
-sim::V pos(const model::SpaceEntity &e) { return sim::vec(e.position); }
 
 // Only what a scenario adds is in the starting star system.
 void empty(World &w) {
@@ -118,14 +115,14 @@ const Launch &launch_of(const World &w) {
 
 void muzzle(World &w, M m) {
     const auto &ship = w.before.value().pilot();
-    const auto nose = sim::rotation(ship).xform({0, 0, -1});
+    const auto nose = sim::nose(ship);
     const auto ahead = static_cast<float>(w.number(m[1].str()) + w.number(m[2].str()));
     require(near(launch_of(w).shot.origin, pos(ship) + nose * ahead), "the muzzle is elsewhere");
 }
 
 void straight(World &w, M m) {
     const auto &shot = launch_of(w).shot;
-    const auto nose = sim::rotation(w.before.value().pilot()).xform({0, 0, -1});
+    const auto nose = sim::nose(w.before.value().pilot());
     require(std::abs(shot.velocity.length() - num(m[1])) < 1e-2, "projectile speed");
     require(near(shot.velocity.normalized(), nose, 1e-5f), "projectile direction");
     const auto *now = projectile(*w.session, w.shot);
@@ -139,9 +136,7 @@ void stage_shot(World &w, std::string weapon, bool by_pilot, sim::V offset) {
         auto &s = v.game();
         const auto at = center(s, by_pilot ? v.subject : "pilot") + offset;
         const auto speed = s.catalog().weapon(model::WeaponBlueprintId{weapon}).projectile_speed;
-        s.shots.push_back({++s.next_shot, model::WeaponBlueprintId{weapon}, by_pilot, at, at,
-                           sim::V{speed.value, 0, 0}});
-        v.shot = s.next_shot;
+        v.shot = fixture::shoot(s, at, sim::V{speed.value, 0, 0}, by_pilot, weapon);
     });
 }
 
@@ -151,13 +146,7 @@ void ranged_shot(World &w, M m) {
     w.stage([weapon](World &v) {
         auto &s = v.game();
         const auto speed = s.catalog().weapon(model::WeaponBlueprintId{weapon}).projectile_speed;
-        s.shots.push_back({++s.next_shot,
-                           model::WeaponBlueprintId{weapon},
-                           true,
-                           {},
-                           {},
-                           sim::V{speed.value, 0, 0}});
-        v.shot = s.next_shot;
+        v.shot = fixture::shoot(s, {}, sim::V{speed.value, 0, 0}, true, weapon);
     });
 }
 
@@ -585,12 +574,12 @@ void does_not(const World &w, const std::string &what) {
 }
 
 double off_nose(const model::RaiderShip &r, const model::PilotShip &p) {
-    return sim::rotation(r).xform({0, 0, -1}).angle_to(pos(p) - pos(r));
+    return sim::nose(r).angle_to(pos(p) - pos(r));
 }
 
 void thrusts(World &w, M) {
     const float acceleration = raider_blueprint(w).at("acceleration");
-    const auto nose = sim::rotation(now_raider(w)).xform({0, 0, -1});
+    const auto nose = sim::nose(now_raider(w));
     require(w.intent.throttle == 1, "throttle");
     require(near(sim::velocity(now_raider(w)), nose * acceleration * static_cast<float>(World::dt),
                  1e-4f),

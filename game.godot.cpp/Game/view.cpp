@@ -10,8 +10,8 @@ namespace {
 constexpr double flash_seconds = 0.12;
 
 void pose(godot::Node3D &node, const model::SpaceEntity &entity) {
-    node.set_position(sim::vec(entity.position));
-    node.set_quaternion(sim::rotation(entity));
+    node.set_transform(
+        godot::Transform3D(godot::Basis(sim::rotation(entity)), sim::vec(entity.position)));
 }
 
 void pose(godot::Node3D &node, const sim::Shot &shot) {
@@ -29,8 +29,8 @@ void View::build(godot::Node3D &parent, const sim::Session &s) {
     camera_ = add<godot::Camera3D>(parent);
     camera_->set_current(true);
     camera_->set_keep_aspect_mode(godot::Camera3D::KEEP_HEIGHT); // the authored FOV is vertical
-    camera_->set_fov(s.camera_rig().fov_degrees);
-    camera_->set_far(s.camera_rig().far_plane.value);
+    camera_->set_fov(s.spec().camera.fov_degrees);
+    camera_->set_far(s.spec().camera.far_plane.value);
     refresh(s, 0);
 }
 

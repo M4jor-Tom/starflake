@@ -10,10 +10,12 @@
 #include <vector>
 
 namespace {
-using nlohmann::json;
-constexpr double tick = 1.0 / 60;
-
+using fixture::add_pod;
 using fixture::empty;
+using fixture::near;
+using fixture::shoot;
+using fixture::tick;
+using nlohmann::json;
 
 std::string add_rock(sim::Session &s, sim::V at, const char *type = "ice_rock") {
     model::Asteroid rock{};
@@ -37,15 +39,6 @@ bool damaged(const sim::Session &s, const std::string &id) {
     return found == nullptr ||
            found->integrity.value < s.catalog().asteroid(found->asteroid_type).max_integrity.value;
 }
-
-std::uint64_t shoot(sim::Session &s, sim::V from, sim::V velocity, bool by_pilot = true,
-                    const char *weapon = "pulse_laser") {
-    s.shots.push_back(
-        {++s.next_shot, model::WeaponBlueprintId{weapon}, by_pilot, from, from, velocity});
-    return s.next_shot;
-}
-
-bool near(sim::V a, sim::V b) { return (a - b).length() < 0.001f; }
 
 json with_weapon(const char *key, float value) {
     auto galaxy = fixture::core();
@@ -266,7 +259,7 @@ void pilot_death() {
                 s.pilot().current_system.value == system,
             "fuel, selection and system kept");
     const auto target = sim::vec(s.pilot().position) +
-                        sim::rotation(s.pilot()).xform(sim::vec(s.camera_rig().offset));
+                        sim::rotation(s.pilot()).xform(sim::vec(s.spec().camera.offset));
     require((s.camera.position - target).length() > 1, "camera trails instead of snapping");
 }
 
@@ -280,26 +273,14 @@ void sweep_checks() {
     pilot_death();
 }
 
-void add_pod(sim::Session &s, const char *id, sim::V at, float fuel) {
-    model::FuelPod pod{};
-    pod.id = model::FuelPodId{id};
-    pod.position = sim::xyz(at);
-    pod.fuel_amount = model::Amount{fuel};
-    s.system().fuel_pods.push_back(pod);
-}
-
 sim::V pod_at(const sim::Session &s, std::size_t i) {
     return sim::vec(s.system().fuel_pods.at(i).position);
 }
 
 void shipped_scout() {
     auto s = fixture::start();
-    model::FuelPod pod{};
-    pod.id = model::FuelPodId{"probe"};
-    pod.position = s.pilot().position;
-    pod.fuel_amount = model::Amount{25};
     s.pilot().fuel = model::Amount{140};
-    s.system().fuel_pods.push_back(pod);
+    add_pod(s, "probe", sim::vec(s.pilot().position), 25);
     s.step(1.0 / 60, {});
     require(s.pilot().fuel.value == 150 && s.system().fuel_pods.empty(), "scoop");
 }

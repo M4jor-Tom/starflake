@@ -59,9 +59,7 @@ model::PilotShip &Session::pilot() { return state_.pilot_ships.at(0); }
 const model::PilotShip &Session::pilot() const { return state_.pilot_ships.at(0); }
 
 model::StarSystemState &Session::system() {
-    const auto &id = pilot().current_system;
-    return *std::find_if(state_.system_states.begin(), state_.system_states.end(),
-                         [&](const auto &row) { return row.star_system.value == id.value; });
+    return const_cast<model::StarSystemState &>(std::as_const(*this).system());
 }
 
 const model::StarSystemState &Session::system() const {
@@ -79,8 +77,6 @@ std::optional<model::StarSystemId> Session::target() const {
 
 const Catalog &Session::catalog() const { return catalog_; }
 
-const model::CameraRig &Session::camera_rig() const { return spec_.camera; }
-
 const Spec &Session::spec() const { return spec_; }
 
 const Labels &Session::labels() const { return labels_; }
@@ -96,9 +92,7 @@ void Session::follow(double dt, bool snap) {
 }
 
 void Session::press(std::string_view action) {
-    const auto &actions = spec_.controls.actions;
-    if (std::none_of(actions.begin(), actions.end(),
-                     [&](const auto &row) { return row.id.value == action; }))
+    if (!::action(spec_.controls, action))
         throw std::invalid_argument("controls.json: unknown action '" + std::string(action) + "'");
     if (paused && action != "pause")
         return;
@@ -190,10 +184,8 @@ void Session::arrive() {
 }
 
 void Session::visit(const model::StarSystemId &id) {
-    const auto found =
-        std::find_if(state_.system_states.begin(), state_.system_states.end(),
-                     [&](const auto &row) { return row.star_system.value == id.value; });
-    if (found != state_.system_states.end())
+    if (std::any_of(state_.system_states.begin(), state_.system_states.end(),
+                    [&](const auto &row) { return row.star_system.value == id.value; }))
         return;
 
     const auto &definition = catalog_.system(id);

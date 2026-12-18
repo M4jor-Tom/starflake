@@ -39,7 +39,6 @@ class Session {
     const model::StarSystemState &system() const;
     std::optional<model::StarSystemId> target() const;
     const Catalog &catalog() const;
-    const model::CameraRig &camera_rig() const;
     const Spec &spec() const;
     const Labels &labels() const;
     void press(std::string_view action);
@@ -48,9 +47,6 @@ class Session {
     void step(double dt, Intent input);
     void fire(const model::Ship &ship, const model::ShipBlueprint &blueprint, const std::string &id,
               bool by_pilot, bool held, double dt);
-    void resolve(double dt);
-    void scoop(float dt);
-    void update_raiders(double dt);
 
     std::vector<Shot> shots;
     std::vector<V> impacts;
@@ -78,6 +74,9 @@ class Session {
         double fraction{};
     };
     Hit first_hit(const Shot &shot, V step, double limit) const;
+    void resolve(double dt);
+    void scoop(float dt);
+    void update_raiders(double dt);
     void strike(const Hit &hit, model::Amount damage, std::uint64_t shot);
     void drop(model::Vector3D at, model::Amount yield, std::uint64_t shot);
 

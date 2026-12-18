@@ -59,10 +59,7 @@ void names(const sim::Session &s) {
         for (const auto &binding : action.bindings) {
             if (!binding.key)
                 continue;
-            std::string name = model::to_string(*binding.key);
-            for (const std::string prefix : {"Key", "Arrow"})
-                if (name.rfind(prefix, 0) == 0)
-                    name.erase(0, prefix.size());
+            const auto name = sim::us_name(*binding.key);
             const auto label = godot::OS::get_singleton()->get_keycode_string(key(*binding.key));
             check(label == godot::String(name.c_str()),
                   name + " is bound to Godot's " + label.utf8().get_data());
@@ -114,7 +111,7 @@ void bolts(const sim::Session &s, const View &view) {
 
 void scene(const sim::Session &s, const View &view, const godot::Node3D &root) {
     const auto *camera = view.camera();
-    const auto &rig = s.camera_rig();
+    const auto &rig = s.spec().camera;
     check(root.get_viewport()->get_camera_3d() == camera, "the chase camera is the current camera");
     check(camera->get_fov() == rig.fov_degrees, "the camera FOV is camera.json's");
     check(camera->get_far() == rig.far_plane.value, "the camera far plane is camera.json's");
@@ -253,7 +250,7 @@ void Boot::thrust(const sim::Session &s, int phase) {
         check(speed == 0, "the pilot starts at rest");
         send(s, "thrust", false, true);
     } else if (phase == 1) {
-        const auto nose = sim::rotation(ship).xform(sim::V(0, 0, -1));
+        const auto nose = sim::nose(ship);
         check(speed > 0 && velocity.normalized().dot(nose) > 0.999f,
               "thrust accelerates along the nose");
     } else if (phase == 2) {

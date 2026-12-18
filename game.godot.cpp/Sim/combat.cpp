@@ -29,7 +29,7 @@ double entry(V from, V step, V center, float radius) {
 
 void Session::fire(const model::Ship &ship, const model::ShipBlueprint &blueprint,
                    const std::string &id, bool by_pilot, bool held, double dt) {
-    const V nose = rotation(ship).xform(V{0, 0, -1});
+    const V nose = sim::nose(ship);
     for (std::size_t i = 0; i < blueprint.weapons.size(); ++i) {
         const auto &weapon = catalog_.weapon(blueprint.weapons[i]);
         auto &left = cooldowns_[{id, i}];
@@ -131,17 +131,16 @@ void Session::resolve(double dt) {
 void Session::scoop(float dt) {
     auto &ship = pilot();
     const auto &blueprint = catalog_.ship(ship.ship_blueprint);
-    for (std::size_t i = 0; i < system().fuel_pods.size();) {
-        if (ship.fuel.value >= blueprint.fuel_capacity.value)
-            break;
-        auto &pod = system().fuel_pods[i];
-        const V at = vec(ship.position);
+    auto &pods = system().fuel_pods;
+    const V at = vec(ship.position);
+    for (std::size_t i = 0; i < pods.size() && ship.fuel.value < blueprint.fuel_capacity.value;) {
+        auto &pod = pods[i];
         const V position = vec(pod.position);
         const float distance = (position - at).length();
         if (distance < blueprint.scoop_radius.value) {
             ship.fuel.value =
                 std::min(blueprint.fuel_capacity.value, ship.fuel.value + pod.fuel_amount.value);
-            system().fuel_pods.erase(system().fuel_pods.begin() + static_cast<std::ptrdiff_t>(i));
+            pods.erase(pods.begin() + static_cast<std::ptrdiff_t>(i));
         } else {
             if (distance < blueprint.tractor_range.value)
                 pod.position = xyz(position.move_toward(at, blueprint.tractor_speed.value * dt));

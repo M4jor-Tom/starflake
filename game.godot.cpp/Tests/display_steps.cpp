@@ -10,9 +10,6 @@
 
 namespace {
 using nlohmann::json;
-using M = const std::smatch &;
-
-sim::V pos(const model::SpaceEntity &e) { return sim::vec(e.position); }
 
 const sim::Readout *shown(const std::vector<sim::Readout> &rows, const std::string &id) {
     const auto found =
@@ -248,11 +245,7 @@ void in_motion(World &w) {
     auto &raider = s.system().raider_ships.at(0);
     raider.position = sim::xyz(pos(ship) + sim::V{300, 0, 0});
     w.ticks(10, busy);
-    model::FuelPod p{};
-    p.id = model::FuelPodId{"pod-pause"};
-    p.fuel_amount = model::Amount{5};
-    p.position = sim::xyz(pos(s.pilot()) + sim::V{200, 0, 0});
-    s.system().fuel_pods.push_back(p);
+    fixture::add_pod(s, "pod-pause", pos(s.pilot()) + sim::V{200, 0, 0}, 5);
     w.ticks(1, busy);
     require(!s.shots.empty() && !s.system().fuel_pods.empty() &&
                 sim::velocity(s.system().raider_ships.at(0)).length() > 0 && s.message_left > 0,

@@ -12,6 +12,8 @@ using Q = godot::Quaternion;
 V vec(model::Vector3D value);
 model::Vector3D xyz(V value);
 Q rotation(const model::SpaceEntity &entity);
+// The way an entity faces: its forward axis, -Z.
+inline V nose(const model::SpaceEntity &e) { return rotation(e).xform(V{0, 0, -1}); }
 V velocity(const model::SpaceEntity &entity);
 float signed_axis(const std::vector<std::string_view> &held, std::string_view positive,
                   std::string_view negative);

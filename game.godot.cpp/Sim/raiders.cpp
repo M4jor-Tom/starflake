@@ -19,7 +19,7 @@ Intent decide(const model::RaiderShip &raider, const model::PilotShip &pilot,
     float longest = 0;
     for (const auto &weapon : catalog.ship(type.ship_blueprint).weapons)
         longest = std::max(longest, catalog.weapon(weapon).max_range.value);
-    const bool aimed = attitude.xform(V{0, 0, -1}).angle_to(to_pilot) < tuning.aim_cone;
+    const bool aimed = nose(raider).angle_to(to_pilot) < tuning.aim_cone;
     return {turn, distance > type.keep_distance.value ? 1.0f : 0.0f, distance < longest && aimed};
 }
 

@@ -495,38 +495,23 @@ void playable_contracts(const Documents &files, const Catalog &catalog) {
         check(what.find("controls.json") != what.npos && what.find("jump") != what.npos &&
               what.find("hold") != what.npos);
     }
+    bad_play(catalog, edit_play_field(files, "hud", "/readouts/0/text", "{warp}"), "hud",
+             {"system", "warp"});
+    bad_play(catalog, edit_play_field(files, "hud", "/readouts/0/text", "{key:warp}"), "hud",
+             {"system", "key:warp"});
+    bad_play(catalog, edit_play_field(files, "hud", "/readouts/0/id", "missing"), "hud",
+             {"missing id 'system'"});
     auto hud = json::parse(files.at("hud"));
-    hud["readouts"][0]["text"] = "{warp}";
-    edited = files;
-    edited["hud"] = hud.dump();
-    bad_play(catalog, edited, "hud", {"system", "warp"});
-    hud = json::parse(files.at("hud"));
-    hud["readouts"][0]["text"] = "{key:warp}";
-    edited["hud"] = hud.dump();
-    bad_play(catalog, edited, "hud", {"system", "key:warp"});
-    hud = json::parse(files.at("hud"));
-    hud["readouts"][0]["id"] = "missing";
-    edited = files;
-    edited["hud"] = hud.dump();
-    bad_play(catalog, edited, "hud", {"missing id 'system'"});
-    hud = json::parse(files.at("hud"));
     hud["messages"].erase(0);
+    edited = files;
     edited["hud"] = hud.dump();
     bad_play(catalog, edited, "hud", {"missing id 'welcome'"});
-    auto menus = json::parse(files.at("menus"));
-    menus["menus"][0]["id"] = "other";
-    edited = files;
-    edited["menus"] = menus.dump();
-    bad_play(catalog, edited, "menus", {"pause_menu"});
-    menus = json::parse(files.at("menus"));
-    menus["menus"][0]["buttons"][0]["id"] = "other";
-    edited = files;
-    edited["menus"] = menus.dump();
-    bad_play(catalog, edited, "menus", {"resume"});
-    menus = json::parse(files.at("menus"));
-    menus["menus"][0]["buttons"][1]["id"] = "other";
-    edited["menus"] = menus.dump();
-    bad_play(catalog, edited, "menus", {"quit"});
+    bad_play(catalog, edit_play_field(files, "menus", "/menus/0/id", "other"), "menus",
+             {"pause_menu"});
+    bad_play(catalog, edit_play_field(files, "menus", "/menus/0/buttons/0/id", "other"), "menus",
+             {"resume"});
+    bad_play(catalog, edit_play_field(files, "menus", "/menus/0/buttons/1/id", "other"), "menus",
+             {"quit"});
     playable_numeric_contracts(files, catalog);
 }
 int main() {

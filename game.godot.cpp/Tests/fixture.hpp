@@ -2,14 +2,40 @@
 #include "Design/spec.hpp"
 #include "Domain/catalog.hpp"
 #include "Sim/session.hpp"
+#include <cstdint>
 #include <fstream>
 #include <iterator>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace fixture {
 using nlohmann::json;
+
+// One fixed tick of the game loop.
+constexpr double tick = 1.0 / 60;
+
+inline bool near(sim::V a, sim::V b, float tolerance = 1e-3f) {
+    return (a - b).length() < tolerance;
+}
+
+// Adds a fuel pod to the current star system.
+inline void add_pod(sim::Session &s, const std::string &id, sim::V at, float fuel) {
+    model::FuelPod pod{};
+    pod.id = model::FuelPodId{id};
+    pod.position = sim::xyz(at);
+    pod.fuel_amount = model::Amount{fuel};
+    s.system().fuel_pods.push_back(pod);
+}
+
+// Launches a projectile from `from` at `velocity` and returns its ID.
+inline std::uint64_t shoot(sim::Session &s, sim::V from, sim::V velocity, bool by_pilot = true,
+                           const std::string &weapon = "pulse_laser") {
+    s.shots.push_back(
+        {++s.next_shot, model::WeaponBlueprintId{weapon}, by_pilot, from, from, velocity});
+    return s.next_shot;
+}
 
 inline json core() {
     std::ifstream input("content/Generated/core.json");
