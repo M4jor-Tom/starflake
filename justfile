@@ -4,8 +4,8 @@ test: commit-check push-check
 # Commit group: staged-snapshot checks.
 commit-check: commit-fast commit-data
 
-# Formatting, static analysis, compiler warnings and the fast C++ unit tests.
-commit-fast: vocabulary lint
+# Formatting, static analysis, compiler warnings, hook selection and the fast C++ unit tests.
+commit-fast: vocabulary lint hook-tests
     just -f game.godot.cpp/justfile lint unit
 
 # Authored data, schemas, scenarios and read-only generated freshness.
@@ -47,6 +47,10 @@ release:
       nix build --no-update-lock-file --no-link \
         ".#checks.$system.runtime-dependencies" \
         ".#checks.$system.packaged-game-boots"
+
+# Hook selection on small Git fixtures with a test `nix`; never runs the checks.
+hook-tests:
+    bash tools/test-hooks.sh
 
 vocabulary:
     @status=0; git grep -nIi '[h]ull' || status=$?; test "$status" = 1

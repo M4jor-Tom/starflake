@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Check the staged snapshot. Inputs, outputs and tooling of authored data,
+# generation or the gates themselves select the full commit group.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+status=0
+git diff --cached --quiet --no-renames -- ontology design.game .githooks \
+  .github tools justfile flake.lock '*.nix' game.godot.cpp/justfile \
+  game.godot.cpp/{Generated,content,spec,tools,Tests,linkml-pin.json} ||
+  status=$?
+case "$status" in
+  0) recipe=commit-fast ;;
+  1) recipe=commit-check ;;
+  *) exit "$status" ;;
+esac
+bash tools/check-tree.sh "$recipe"

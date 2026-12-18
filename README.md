@@ -60,7 +60,7 @@ nix develop --command just test  # Both test groups, every file
 - **Commit, `commit-fast`:** vocabulary; formatting, Nix, shell, YAML,
   workflow, schema, label and Markdown lint; C++ format, size, complexity and
   clang-tidy; the game library compiled with warnings as errors; Python lint;
-  C++ unit tests.
+  hook selection fixtures; C++ unit tests.
 - **Commit, `commit-data`:** read-only generated freshness; ontology and design
   schema, data and scenario tests.
 - **Push, `push-check`:** generator contract probes for both roots; loader;
@@ -68,9 +68,12 @@ nix develop --command just test  # Both test groups, every file
   controls; both build-input fingerprints; runtime closure; packaged headless
   boot.
 
-`just commit-check` runs both commit recipes. The groups are test groups, not
-Git operations. For component work, enter the game shell once from the root,
-then run its commands in the component directory:
+`just commit-check` runs both commit recipes. The pre-commit hook runs it on
+the staged snapshot when authored data, managed outputs, tooling, lockfiles or
+gates change, and `commit-fast` otherwise. The pre-push hook runs `push-check`
+once per distinct outgoing tree. Both check a disposable copy, never the
+checkout. For component work, enter the game shell once from the root, then
+run its commands in the component directory:
 
 ```sh
 nix develop .#game
