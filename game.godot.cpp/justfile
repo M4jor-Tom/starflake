@@ -69,7 +69,7 @@ import-project:
       exit 1
     fi
 
-# Push group: contract probes, loader, sanitized edges and scenarios, source boot and controls.
+# Contract probes, loader, sanitized edges and scenarios, source boot and controls.
 integration: contract load acceptance boot controls
 
 verify: lint unit integration

@@ -1,5 +1,5 @@
-# Full gate: both test groups, each test in exactly one. Never regenerate first.
-test: commit-check push-check
+# Full gate: every test group, each test in exactly one. Never regenerate first.
+test: commit-check push-check ci-check
 
 # Commit group: staged-snapshot checks.
 commit-check: commit-fast commit-data
@@ -11,8 +11,12 @@ commit-fast: vocabulary lint hook-tests
 # Authored data, schemas, scenarios and read-only generated freshness.
 commit-data: check-generated ontology design
 
-# Push group: outgoing-tree checks.
-push-check: game release
+# Push group: outgoing-tree checks short enough for a hook.
+push-check:
+    just -f game.godot.cpp/justfile contract load
+
+# CI group: cold native, sanitizer and Nix package builds, too slow for a hook.
+ci-check: game release
 
 # Refresh from the working tree, including unpublished schema and spec edits.
 generate:
@@ -36,9 +40,9 @@ ontology:
 design:
     just -f design.game/justfile test
 
-# Contract probes, loader, sanitized edges and scenarios, source boot and controls.
+# Sanitized edges and scenarios, source boot and controls.
 game:
-    just -f game.godot.cpp/justfile integration
+    just -f game.godot.cpp/justfile acceptance boot controls
 
 # Both build-input fingerprints and the native package checks, not the freshness one.
 release:

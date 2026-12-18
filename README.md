@@ -52,10 +52,10 @@ git config core.hooksPath .githooks
 From the repository root:
 
 ```sh
-nix develop --command just test  # Both test groups, every file
+nix develop --command just test  # Every test group, every file
 ```
 
-`just test` runs two disjoint groups; each check belongs to exactly one:
+`just test` runs three disjoint groups; each check belongs to exactly one:
 
 - **Commit, `commit-fast`:** vocabulary; formatting, Nix, shell, YAML,
   workflow, schema, label and Markdown lint; C++ format, size, complexity and
@@ -63,10 +63,11 @@ nix develop --command just test  # Both test groups, every file
   hook selection fixtures; C++ unit tests.
 - **Commit, `commit-data`:** read-only generated freshness; ontology and design
   schema, data and scenario tests.
-- **Push, `push-check`:** generator contract probes for both roots; loader;
-  edge cases and all 65 scenarios under ASan and UBSan; source boot and failure
-  controls; both build-input fingerprints; runtime closure; packaged headless
-  boot.
+- **Push, `push-check`:** generator contract probes for both roots; loader.
+- **CI, `ci-check`:** edge cases and all 65 scenarios under ASan and UBSan;
+  source boot and failure controls; both build-input fingerprints; runtime
+  closure; packaged headless boot. These need cold native and Nix builds, too
+  slow for a hook, so only CI runs them.
 
 `just commit-check` runs both commit recipes. The pre-commit hook runs it on
 the staged snapshot when authored data, managed outputs, tooling, lockfiles or
