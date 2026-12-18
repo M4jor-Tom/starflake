@@ -10,10 +10,31 @@ permissions: {}
 
 jobs:
   test:
-    name: ${{ matrix.runner == 'ubuntu-latest' && 'test' || 'Nix app (ARM64)' }}
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository  # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install Nix  # v32.0.0
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877
+
+      # Both groups, every file, whatever changed and whether or not hooks ran.
+      - name: Run every check
+        run: nix develop --no-update-lock-file --command just test
+
+  app:
+    name: Nix app (${{ matrix.arch }})
     strategy:
+      fail-fast: false
       matrix:
-        runner: [ubuntu-latest, ubuntu-24.04-arm]
+        include:
+          - runner: ubuntu-latest
+            arch: X64
+          - runner: ubuntu-24.04-arm
+            arch: ARM64
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Check out repository  # v7.0.1
@@ -24,18 +45,25 @@ jobs:
       - name: Install Nix  # v32.0.0
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877
 
-      - name: Run every check
-        if: matrix.runner == 'ubuntu-latest'
-        run: nix develop --no-update-lock-file --command just test
-
-      - name: Check the native ARM64 package
-        if: matrix.runner == 'ubuntu-24.04-arm'
-        run: nix flake check --no-update-lock-file
-
-      - name: Boot the Nix app outside the checkout
+      - name: Check and play the native package outside the checkout
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
         run: |
-          # Hosted runners have no audio device; keep the graphical smoke test.
-          nix build --no-update-lock-file "$PWD"
+          set -euo pipefail
+          # Native only: no emulation or remote builder stands in for this host.
+          case "$RUNNER_ARCH:$(uname -m)" in
+            X64:x86_64|ARM64:aarch64) ;;
+            *) exit 1 ;;
+          esac
+          test "$RUNNER_ARCH" = "$EXPECTED_ARCH"
+          nix flake check --no-update-lock-file
+          nix build --no-update-lock-file --no-link "$PWD"
+          # Xvfb and xauth come from the locked Nixpkgs, not the image.
+          xvfb=$(nix build --no-update-lock-file --no-link --print-out-paths \
+            --inputs-from . nixpkgs#xvfb-run)
           id=$(jq -er .starting_system game.godot.cpp/spec/session.json)
-          bash game.godot.cpp/tools/boot-check.sh "$id" -- xvfb-run -a \
-            nix run --no-update-lock-file "$PWD" -- --audio-driver Dummy
+          # No audio device on hosted runners; the display is real X11.
+          bash game.godot.cpp/tools/boot-check.sh "$id" -- \
+            "$xvfb/bin/xvfb-run" -a \
+            nix run --no-update-lock-file "$PWD" -- --display-driver x11 \
+            --audio-driver Dummy

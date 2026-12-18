@@ -1,26 +1,76 @@
 # Starflake
 
-Boot the Starflake starting system on x86-64 or ARM64 Linux with Nix flakes:
+A solo space game for x86-64 or ARM64 Linux with Nix flakes. Launch it:
 
 ```sh
 nix run .
 ```
 
-This milestone is boot-only, not playable. It loads the authored galaxy and
-starting design, then displays Starflake and the configured system name. All 65
-scenarios in 12 feature files are retained but are not executed as gameplay
-coverage. `ontology/` and `design.game/` remain authoritative.
+You start in Sol with a repaired scout and an empty tank. Shoot asteroids and
+raiders for fuel, then jump between star systems. `ontology/` and
+`design.game/` remain authoritative; the game reads them through the generated
+C++ model and the files in `game.godot.cpp/spec/`.
+
+## Play
+
+| Key | Action |
+| --- | --- |
+| W / S | Thrust / reverse |
+| A / D | Yaw left / right |
+| Up / Down | Pitch up / down |
+| Q / E | Roll left / right |
+| Space or left mouse button | Fire (hold) |
+| Tab | Next jump target |
+| J | Jump |
+| Escape | Pause |
+
+The HUD shows the system, structure HP, fuel, the selected jump route, the
+counts of asteroids, raiders and fuel pods, and these key names.
+
+- **Earning fuel.** A destroyed asteroid or raider leaves a fuel pod. Pods
+  within tractor range drift toward you and are collected inside the scoop
+  radius. Fuel over the tank's capacity is lost; a full tank ignores pods.
+- **Costs and selection.** Tab cycles the jump targets and wraps. A jump costs
+  the fuel of the system you leave; holding exactly that is enough. The HUD
+  says READY or how much fuel is missing; short of fuel, you stay. Arrival
+  resets the selection. Revisited systems keep their state.
+- **Defeat.** Raiders close in and fire inside their aim cone. At zero
+  structure HP the ship is destroyed and comes back repaired at the arrival
+  point, keeping its fuel and selection. The system is unchanged.
+- **Pause.** Escape freezes the system and opens the pause menu: Resume (or
+  Escape again) carries on, Quit closes the game. Other actions do nothing
+  while paused.
 
 ## Develop
+
+Hooks live in `.githooks/`. The root `nix develop` shell sets them; outside it:
+
+```sh
+git config core.hooksPath .githooks
+```
 
 From the repository root:
 
 ```sh
-nix develop --command just test  # Full project gate; shared tools and hook
+nix develop --command just test  # Both test groups, every file
 ```
 
-For component work, enter the game shell once from the root, then run its
-commands in the component directory:
+`just test` runs two disjoint groups; each check belongs to exactly one:
+
+- **Commit, `commit-fast`:** vocabulary; formatting, Nix, shell, YAML,
+  workflow, schema, label and Markdown lint; C++ format, size, complexity and
+  clang-tidy; the game library compiled with warnings as errors; Python lint;
+  C++ unit tests.
+- **Commit, `commit-data`:** read-only generated freshness; ontology and design
+  schema, data and scenario tests.
+- **Push, `push-check`:** generator contract probes for both roots; loader;
+  edge cases and all 65 scenarios under ASan and UBSan; source boot and failure
+  controls; both build-input fingerprints; runtime closure; packaged headless
+  boot.
+
+`just commit-check` runs both commit recipes. The groups are test groups, not
+Git operations. For component work, enter the game shell once from the root,
+then run its commands in the component directory:
 
 ```sh
 nix develop .#game
@@ -35,25 +85,46 @@ From the root shell, the generation and package commands are:
 just generate               # Update ontology graph and C++ model snapshots
 just check-generated        # Read-only freshness check
 just build                  # Regenerate, then build the package
-just test                   # Full project gate
+just release                # Fingerprints and native package checks
 ```
 
-Open the project in Godot with `godot --path .`. The generator is pinned to the
-reviewed LinkML fork commit `c00465f85eda4baf117e60fe02e5cc9ade1f057d`, which
-contains PR #4404's typed C++ generator change; the later `1284785` change was
-tests-only. Generation uses `--id-references --nominal-types`. Validation of
-authored inputs, read-only snapshot freshness, and generated C++ compilation
-are separate checks. Stage new game files before building: Nix reads tracked
-files only.
+Open the project in Godot with `godot --path game.godot.cpp`. The generator is
+pinned to the reviewed LinkML fork commit
+`c00465f85eda4baf117e60fe02e5cc9ade1f057d`, which contains PR #4404's typed C++
+generator change; the later `1284785` change was tests-only. Generation uses
+`--id-references --nominal-types`. Validation of authored inputs, read-only
+snapshot freshness, and generated C++ compilation are separate checks. Stage
+new game files before building: Nix reads tracked files only.
+
+## Evidence
+
+The 65 scenarios in 12 feature files and the edge cases, including a trip from
+Sol with no fuel that earns fuel, jumps and returns, run against the real C++
+rules without Godot. Native Godot evidence is the startup check: it presses,
+holds and releases bound inputs, opens, focuses, resumes and quits the pause
+menu, and requires `Starflake input`, `Starflake menu` and `Starflake ready`
+markers in order. It runs from source, packaged and headless, and under Xvfb
+with the X11 driver. Failure controls reject bad specs and a missing library.
 
 ## Package checks
 
 `nix build` and `nix run` package checked-in sources and assets; they do not
-regenerate. `nix flake check` checks generated-file freshness, the runtime
-closure and a packaged headless boot. `just release` checks both platform
-build-input graphs and the flake checks. The graphical CI job boots the app
-under Xvfb. Neither boot check nor the 65 unimplemented scenarios claim
-playability or gameplay coverage.
+regenerate. `nix flake check --no-update-lock-file` checks generated-file
+freshness, the runtime closure and a packaged headless boot. `just release`
+checks both platform build-input graphs and builds only the runtime closure and
+packaged boot checks. The local graphical equivalent of CI is:
+
+```sh
+id=$(jq -er .starting_system game.godot.cpp/spec/session.json)
+xvfb=$(nix build --no-link --print-out-paths --inputs-from . nixpkgs#xvfb-run)
+bash game.godot.cpp/tools/boot-check.sh "$id" -- "$xvfb/bin/xvfb-run" -a \
+  nix run --no-update-lock-file . -- --display-driver x11 --audio-driver Dummy
+```
+
+CI runs `just test` on x86-64 and, on native x86-64 and ARM64 runners, the
+full flake check, a package build and that graphical check. Every job is
+mandatory. On an x86-64 host, ARM64 is checked by fingerprint only; its native
+build and launch are CI results, not local ones.
 
 ## Report a problem
 

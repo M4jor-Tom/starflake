@@ -8,21 +8,21 @@ check-generated:
 configure mode="debug" tests="OFF":
     #!/usr/bin/env bash
     set -euo pipefail
-    case "{{mode}}" in
+    case "{{ mode }}" in
       debug) type=Debug ;;
       release) type=Release ;;
       *) exit 2 ;;
     esac
-    build_dir=".build/{{mode}}"
-    if [[ "{{tests}}" == ON ]]; then build_dir=.build/check; fi
+    build_dir=".build/{{ mode }}"
+    if [[ "{{ tests }}" == ON ]]; then build_dir=.build/check; fi
     cmake -S . -B "$build_dir" -G Ninja -DCMAKE_BUILD_TYPE="$type" \
-      -DGODOTCPP_TARGET="template_{{mode}}" -DSTARFLAKE_TESTS="{{tests}}"
+      -DGODOTCPP_TARGET="template_{{ mode }}" -DSTARFLAKE_TESTS="{{ tests }}"
 
 native mode="debug":
     #!/usr/bin/env bash
     set -euo pipefail
-    just configure {{mode}} OFF
-    cmake --build ".build/{{mode}}" --target starflake \
+    just configure {{ mode }} OFF
+    cmake --build ".build/{{ mode }}" --target starflake \
       --parallel "${NIX_BUILD_CORES:-2}"
 
 edges:
@@ -70,17 +70,20 @@ import-project:
       exit 1
     fi
 
-verify: lint contract load boot controls
+# Push group: contract probes, loader, sanitized edges and scenarios, source boot and controls.
+integration: contract load acceptance boot controls
+
+verify: lint unit integration
 
 test: validate check-generated verify
 
 validate:
     python -B -c 'from pathlib import Path; from tools.sync import validate; validate(Path(".."))'
 
-lint: prepare
+# Commit group: no native build, Godot import or tests; compiles the game library.
+lint:
     just configure debug ON
     cmake --build .build/check --target generate_bindings --parallel "${NIX_BUILD_CORES:-2}"
-    clang-tidy -p .build/debug Game/*.cpp
     ./tools/lint-cpp.sh
     ruff check tools/sync.py Tests/change_contract.py Tests/features.py
     ruff format --check tools/sync.py Tests/change_contract.py Tests/features.py

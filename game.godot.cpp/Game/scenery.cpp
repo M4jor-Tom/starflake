@@ -100,10 +100,10 @@ void raider_marker(godot::Node3D &parent) {
 
 Look look() {
     Look out;
-    godot::Ref<godot::PrismMesh> hull;
-    hull.instantiate();
-    hull->set_size({8, 20, 4});
-    out.ship = hull;
+    godot::Ref<godot::PrismMesh> prism;
+    prism.instantiate();
+    prism->set_size({8, 20, 4});
+    out.ship = prism;
     out.pilot = lit({0.3f, 0.85f, 1.0f});
     out.raider = lit(raider_color());
     out.rock = sphere(1, lit({0.45f, 0.42f, 0.4f}), 8, 5);
@@ -157,9 +157,9 @@ void star(godot::Node &parent, const model::StarSystem &system) {
 }
 
 void ship(godot::Node3D &parent, const Look &look, bool pilot) {
-    auto *hull = mesh(parent, look.ship);
-    hull->set_material_override(pilot ? look.pilot : look.raider);
-    hull->set_rotation_degrees({-90, 0, 0}); // the prism apex along -Z, the ship's forward
+    auto *body = mesh(parent, look.ship);
+    body->set_material_override(pilot ? look.pilot : look.raider);
+    body->set_rotation_degrees({-90, 0, 0}); // the prism apex along -Z, the ship's forward
     if (!pilot)
         raider_marker(parent);
 }

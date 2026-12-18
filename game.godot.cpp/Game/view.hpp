@@ -39,7 +39,7 @@ void space(godot::Node &parent);
 // Distant stars; keep them centred on the camera so they never get closer.
 godot::Node3D *starfield(godot::Node &parent, std::mt19937 &rng);
 void star(godot::Node &parent, const model::StarSystem &system);
-// A hull whose prism apex points along the parent's forward, -Z.
+// A ship mesh whose prism apex points along the parent's forward, -Z.
 void ship(godot::Node3D &parent, const Look &look, bool pilot);
 Spinner asteroid(godot::Node3D &parent, const Look &look, float radius, std::mt19937 &rng);
 Spinner pod(godot::Node3D &parent, const Look &look);
