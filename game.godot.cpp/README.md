@@ -1,0 +1,95 @@
+# Native Godot C++ game
+
+This is the only supported game workspace. Normal launch reads the real galaxy
+and six design documents through Godot file access, validates them, and starts
+the solo game in the configured starting system. `Sim/` holds the rules as
+plain C++ values; `Game/` adapts them to Godot input, the 3D scene and the HUD.
+
+## Play
+
+From the repository root, `nix run .`. In this directory inside the game shell,
+`just build` then `godot --path .`.
+
+Controls come from `spec/controls.json`: W/S thrust and reverse, A/D yaw,
+Up/Down pitch, Q/E roll, Space or the left mouse button to fire, Tab for the
+next jump target, J to jump and Escape to pause. The HUD names the bound keys.
+
+- **Earning fuel:** destroyed asteroids and raiders leave fuel pods; the
+  tractor pulls pods in range and the scoop collects them up to the tank's
+  capacity. A full tank ignores pods.
+- **Costs and selection:** Tab cycles and wraps the jump targets. A jump costs
+  the fuel of the system left; exactly that much is enough, less keeps you
+  there. The HUD shows READY or the fuel missing. Arrival resets the selection
+  and revisited systems keep their state.
+- **Defeat:** raiders close in and fire in their aim cone. At zero structure
+  HP the ship returns repaired at the arrival point with its fuel and
+  selection; the system is unchanged.
+- **Pause:** Escape freezes the game and opens Resume and Quit. Escape again
+  resumes; other actions do nothing while paused.
+
+## Use the shared root workspace
+
+From the repository root:
+
+```sh
+git config core.hooksPath .githooks  # Also set by the root nix develop shell
+nix run .
+nix develop .#game
+```
+
+From this directory inside the game shell:
+
+```sh
+cd game.godot.cpp
+just build
+godot --path .
+just generate
+just check-generated
+just test
+```
+
+`just test` validates authored inputs, checks freshness and runs `verify`,
+which is `lint`, `unit` and `integration`. The root assigns these to its
+groups:
+
+- **Commit:** `lint` (clang-format, file and function size, complexity,
+  clang-tidy over the check compile database once per source plus the probes
+  outside it, the game library compiled with warnings as errors, ruff) and
+  `unit`. `lint` configures the check build and generates Godot bindings only;
+  it does not build the extension, import the project or run tests.
+- **Push:** `integration`, which is `contract`, `load`, `acceptance` (edges
+  and every authored scenario under ASan and UBSan; Gherkin compiled with the
+  locked design environment, no pytest), and `boot` and `controls` sharing one
+  `prepare`. `controls` ends with a deliberate missing-library probe, so a
+  trailing "Can't open dynamic library" line is expected.
+
+`just generate` refreshes the combined C++ snapshot from the ontology and design
+schemas. `just check-generated` is read-only. Contract tests compile each root
+independently; only the combined generated model enters the app. Validation
+checks authored inputs, freshness checks compare generated outputs, and C++
+compilation checks the generated interface. The generator is pinned to reviewed
+LinkML fork commit
+`c00465f85eda4baf117e60fe02e5cc9ade1f057d` (PR #4404); follow-up `1284785`
+changed tests only. It invokes `--id-references --nominal-types`.
+
+## Evidence
+
+Scenarios, edge cases and the earned Sol round trip exercise `Sim/` directly,
+without Godot. The Godot evidence is `tools/boot-check.sh`: real input events,
+the pause menu's focus, freeze, resume and quit, then the ready marker. It runs
+headless from source (`just boot`), packaged (`nix flake check`) and, in CI and
+the root README's local command, under Xvfb with the X11 driver.
+
+Package verification from the root:
+
+```sh
+nix flake check --no-update-lock-file
+nix build --no-link
+just release
+```
+
+Nix package builds use checked-in snapshots and do not run the generator. Stage
+new files before building because Nix evaluates tracked source. The root
+`nix develop` and `nix develop .#game` use the same generator and native
+Godot/C++ toolchain. Native ARM64 builds and launches run only on the CI
+ARM64 runner; an x86-64 host checks its build-input fingerprint.

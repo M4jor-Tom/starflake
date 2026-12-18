@@ -6,39 +6,25 @@
 let
   inherit (pkgs) lib runCommand;
   runtime = pkgs.closureInfo { rootPaths = [ game ]; };
-  sources = lib.fileset.toSource {
-    root = ./.;
-    fileset = lib.fileset.unions [
-      ./ontology/src
-      ./ontology/data
-      ./design.game/schema
-      ./design.game/spec
-      ./design.game/features
-      ./game.godot.cs/tools/sync-common.sh
-      ./game.godot.cs/tools/sync-design.sh
-      ./game.godot.cs/tools/sync-ontology.sh
-      ./game.godot.cs/Domain/Generated
-      ./game.godot.cs/Design/Generated
-      ./game.godot.cs/content/Generated
-      ./game.godot.cs/spec
-      ./game.godot.cs/Tests/Features
-    ];
-  };
+  session = builtins.fromJSON (builtins.readFile ./game.godot.cpp/spec/session.json);
 in
 {
-  generated-files-fresh = runCommand "generated-files-fresh" { nativeBuildInputs = [ generator ]; } ''
-    cp -R --no-preserve=mode ${sources} workspace
-    cd workspace/game.godot.cs
-    export HOME="$TMPDIR" CI=true
-    bash tools/sync-ontology.sh --check
-    bash tools/sync-design.sh --check
-    touch "$out"
-  '';
+  generated-files-fresh = import ./game.godot.cpp/freshness.nix {
+    inherit pkgs generator;
+  };
 
   runtime-dependencies = runCommand "runtime-dependencies" { } ''
-    # Mesa itself depends on Python. Check the actual development tools, not Python.
-    if grep -Ei -- '-(godot(-mono)?(-wrapper)?|dotnet-sdk|linkml|uv|just|pytest|xunit|reqnroll)(-|$)' ${runtime}/store-paths; then
-      echo 'development tool in runtime closure' >&2
+    # Mesa itself depends on Python. Check executable tools, not runtime libraries.
+    while IFS= read -r path; do
+      for tool in godot cc c++ gcc g++ clang clang++ cmake dotnet mono nuget; do
+        if test -x "$path/bin/$tool"; then
+          echo "development tool in runtime closure: $path/bin/$tool" >&2
+          exit 1
+        fi
+      done
+    done < ${runtime}/store-paths
+    if grep -Ei -- '-(linkml|uv|just|pytest|xunit|reqnroll|dotnet(-sdk)?|mono|nuget)(-|$)' ${runtime}/store-paths; then
+      echo 'development runtime in game closure' >&2
       exit 1
     fi
     # The Linux package including the non-NixOS Mesa fallback is about 2 GiB.
@@ -52,7 +38,9 @@ in
 
   packaged-game-boots = runCommand "packaged-game-boots" { } ''
     export HOME="$TMPDIR" FONTCONFIG_FILE="${pkgs.fontconfig.out}/etc/fonts/fonts.conf"
-    bash ${./game.godot.cs/tools/boot-check.sh} -- ${game}/bin/Starflake --headless
+    bash ${./game.godot.cpp/tools/boot-check.sh} \
+      ${lib.escapeShellArg session.starting_system} -- \
+      ${game}/bin/Starflake --headless
     touch "$out"
   '';
 }

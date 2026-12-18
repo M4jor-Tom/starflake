@@ -1,0 +1,127 @@
+generate:
+    PYTHONDONTWRITEBYTECODE=1 python -B tools/sync.py
+
+check-generated:
+    PYTHONDONTWRITEBYTECODE=1 python -B tools/sync.py --check
+
+configure mode="debug" tests="OFF":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{ mode }}" in
+      debug) type=Debug ;;
+      release) type=Release ;;
+      *) exit 2 ;;
+    esac
+    build_dir=".build/{{ mode }}"
+    if [[ "{{ tests }}" == ON ]]; then build_dir=.build/check; fi
+    cmake -S . -B "$build_dir" -G Ninja -DCMAKE_BUILD_TYPE="$type" \
+      -DGODOTCPP_TARGET="template_{{ mode }}" -DSTARFLAKE_TESTS="{{ tests }}"
+
+native mode="debug":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just configure {{ mode }} OFF
+    cmake --build ".build/{{ mode }}" --target starflake \
+      --parallel "${NIX_BUILD_CORES:-2}"
+
+edges:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just configure debug ON
+    cmake --build .build/check --target edges --parallel "${NIX_BUILD_CORES:-2}"
+    .build/check/edges
+
+# The edge cases and every authored scenario, built and run under ASan and UBSan.
+acceptance:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just configure debug ON
+    cmake --build .build/check --target edges scenarios --parallel "${NIX_BUILD_CORES:-2}"
+    export ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+    .build/check/edges
+    uv run --locked --project ../design.game python -B Tests/features.py
+
+prepare: native import-project
+
+build: generate prepare
+
+import-project:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p .godot
+    descriptor=res://starflake.gdextension
+    list=.godot/extension_list.cfg
+    # Register before import to avoid Godot's late extension-doc shutdown callback.
+    if ! grep -Fxq -- "$descriptor" "$list" 2>/dev/null; then
+      printf '%s\n' "$descriptor" >> "$list"
+    fi
+    log=$(mktemp)
+    trap 'rm -f "$log"' EXIT
+    status=0
+    timeout 120 godot --headless --path . --import >"$log" 2>&1 || status=$?
+    cat "$log"
+    if (( status != 0 )); then
+      echo "Godot import exited with $status" >&2
+      exit 1
+    fi
+    if grep -Eq 'ERROR|SCRIPT ERROR|Failed to load' "$log"; then
+      echo "Godot import printed an error" >&2
+      exit 1
+    fi
+
+# Contract probes, loader, sanitized edges and scenarios, source boot and controls.
+integration: contract load acceptance boot controls
+
+verify: lint unit integration
+
+test: validate check-generated verify
+
+validate:
+    python -B -c 'from pathlib import Path; from tools.sync import validate; validate(Path(".."))'
+
+# Commit group: no native build, Godot import or tests; compiles the game library.
+lint:
+    just configure debug ON
+    cmake --build .build/check --target generate_bindings --parallel "${NIX_BUILD_CORES:-2}"
+    ./tools/lint-cpp.sh
+    ruff check tools/sync.py Tests/change_contract.py Tests/features.py
+    ruff format --check tools/sync.py Tests/change_contract.py Tests/features.py
+
+contract:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export PYTHONDONTWRITEBYTECODE=1
+    PYTHONPATH=. python -B Tests/change_contract.py
+    out=$(mktemp -d)
+    trap 'rm -rf "$out"' EXIT
+    for root in ../ontology/src/starflake_ontology.yaml ../design.game/schema/starflake_design.yaml; do
+      gen-cpp-header --id-references --nominal-types --namespace model "$root" > "$out/model.hpp"
+      args=()
+      if [[ $root == *starflake_design.yaml ]]; then args=(-DCOMBINED); fi
+      c++ -std=c++17 -Wall -Wextra -Werror -pedantic-errors -I"$out" "${args[@]}" -fsyntax-only Tests/model_contract.cpp
+      printf '%s: generation=0 compile=0\n' "$root"
+    done
+    c++ -std=c++17 -Wall -Wextra -Werror -pedantic-errors -DCOMBINED -IGenerated -fsyntax-only Tests/model_contract.cpp
+
+load:
+    #!/usr/bin/env bash
+    set -eu
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    c++ -std=c++17 -Wall -Wextra -Werror -I. -IGenerated \
+        Tests/load.cpp Tests/spec_checks.cpp Domain/catalog.cpp Design/spec.cpp Design/play.cpp -o "$tmp/load"
+    "$tmp/load"
+
+unit:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p .build
+    c++ -std=c++17 -Wall -Wextra -Werror -pedantic-errors -I. -IGenerated \
+        Tests/unit.cpp Design/play.cpp -o .build/unit
+    .build/unit
+
+boot: prepare
+    bash tools/boot-check.sh "$(jq -er .starting_system spec/session.json)" -- godot --headless --path "$PWD"
+
+controls: prepare
+    bash tools/negative-controls.sh

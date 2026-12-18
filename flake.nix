@@ -2,11 +2,22 @@
   description = "Starflake";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-  inputs.linkml-csharp.url = "github:M4jor-Tom/linkml-csharp";
-  inputs.linkml-csharp.inputs.nixpkgs.follows = "nixpkgs";
+  inputs.uv2nix.url = "github:pyproject-nix/uv2nix/c361746c7d630d98b972378290547c8d35542a7a";
+  inputs.uv2nix.inputs.nixpkgs.follows = "nixpkgs";
+  inputs.pyproject-build-systems.url = "github:pyproject-nix/build-system-pkgs/bdbc5f8dd2ad6136bb2ccecb14f6ec343965b194";
+  inputs.pyproject-build-systems.inputs = {
+    nixpkgs.follows = "nixpkgs";
+    uv2nix.follows = "uv2nix";
+    pyproject-nix.follows = "uv2nix/pyproject-nix";
+  };
 
   outputs =
-    { nixpkgs, linkml-csharp, ... }:
+    {
+      nixpkgs,
+      uv2nix,
+      pyproject-build-systems,
+      ...
+    }:
     let
       eachSystem = nixpkgs.lib.genAttrs [
         "x86_64-linux"
@@ -16,9 +27,11 @@
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          toolchain = pkgs.callPackage ./game.godot.cs/toolchain.nix { };
-          game = pkgs.callPackage ./game.godot.cs/package.nix { inherit toolchain; };
-          generator = linkml-csharp.packages.${system}.default;
+          toolchain = pkgs.callPackage ./game.godot.cpp/toolchain.nix { };
+          game = pkgs.callPackage ./game.godot.cpp/package.nix { inherit toolchain; };
+          generator = import ./game.godot.cpp/generator.nix {
+            inherit pkgs uv2nix pyproject-build-systems;
+          };
         in
         {
           packages = {
@@ -27,7 +40,7 @@
           };
           app = {
             type = "app";
-            meta.description = "Play Starflake";
+            meta.description = "Launch Starflake";
             program = "${game}/bin/Starflake";
           };
           shells = import ./shell.nix { inherit pkgs toolchain generator; };

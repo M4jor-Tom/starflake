@@ -1,7 +1,22 @@
 #!/usr/bin/env bash
+# Check each distinct tree at the outgoing ref tips once, never the checkout.
+# Reads all of Git's ref lines before running any check.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-# Do not leak Git's repository variables into Nix, uv or disposable test copies.
-mapfile -t git_vars < <(git rev-parse --local-env-vars)
-unset "${git_vars[@]}"
-exec nix develop --no-update-lock-file --command just test
+sample=$(git hash-object --stdin </dev/null)
+pattern="^[0-9a-f]{${#sample}}$"
+declare -A seen=()
+while read -r local_ref oid remote_ref remote_oid extra; do
+  if [[ -z $local_ref || -z $remote_ref || -n $extra ||
+    ! $oid =~ $pattern || ! $remote_oid =~ $pattern ]]; then
+    echo "pre-push: malformed ref line: $local_ref $oid $remote_ref $remote_oid $extra" >&2
+    exit 1
+  fi
+  if [[ $oid =~ ^0+$ ]]; then continue; fi
+  tree=$(git rev-parse --verify --end-of-options "$oid^{tree}")
+  seen[$tree]=1
+done
+for tree in "${!seen[@]}"; do
+  printf 'Checking outgoing tree %s\n' "$tree" >&2
+  time bash tools/check-tree.sh push-check "$tree"
+done

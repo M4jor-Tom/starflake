@@ -1,27 +1,5 @@
 {
   "nodes": {
-    "linkml-csharp": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "pyproject-build-systems": "pyproject-build-systems",
-        "uv2nix": "uv2nix"
-      },
-      "locked": {
-        "lastModified": 1797458543,
-        "narHash": "sha256-BXla50IV2OPIlGcWPCJCKcta+O0zvUEwPrb97plxTkM=",
-        "owner": "M4jor-Tom",
-        "repo": "linkml-csharp",
-        "rev": "3810511f9cc96e97f81ad4807fe3b8f04122638b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "M4jor-Tom",
-        "repo": "linkml-csharp",
-        "type": "github"
-      }
-    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1794890597,
@@ -41,16 +19,13 @@
     "pyproject-build-systems": {
       "inputs": {
         "nixpkgs": [
-          "linkml-csharp",
           "nixpkgs"
         ],
         "pyproject-nix": [
-          "linkml-csharp",
           "uv2nix",
           "pyproject-nix"
         ],
         "uv2nix": [
-          "linkml-csharp",
           "uv2nix"
         ]
       },
@@ -65,13 +40,13 @@
       "original": {
         "owner": "pyproject-nix",
         "repo": "build-system-pkgs",
+        "rev": "bdbc5f8dd2ad6136bb2ccecb14f6ec343965b194",
         "type": "github"
       }
     },
     "pyproject-nix": {
       "inputs": {
         "nixpkgs": [
-          "linkml-csharp",
           "uv2nix",
           "nixpkgs"
         ]
@@ -92,14 +67,14 @@
     },
     "root": {
       "inputs": {
-        "linkml-csharp": "linkml-csharp",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "pyproject-build-systems": "pyproject-build-systems",
+        "uv2nix": "uv2nix"
       }
     },
     "uv2nix": {
       "inputs": {
         "nixpkgs": [
-          "linkml-csharp",
           "nixpkgs"
         ],
         "pyproject-nix": "pyproject-nix"
@@ -115,6 +90,7 @@
       "original": {
         "owner": "pyproject-nix",
         "repo": "uv2nix",
+        "rev": "c361746c7d630d98b972378290547c8d35542a7a",
         "type": "github"
       }
     }

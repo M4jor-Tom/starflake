@@ -1,21 +1,38 @@
-# Full gate. Never regenerate the game's inputs before checking them.
-test: vocabulary lint check-generated ontology design game release
+# Full gate: every test group, each test in exactly one. Never regenerate first.
+test: commit-check push-check ci-check
+
+# Commit group: staged-snapshot checks.
+commit-check: commit-fast commit-data
+
+# Formatting, static analysis, compiler warnings, hook selection and the fast C++ unit tests.
+commit-fast: vocabulary lint hook-tests
+    just -f game.godot.cpp/justfile lint unit
+
+# Authored data, schemas, scenarios and read-only generated freshness.
+commit-data: check-generated ontology design
+
+# Push group: outgoing-tree checks short enough for a hook.
+push-check:
+    just -f game.godot.cpp/justfile contract load
+
+# CI group: cold native, sanitizer and Nix package builds, too slow for a hook.
+ci-check: game release
 
 # Refresh from the working tree, including unpublished schema and spec edits.
 generate:
     just -f ontology/justfile gen-graph
-    just -f game.godot.cs/justfile generate
+    just -f game.godot.cpp/justfile generate
 
 # A development build refreshes inputs. Plain `nix build` does not.
 build: generate
-    @new=$(git ls-files -o --exclude-standard -- game.godot.cs); \
+    @new=$(git ls-files -o --exclude-standard -- game.godot.cpp); \
       if [ -n "$new" ]; then \
         printf 'Nix needs new game files staged first:\n%s\n' "$new" >&2; exit 1; \
       fi
     nix build --no-update-lock-file --no-link --print-out-paths
 
 check-generated:
-    just -f game.godot.cs/justfile check-generated
+    just -f game.godot.cpp/justfile check-generated
 
 ontology:
     just -f ontology/justfile test
@@ -23,12 +40,21 @@ ontology:
 design:
     just -f design.game/justfile test
 
+# Sanitized edges and scenarios, source boot and controls.
 game:
-    just -f game.godot.cs/justfile verify
+    just -f game.godot.cpp/justfile acceptance boot controls
 
+# Both build-input fingerprints and the native package checks, not the freshness one.
 release:
     bash tools/check-dependencies.sh
-    nix flake check --no-update-lock-file
+    system=$(nix eval --impure --raw --expr builtins.currentSystem); \
+      nix build --no-update-lock-file --no-link \
+        ".#checks.$system.runtime-dependencies" \
+        ".#checks.$system.packaged-game-boots"
+
+# Hook selection on small Git fixtures with a test `nix`; never runs the checks.
+hook-tests:
+    bash tools/test-hooks.sh
 
 vocabulary:
     @status=0; git grep -nIi '[h]ull' || status=$?; test "$status" = 1
@@ -36,9 +62,9 @@ vocabulary:
 lint:
     just --unstable --fmt --check
     just -f design.game/justfile --unstable --fmt --check
-    just -f game.godot.cs/justfile --unstable --fmt --check
+    just -f game.godot.cpp/justfile --unstable --fmt --check
     nixfmt --check $(git ls-files '*.nix')
-    shellcheck -x -P game.godot.cs $(git ls-files '*.sh' .githooks)
+    shellcheck -x -P game.godot.cpp $(git ls-files '*.sh' .githooks)
     yamllint .github labels.yaml
     cd ontology && yamllint $(git ls-files '*.yaml' '*.yml')
     actionlint
