@@ -27,6 +27,15 @@ timeout 120 godot --headless --path . -- --boot-check > "$e/raw" 2>&1 || rc=$?
 test "$rc" = 1
 grep -F 'session.json: starting_system:' "$e/raw"
 cp "$e/original" spec/session.json
+cp spec/controls.json "$e/controls"
+jq '(.actions[] | select(.id=="jump").kind)="hold"' "$e/controls" > spec/controls.json
+reject "controls.json: action 'jump' has wrong kind 'hold'"
+cp "$e/controls" spec/controls.json
+cp spec/hud.json "$e/hud"
+jq '(.readouts[] | select(.id=="jump_route_none").text)="{key:warp}"' \
+  "$e/hud" > spec/hud.json
+reject "hud.json: jump_route_none: unknown placeholder 'key:warp'"
+cp "$e/hud" spec/hud.json
 for path in content/Generated/core.json spec/*.json; do
   mv "$path" "$e/file"
   reject "$path"

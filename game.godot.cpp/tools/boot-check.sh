@@ -25,5 +25,11 @@ if grep -Eq 'ERROR|SCRIPT ERROR|Failed to load' "$log"; then
     echo "boot check: command printed an error" >&2
     exit 1
 fi
-grep -Fxq -- "Starflake ready: $id" "$log"
-grep -Fxq 'Starflake input: flight fire release' "$log"
+# Exactly these markers, once each and in this order: no duplicate, reordered or other-ID success.
+expected=$(printf '%s\n' 'Starflake input: flight fire release' \
+    'Starflake menu: focus freeze resume quit' "Starflake ready: $id")
+if [[ $(grep -aE '^Starflake (input|menu|ready):' "$log" || true) != "$expected" ]]; then
+    echo "boot check: expected exactly, in order:" >&2
+    echo "$expected" >&2
+    exit 1
+fi

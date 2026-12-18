@@ -7,30 +7,45 @@
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/viewport.hpp>
 #include <iterator>
+#include <map>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace game {
 namespace {
 // The physics ticks at which fire is pressed, shoots, is released, the mouse button is pressed,
-// shoots and is released, and the last tick of the run.
+// shoots and is released, and the shooting has stopped.
 constexpr int fire_ticks[] = {6, 7, 37, 97, 98, 158};
+// The first ticks of Tab and J, of the pause with a shot in flight, and of the menu's resume and
+// quit, and the tick on which the quit button must have quit.
+constexpr int travel_tick = 160, pause_tick = 163, menu_tick = 170, last_tick = 178;
 
 void check(bool ok, const std::string &what) {
     if (!ok)
         throw std::runtime_error("boot check failed: " + what);
 }
 
+void deliver(const godot::Ref<godot::InputEvent> &event) {
+    auto *input = godot::Input::get_singleton();
+    input->parse_input_event(event);
+    input->flush_buffered_events(); // headless display servers never flush on their own
+}
+
+godot::Ref<godot::InputEventKey> keyboard(godot::Key code, bool pressed, bool echo = false) {
+    godot::Ref<godot::InputEventKey> event;
+    event.instantiate();
+    event->set_physical_keycode(code);
+    event->set_keycode(code); // the US layout, which GUI keys match
+    event->set_pressed(pressed);
+    event->set_echo(echo);
+    return event;
+}
+
 // A new event as the keyboard or mouse sends it for a binding of the spec.
-godot::Ref<godot::InputEvent> physical(const model::Binding &binding, bool pressed) {
-    if (binding.key) {
-        godot::Ref<godot::InputEventKey> event;
-        event.instantiate();
-        event->set_physical_keycode(key(*binding.key));
-        event->set_keycode(key(*binding.key)); // the US layout, which GUI keys match
-        event->set_pressed(pressed);
-        return event;
-    }
+godot::Ref<godot::InputEvent> physical(const model::Binding &binding, bool pressed, bool echo) {
+    if (binding.key)
+        return keyboard(key(*binding.key), pressed, echo);
     godot::Ref<godot::InputEventMouseButton> event;
     event.instantiate();
     event->set_button_index(godot::MOUSE_BUTTON_LEFT); // the only button the design names
@@ -55,7 +70,7 @@ void names(const sim::Session &s) {
 }
 
 // Presses or releases an action's key or mouse binding through Godot's input pipeline.
-void send(const sim::Session &s, const char *action, bool mouse, bool pressed) {
+void send(const sim::Session &s, const char *action, bool mouse, bool pressed, bool echo = false) {
     const auto device = mouse ? model::InputDevice::MOUSE : model::InputDevice::KEYBOARD;
     const model::Binding *binding = nullptr;
     for (const auto &row : s.spec().controls.actions)
@@ -64,10 +79,8 @@ void send(const sim::Session &s, const char *action, bool mouse, bool pressed) {
                 binding = &candidate;
     check(binding != nullptr,
           std::string(action) + " has a " + (mouse ? "mouse" : "key") + " binding");
-    auto *input = godot::Input::get_singleton();
-    input->parse_input_event(physical(*binding, pressed));
-    input->flush_buffered_events(); // headless display servers never flush on their own
-    check(input->is_action_pressed(action) == pressed,
+    deliver(physical(*binding, pressed, echo));
+    check(godot::Input::get_singleton()->is_action_pressed(action) == pressed,
           std::string(action) + (pressed ? " is pressed" : " is released"));
 }
 
@@ -124,13 +137,97 @@ void scene(const sim::Session &s, const View &view, const godot::Node3D &root) {
         shown(view, View::Kind::pod, fuel.id.value, fuel);
     bolts(s, view);
 }
+
+// Each anchor shows its readouts in authored order, and the message line the session's message.
+void hud(const sim::Session &s, const Overlay &overlay) {
+    std::map<model::HudAnchor, std::string> texts;
+    for (const auto &readout : sim::readouts(s))
+        texts[readout.anchor] += (texts[readout.anchor].empty() ? "" : "\n") + readout.text;
+    for (const auto &[anchor, label] : overlay.readouts())
+        check(label->get_text() == godot::String::utf8(texts[anchor].c_str()),
+              std::string("the HUD shows the ") + model::to_string(anchor) + " readouts");
+    check(overlay.message()->get_text() == godot::String::utf8(s.message_text.c_str()),
+          "the HUD shows the session's message");
+}
+
+const model::StarSystem &departure(const sim::Session &s) {
+    return s.catalog().system(s.pilot().current_system);
+}
+
+const godot::Button &button(const Overlay &overlay, const char *id) {
+    for (const auto &[name, node] : overlay.buttons())
+        if (name == id)
+            return *node;
+    throw std::runtime_error(std::string("boot check failed: the pause menu has a ") + id +
+                             " button");
+}
+
+const godot::Control *focus(const godot::Node &root) {
+    return root.get_viewport()->gui_get_focus_owner();
+}
+
+void escape(const sim::Session &s) {
+    send(s, "pause", false, true);
+    send(s, "pause", false, false);
+}
+
+// Escape opens the menu at once, with the first button focused.
+void open(const sim::Session &s, const Overlay &overlay, const godot::Node &root) {
+    escape(s);
+    check(s.paused && overlay.menu()->is_visible(), "Escape opens the pause menu");
+    check(focus(root) == overlay.buttons().front().second, "the first button has the focus");
+}
+
+void closed(const sim::Session &s, const Overlay &overlay, const godot::Node &root,
+            const char *how) {
+    check(!s.paused && !overlay.menu()->is_visible(), std::string(how) + " resumes");
+    check(focus(root) == nullptr, std::string(how) + " drops the menu's focus");
+}
+
+// The left mouse button at the button's centre as laid out now.
+void click(const godot::Button &target, bool pressed) {
+    const auto center = target.get_global_rect().get_center();
+    godot::Ref<godot::InputEventMouseButton> event;
+    event.instantiate();
+    event->set_position(center);
+    event->set_global_position(center);
+    event->set_button_index(godot::MOUSE_BUTTON_LEFT);
+    event->set_pressed(pressed);
+    deliver(event);
+}
+
+Frozen freeze(const sim::Session &s, const View &view) {
+    Frozen out;
+    const auto &ship = s.pilot();
+    out.ship = godot::Transform3D(godot::Basis(sim::rotation(ship)), sim::vec(ship.position));
+    out.velocity = sim::velocity(ship);
+    out.camera = view.camera()->get_transform();
+    for (const auto &shot : s.shots)
+        out.shots.emplace_back(shot.id, shot.position);
+    const auto spinning = std::find_if(view.entries().begin(), view.entries().end(), [](auto &row) {
+        return row.second.spinner.node && !row.second.spinner.spin.is_zero_approx();
+    });
+    check(spinning != view.entries().end(), "something in view turns");
+    out.spin = spinning->second.spinner.node->get_transform();
+    out.message_left = s.message_left;
+    out.selected = s.selected;
+    return out;
+}
 } // namespace
 
-bool Boot::tick(const sim::Session &s, const View &view, const godot::Node3D &root) {
-    check(++ticks_ <= std::end(fire_ticks)[-1], "the input run ends in time");
+bool Frozen::operator==(const Frozen &other) const {
+    return ship == other.ship && camera == other.camera && spin == other.spin &&
+           velocity == other.velocity && shots == other.shots &&
+           message_left == other.message_left && selected == other.selected;
+}
+
+bool Boot::tick(const sim::Session &s, const View &view, const Overlay &overlay,
+                const godot::Node3D &root) {
+    check(++ticks_ <= last_tick, "the input run ends in time");
     if (ticks_ == 1)
         names(s);
     scene(s, view, root);
+    hud(s, overlay);
     for (const auto &shot : s.shots)
         if (shot.by_pilot)
             fired_.insert(shot.id);
@@ -141,7 +238,11 @@ bool Boot::tick(const sim::Session &s, const View &view, const godot::Node3D &ro
     const auto phase = std::find(std::begin(fire_ticks), std::end(fire_ticks), ticks_);
     if (phase != std::end(fire_ticks))
         fire(s, static_cast<int>(phase - std::begin(fire_ticks)));
-    return ticks_ == std::end(fire_ticks)[-1];
+    if (ticks_ >= travel_tick && ticks_ < pause_tick)
+        travel(s, ticks_ - travel_tick);
+    if (ticks_ >= pause_tick && ticks_ < menu_tick)
+        pause(s, view, overlay, ticks_ - pause_tick);
+    return ticks_ >= menu_tick && menu(s, overlay, ticks_ - menu_tick);
 }
 
 void Boot::thrust(const sim::Session &s, int phase) {
@@ -208,5 +309,130 @@ void Boot::fire(const sim::Session &s, int phase) {
         check(shots == shots_, "the released mouse button stops shooting");
     }
     shots_ = shots;
+}
+
+// Tab selects the next route once however long it is held; J with the empty tank is refused.
+void Boot::travel(const sim::Session &s, int phase) {
+    const auto routes = departure(s).jump_targets.size();
+    if (phase == 0) {
+        selected_ = s.selected;
+        send(s, "next_target", false, true);
+        const auto next = routes == 0 ? selected_ : (selected_ + 1) % routes;
+        check(s.selected == next, "Tab selects the next route");
+        send(s, "next_target", false, true, true);
+        check(s.selected == next, "a repeated Tab is ignored");
+        selected_ = next;
+    } else if (phase == 1) {
+        check(s.selected == selected_, "a held Tab selects only once");
+        send(s, "next_target", false, false);
+        const auto target = s.target();
+        const auto readouts = sim::readouts(s);
+        const auto shown = [&](const char *id, const std::string &text) {
+            return std::any_of(readouts.begin(), readouts.end(), [&](const sim::Readout &row) {
+                return row.id.value == id && row.text.find(text) != std::string::npos;
+            });
+        };
+        check(target ? shown("jump_route_fuel_short", s.catalog().system(*target).name)
+                     : shown("jump_route_none", ""),
+              "the HUD names the selected route");
+    } else {
+        const auto system = s.pilot().current_system.value;
+        const auto fuel = s.pilot().fuel.value;
+        const auto message = s.message_id;
+        check(routes == 0 || fuel < departure(s).jump_fuel_cost.value, "the tank cannot pay");
+        send(s, "jump", false, true);
+        send(s, "jump", false, false);
+        check(s.pilot().current_system.value == system && s.pilot().fuel.value == fuel,
+              "J without the fuel stays put");
+        check(s.message_id == (routes == 0 ? message : "jump_refused"), "J is refused");
+    }
+}
+
+// Escape with a shot in flight freezes the rules, the scene and the timers whatever is held or
+// pressed, until Escape resumes them.
+void Boot::pause(const sim::Session &s, const View &view, const Overlay &overlay, int phase) {
+    const auto &root = *overlay.menu();
+    if (phase == 0) {
+        send(s, "fire", false, true);
+    } else if (phase == 2) {
+        check(std::any_of(s.shots.begin(), s.shots.end(), [](auto &shot) { return shot.by_pilot; }),
+              "a pilot shot is in flight");
+        open(s, overlay, root);
+        frozen_ = freeze(s, view);
+        check(frozen_.message_left > 0, "a message is timed");
+    } else if (phase >= 3 && phase <= 5) {
+        check(freeze(s, view) == frozen_, "nothing moves while paused");
+        if (phase == 3) {
+            send(s, "thrust", false, true);
+            send(s, "jump", false, true);
+            send(s, "jump", false, false);
+        } else if (phase == 5) {
+            send(s, "thrust", false, false);
+            send(s, "fire", false, false);
+            escape(s);
+            closed(s, overlay, root, "Escape");
+        }
+    } else if (phase == 6) {
+        const auto now = freeze(s, view);
+        check(now.message_left < frozen_.message_left && !(now.spin == frozen_.spin),
+              "time and animation run again after the resume");
+    }
+}
+
+// The focused button takes the accept key, then a click at its centre resumes; the accept key quits
+// once Tab has moved the focus to quit. None of these presses reaches the game.
+bool Boot::menu(const sim::Session &s, const Overlay &overlay, int phase) {
+    const auto &root = *overlay.menu();
+    const auto &resume = button(overlay, "resume");
+    const auto &quit = button(overlay, "quit");
+    const auto chosen = [&](std::vector<std::string> ids, const char *how) {
+        check(chosen_ == ids, std::string(how) + " reaches the button's handler");
+    };
+    switch (phase) {
+    case 0:
+        open(s, overlay, root);
+        send(s, "fire", false, true); // Space, also an accept key
+        check(s.paused, "the accept key acts on its release");
+        break;
+    case 1:
+        send(s, "fire", false, false);
+        chosen({"resume"}, "the accept key");
+        closed(s, overlay, root, "the accept key");
+        shots_ = fired_.size();
+        break;
+    case 3:
+    case 7:
+        check(fired_.size() == shots_, "resuming does not fire");
+        open(s, overlay, root);
+        if (phase == 7) {
+            for (std::size_t i = 0; i < overlay.buttons().size() && focus(root) != &quit; ++i) {
+                send(s, "next_target", false, true);
+                send(s, "next_target", false, false);
+            }
+            check(focus(root) == &quit && s.selected == selected_, "Tab moves the menu's focus");
+        }
+        break;
+    case 4:
+        check(resume.get_global_rect().has_area(), "the resume button is laid out");
+        click(resume, true);
+        check(s.paused, "the click acts on its release");
+        break;
+    case 5:
+        click(resume, false);
+        chosen({"resume", "resume"}, "the click");
+        closed(s, overlay, root, "the click");
+        shots_ = fired_.size();
+        break;
+    case 8:
+        check(s.paused && focus(root) == &quit, "the focus stays where Tab moved it");
+        deliver(keyboard(godot::KEY_ENTER, true));
+        deliver(keyboard(godot::KEY_ENTER, false));
+        chosen({"resume", "resume", "quit"}, "the accept key on quit");
+        check(s.quit, "the quit button quits");
+        return true;
+    default:
+        break;
+    }
+    return false;
 }
 } // namespace game

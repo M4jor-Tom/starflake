@@ -2,6 +2,7 @@
 #include "Design/spec.hpp"
 #include "Game/boot.hpp"
 #include "Game/input.hpp"
+#include "Game/overlay.hpp"
 #include "Game/view.hpp"
 #include "Sim/session.hpp"
 #include <climits>
@@ -48,6 +49,7 @@ class StarflakeMain : public Node3D {
     std::optional<sim::Session> session;
     std::optional<model::ControlScheme> bound; // the actions this scene added to InputMap
     game::View view;
+    game::Overlay overlay;
     std::optional<game::Boot> boot;
     bool failed = false;
 
@@ -82,6 +84,12 @@ class StarflakeMain : public Node3D {
         std::random_device seed;
         session.emplace(std::move(catalog), std::move(spec), seed(), std::move(labels));
         view.build(*this, *session);
+        overlay.build(*this, session->spec().menus);
+        for (const auto &[id, button] : overlay.buttons()) // by ID, never by the shown label
+            button->connect(
+                "pressed",
+                callable_mp(this, &StarflakeMain::choose).bind(String::utf8(id.c_str())));
+        overlay.refresh(*session);
         if (OS::get_singleton()->get_cmdline_user_args().has("--boot-check"))
             boot.emplace();
         set_physics_process(true);
@@ -91,6 +99,7 @@ class StarflakeMain : public Node3D {
     void pass() {
         boot.reset();
         UtilityFunctions::print("Starflake input: flight fire release");
+        UtilityFunctions::print("Starflake menu: focus freeze resume quit");
         UtilityFunctions::print(String("Starflake ready: ") +
                                 String::utf8(session->pilot().current_system.value.c_str()));
         get_tree()->quit();
@@ -108,13 +117,30 @@ class StarflakeMain : public Node3D {
         guard([&] {
             session->step(delta, game::held(session->spec().controls));
             view.refresh(*session, session->paused || session->quit ? 0 : delta);
-            if (boot && boot->tick(*session, view, *this) && !failed)
+            overlay.refresh(*session);
+            if (boot && boot->tick(*session, view, overlay, *this) && !failed)
                 pass();
         });
     }
 
     void _unhandled_input(const Ref<InputEvent> &event) override {
-        guard([&] { game::dispatch(event, *session); });
+        guard([&] {
+            game::dispatch(event, *session);
+            overlay.refresh(*session); // a pause opens or closes the menu at once
+        });
+    }
+
+    // A pause menu button's pressed signal, bound to the button's ID.
+    void choose(const String &id) {
+        guard([&] {
+            const std::string button = id.utf8().get_data();
+            session->choose(button);
+            overlay.refresh(*session);
+            if (boot)
+                boot->chose(button);
+            else if (session->quit)
+                get_tree()->quit();
+        });
     }
 
     void _exit_tree() override {
