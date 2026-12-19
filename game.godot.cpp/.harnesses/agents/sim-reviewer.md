@@ -1,7 +1,9 @@
 ---
 name: sim-reviewer
 description: Read-only independent review of changes touching gameplay rules (Sim/**, Design/play.cpp). Use before merging any diff that touches those paths.
-model: opus
+# No model: each harness runs it on the session's. Strong picks, any vendor:
+# anthropic/claude-opus-5-5, openai/gpt-6.2-sol, google/gemini-pro-latest,
+# deepseek/deepseek-v4-pro.
 tools: Read, Grep, Glob, Bash
 omitClaudeMd: true
 ---

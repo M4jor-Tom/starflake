@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format.sh",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.harnesses/hooks/format.sh",
             "timeout": 10
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-check.sh",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.harnesses/hooks/stop-check.sh",
             "timeout": 300
           }
         ]
