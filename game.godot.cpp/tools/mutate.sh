@@ -68,7 +68,8 @@ for f in "${targets[@]}"; do
       while read -r start count; do seq "$start" $((start + ${count:-1} - 1)); done >"$dir.lines"
     args+=(--lines "$PWD/$dir.lines")
   fi
-  # It writes a scratch mutant into its working directory.
+  # `mutate` is universalmutator's command (mutator.nix). It writes a scratch
+  # mutant into its working directory.
   (cd "$out" && mutate "$OLDPWD/$f" "${args[@]}") >"$dir.log"
 done
 IFS=/ read -r part parts <<<"${SHARD:-0/1}"
