@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PostToolUse(Edit|Write|NotebookEdit): formats the edited file with
+# After-edit hook: formats the file named in the tool payload on stdin with
 # tools/format.sh, the formatter every harness shares. Silent, never blocks,
 # ignores unmanaged files.
 f=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' 2>/dev/null)

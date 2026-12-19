@@ -3,7 +3,6 @@
 bin/
 tools/.cache/
 tools/__pycache__/
-.harnesses/settings.local.json
 
 # >>> bootstrap (managed block: rerun /bootstrap to update)
 reports/mutation/

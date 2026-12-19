@@ -69,7 +69,7 @@ lint:
     cd ontology && yamllint $(git ls-files '*.yaml' '*.yml')
     actionlint
     check-jsonschema --check-metaschema labels.schema.json
-    check-jsonschema --schemafile https://json.schemastore.org/claude-code-settings.json game.godot.cpp/.harnesses/settings.json
+    check-jsonschema --schemafile https://json.schemastore.org/claude-code-settings.json game.godot.cpp/.claude/settings.json
     check-jsonschema --schemafile labels.schema.json labels.yaml
     check-jsonschema --schemafile https://json.schemastore.org/github-issue-forms.json $(git ls-files '.github/ISSUE_TEMPLATE/*.yaml')
     check-jsonschema --schemafile https://json.schemastore.org/github-issue-config.json .github/ISSUE_TEMPLATE/config.yml
