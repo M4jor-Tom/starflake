@@ -2,6 +2,8 @@
 #include "Tests/fixture.hpp"
 #include "Tests/require.hpp"
 #include <algorithm>
+#include <optional>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -183,6 +185,18 @@ void death_flash() {
                 s.message_left == s.spec().hud.message_duration_seconds,
             "death partway through a tick flashes for the full duration");
 }
+
+// Only the "key:" prefix names a control action: a placeholder that merely sorts before it is
+// unknown, even when its tail is an action.
+void key_prefix_only() {
+    const auto s = fixture::start();
+    try {
+        (void)sim::render(s, "{kex:fire}", std::nullopt);
+    } catch (const std::invalid_argument &) {
+        return;
+    }
+    require(false, "lookalike key placeholder rejected");
+}
 } // namespace
 
 void display_checks() {
@@ -194,4 +208,5 @@ void display_checks() {
     message_timing();
     death_flash();
     precision_guard();
+    key_prefix_only();
 }
