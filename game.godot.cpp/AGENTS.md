@@ -22,7 +22,7 @@ symlink to this file; `README.md` covers play, packaging and the test groups.
 
 - `tools/format.sh <file>...` formats what `just lint` checks; call it after
   an edit. `.harnesses/` holds the agent and hook definitions any harness can
-  use; `.claude/` links to them and adds Claude Code's own settings.
+  use; `.claude/` and `.pi/` wire them into Claude Code and pi.
 - Before merging a change to `Sim/` or `Design/play.cpp`, follow the review in
   `.harnesses/agents/sim-reviewer.md`.
 - The root `.githooks` gate commits and pushes whatever the harness.

@@ -52,6 +52,7 @@ in
           pkgs.shellcheck
           pkgs.markdownlint-cli2
           pkgs.nixfmt
+          pkgs.nodejs
         ];
     }
   );

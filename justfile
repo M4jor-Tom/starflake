@@ -52,9 +52,10 @@ release:
         ".#checks.$system.runtime-dependencies" \
         ".#checks.$system.packaged-game-boots"
 
-# Hook selection on small Git fixtures with a test `nix`; never runs the checks.
+# Git hook selection on small fixtures with a test `nix`, never running the checks; then the game's pi hooks.
 hook-tests:
     bash tools/test-hooks.sh
+    node --test game.godot.cpp/.pi/hooks.test.ts
 
 vocabulary:
     @status=0; git grep -nIi '[h]ull' || status=$?; test "$status" = 1

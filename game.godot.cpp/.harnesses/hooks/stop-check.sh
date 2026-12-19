@@ -2,7 +2,7 @@
 # End-of-turn hook: runs `just lint` once per state of the working tree. Exit 2
 # hands the failure back to the agent.
 [ "$(jq -r '.stop_hook_active // false' 2>/dev/null)" = true ] && exit 0
-cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
+cd "$(dirname "$(realpath "$0")")/../.." || exit 0
 # Prose cannot break the check: a turn that changed only Markdown is let through.
 git status --porcelain -- . 2>/dev/null | grep -qvE '\.md"?$' || exit 0
 stamp="$(git rev-parse --git-dir)/bootstrap-stop-check"
