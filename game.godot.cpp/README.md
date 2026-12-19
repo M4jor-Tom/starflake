@@ -49,19 +49,22 @@ just test
 ```
 
 `just test` validates authored inputs, checks freshness and runs `verify`,
-which is `lint`, `unit` and `integration`. The root assigns these to its
-groups:
+which is `lint`, `unit`, `integration` and `mutate`. The root assigns these to
+its groups:
 
 - **Commit:** `lint` (clang-format, file and function size, complexity,
   clang-tidy over the check compile database once per source plus the probes
   outside it, the game library compiled with warnings as errors, ruff) and
   `unit`. `lint` configures the check build and generates Godot bindings only;
   it does not build the extension, import the project or run tests.
-- **Push:** `integration`, which is `contract`, `load`, `acceptance` (edges
-  and every authored scenario under ASan and UBSan; Gherkin compiled with the
-  locked design environment, no pytest), and `boot` and `controls` sharing one
-  `prepare`. `controls` ends with a deliberate missing-library probe, so a
-  trailing "Can't open dynamic library" line is expected.
+- **Push:** `contract` and `load`, the part of `integration` short enough for
+  a hook.
+- **CI:** the rest of `integration`, which is `acceptance` (edges and every
+  authored scenario under ASan and UBSan; Gherkin compiled with the locked
+  design environment, no pytest), and `boot` and `controls` sharing one
+  `prepare`, then `mutate`. `controls` ends with a deliberate missing-library
+  probe, so a trailing "Can't open dynamic library" line is expected. On
+  master, CI also runs a rotating tenth of `mutate-full`.
 
 `just generate` refreshes the combined C++ snapshot from the ontology and design
 schemas. `just check-generated` is read-only. Contract tests compile each root

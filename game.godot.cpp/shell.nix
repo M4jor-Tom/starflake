@@ -14,6 +14,7 @@
     pkgs.ripgrep
     pkgs.jq
     (pkgs.python314.withPackages (p: [ p.pyyaml ]))
+    (pkgs.callPackage ./mutator.nix { })
   ]
   ++ toolchain.nativeBuildInputs
   ++ toolchain.buildInputs;

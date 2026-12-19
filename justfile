@@ -40,9 +40,9 @@ ontology:
 design:
     just -f design.game/justfile test
 
-# Sanitized edges and scenarios, source boot and controls.
+# Sanitized edges and scenarios, source boot and controls, mutation on the diff.
 game:
-    just -f game.godot.cpp/justfile acceptance boot controls
+    just -f game.godot.cpp/justfile acceptance boot controls mutate
 
 # Both build-input fingerprints and the native package checks, not the freshness one.
 release:
@@ -52,9 +52,10 @@ release:
         ".#checks.$system.runtime-dependencies" \
         ".#checks.$system.packaged-game-boots"
 
-# Hook selection on small Git fixtures with a test `nix`; never runs the checks.
+# Git hook selection on small fixtures with a test `nix`, never running the checks; then the game's pi hooks.
 hook-tests:
     bash tools/test-hooks.sh
+    node --test game.godot.cpp/.pi/hooks.test.ts
 
 vocabulary:
     @status=0; git grep -nIi '[h]ull' || status=$?; test "$status" = 1
@@ -69,6 +70,7 @@ lint:
     cd ontology && yamllint $(git ls-files '*.yaml' '*.yml')
     actionlint
     check-jsonschema --check-metaschema labels.schema.json
+    check-jsonschema --schemafile https://json.schemastore.org/claude-code-settings.json game.godot.cpp/.claude/settings.json
     check-jsonschema --schemafile labels.schema.json labels.yaml
     check-jsonschema --schemafile https://json.schemastore.org/github-issue-forms.json $(git ls-files '.github/ISSUE_TEMPLATE/*.yaml')
     check-jsonschema --schemafile https://json.schemastore.org/github-issue-config.json .github/ISSUE_TEMPLATE/config.yml
