@@ -52,10 +52,10 @@ release:
         ".#checks.$system.runtime-dependencies" \
         ".#checks.$system.packaged-game-boots"
 
-# Git hook selection on small fixtures with a test `nix`, never running the checks; then the game's pi hooks.
+# Git hook selection on small fixtures with a test `nix`, never running the checks; then the agent hooks.
 hook-tests:
     bash tools/test-hooks.sh
-    node --test game.godot.cpp/.pi/hooks.test.ts
+    node --test game.godot.cpp/.pi/hooks.test.ts game.godot.cpp/.claude/hooks.test.ts
 
 vocabulary:
     @status=0; git grep -nIi '[h]ull' || status=$?; test "$status" = 1
@@ -70,7 +70,7 @@ lint:
     cd ontology && yamllint $(git ls-files '*.yaml' '*.yml')
     actionlint
     check-jsonschema --check-metaschema labels.schema.json
-    check-jsonschema --schemafile https://json.schemastore.org/claude-code-settings.json game.godot.cpp/.claude/settings.json
+    check-jsonschema --schemafile https://json.schemastore.org/claude-code-settings.json .claude/settings.json game.godot.cpp/.claude/settings.json
     check-jsonschema --schemafile labels.schema.json labels.yaml
     check-jsonschema --schemafile https://json.schemastore.org/github-issue-forms.json $(git ls-files '.github/ISSUE_TEMPLATE/*.yaml')
     check-jsonschema --schemafile https://json.schemastore.org/github-issue-config.json .github/ISSUE_TEMPLATE/config.yml

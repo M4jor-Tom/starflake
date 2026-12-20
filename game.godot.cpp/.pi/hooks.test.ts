@@ -1,13 +1,17 @@
 // pi's adapter runs the shared formatter after a write or an edit, and turns a
-// failed end-of-turn check into one continuation per run.
+// failed end-of-turn check into one continuation per run, also for a pi
+// started at the repository root.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { accessSync, constants, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { accessSync, constants, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
 import adapter from "./extensions/hooks.ts";
+
+const game = join(import.meta.dirname, "..");
+const root = join(game, "..");
 
 // The adapter's handlers, registered on a pi whose exec is the given one.
 function wired(exec: (command: string, args: string[]) => Promise<object>) {
@@ -59,8 +63,10 @@ test("a failed end-of-turn check sends the agent back once per run", async () =>
 
 const run = promisify(execFile);
 
+// In the project's ignored build directory: the formatter leaves other places alone.
 function scratch(t: { after: (fn: () => void) => void }): string {
-	const dir = mkdtempSync(join(tmpdir(), "pi-hooks-"));
+	mkdirSync(join(game, ".build"), { recursive: true });
+	const dir = mkdtempSync(join(game, ".build/hooks-"));
 	t.after(() => rmSync(dir, { recursive: true }));
 	return dir;
 }
@@ -73,10 +79,16 @@ test("the formatter it names works from any directory", async (t) => {
 	assert.equal(readFileSync(file, "utf-8"), "x = 1\n");
 });
 
-test("a file the formatter does not manage never enters the game shell", async (t) => {
+test("a file of another kind or outside the project never enters the game shell", async (t) => {
 	const dir = scratch(t);
 	writeFileSync(join(dir, "nix"), "#!/bin/sh\nexit 97\n", { mode: 0o755 });
 	const env = { ...process.env, GODOT_CPP: "", PATH: `${dir}:${process.env.PATH}` };
 	const emit = wired((command, args) => run(command, args, { env }));
 	await emit("tool_result", { toolName: "write", input: { path: join(dir, "notes.md") }, isError: false });
+	await emit("tool_result", { toolName: "write", input: { path: join(root, "ugly.py") }, isError: false });
+});
+
+test("a pi started at the repository root loads the same adapter", async () => {
+	const entry = await import(join(root, ".pi/extensions/hooks.ts"));
+	assert.equal(entry.default, adapter);
 });
