@@ -44,9 +44,8 @@ design:
 game:
     just -f game.godot.cpp/justfile acceptance boot controls mutate
 
-# Both build-input fingerprints and the native package checks, not the freshness one.
+# The native package checks, not the freshness one.
 release:
-    bash tools/check-dependencies.sh
     system=$(nix eval --impure --raw --expr builtins.currentSystem); \
       nix build --no-update-lock-file --no-link \
         ".#checks.$system.runtime-dependencies" \

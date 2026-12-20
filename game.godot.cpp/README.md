@@ -95,4 +95,4 @@ Nix package builds use checked-in snapshots and do not run the generator. Stage
 new files before building because Nix evaluates tracked source. The root
 `nix develop` and `nix develop .#game` use the same generator and native
 Godot/C++ toolchain. Native ARM64 builds and launches run only on the CI
-ARM64 runner; an x86-64 host checks its build-input fingerprint.
+ARM64 runner.
