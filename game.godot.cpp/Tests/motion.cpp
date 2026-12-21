@@ -33,7 +33,9 @@ void cursor_checks() {
     s.point({}, {800, 600}, inset);
     require(s.crosshair() == godot::Vector2(390, -288), "resize re-clamps");
     const auto aim = s.aim_direction();
-    require(fixture::near(aim, {0.659860f, 0.445132f, -0.605345f}), "resized camera ray");
+    require(
+        fixture::near(s.camera.rotation.inverse().xform(aim), {0.602782f, 0.445132f, -0.662202f}),
+        "resized camera ray in the displayed frame");
     s.point({}, {800, 0}, inset);
     s.point({}, {0, 600}, inset);
     s.point({std::numeric_limits<float>::infinity(), 0}, screen, inset);
@@ -70,49 +72,125 @@ void cursor_checks() {
                 fixture::near(sim::rotation(diagonal.pilot()).xform({0, 1, 0}),
                               {-0.130471f, 0.986752f, 0.096428f}),
             "diagonal and roll share the turn limit");
+    require(fixture::near(diagonal.camera.rotation.xform({0, 0, -1}),
+                          {0.192538f, 0.323819f, -0.926321f}),
+            "camera leads in the rolled ship frame");
+}
 
+void pause_lead_checks() {
+    auto s = fixture::empty();
+    const godot::Vector2 screen{1280, 720};
     for (const bool escape : {true, false}) {
-        s.point({84, 0}, screen, inset);
+        s.point({84, 0}, screen, {});
+        s.step(tick, {});
+        const auto camera = s.camera;
+        const auto facing = sim::rotation(s.pilot());
+        require(!camera.rotation.is_equal_approx(facing), "resume probe must start with lead");
         s.press("pause");
+        s.step(0.1, {});
         require(s.paused && s.crosshair() != godot::Vector2{}, "pause keeps the sight");
+        require(s.camera.rotation == camera.rotation && s.camera.position == camera.position,
+                "pause freezes the camera with lead");
         if (escape)
             s.press("pause");
         else
             s.choose("resume");
         require(!s.paused && s.crosshair() == godot::Vector2{}, "resume centres the sight");
-        const auto facing = sim::rotation(s.pilot());
-        s.step(fixture::tick, {});
+        require(s.camera.rotation.is_equal_approx(facing) && s.camera.position == camera.position,
+                "resume clears lead without moving the camera");
+        s.step(tick, {});
         require(sim::rotation(s.pilot()) == facing, "turn after resume");
+        require(s.camera.rotation.is_equal_approx(facing), "no lead returns after resume");
     }
+}
+
+sim::V camera_goal(const sim::Session &s) {
+    return sim::vec(s.pilot().position) +
+           sim::rotation(s.pilot()).xform(sim::vec(s.spec().camera.offset));
+}
+
+void camera_lead_checks() {
+    auto flight = fixture::empty();
+    flight.point({160, 0}, {1280, 720}, {});
+    for (int i = 0; i < 6; ++i)
+        flight.step(tick, {});
+    const auto yaw = [](sim::V v) { return std::atan2(v.x, -v.z); };
+    const auto view_yaw = [&] { return yaw(flight.camera.rotation.xform({0, 0, -1})); };
+    require(std::abs(yaw(sim::nose(flight.pilot())) - 0.18f) < 0.001f, "ship turn rate");
+    require(std::abs(view_yaw() - 0.391f) < 0.001f, "camera must lead");
+    require(yaw(flight.aim_direction()) > view_yaw(), "aim beyond camera centre");
+    flight.point({-160, 0}, {1280, 720}, {});
+    flight.step(0.1, {});
+    require(std::abs(yaw(sim::nose(flight.pilot())) - 0.18f) < 0.001f, "centre holds heading");
+    require(std::abs(view_yaw() - 0.244f) < 0.001f, "lead decays");
+
+    auto files = fixture::docs();
+    auto rig = json::parse(files.at("camera"));
+    rig["look_rate"] = 6;
+    files["camera"] = rig.dump();
+    auto slow = fixture::start(fixture::core(), files);
+    slow.point({160, 0}, {1280, 720}, {});
+    auto fixed = slow;
+    slow.step(0.1, {});
+    require(std::abs(yaw(slow.camera.rotation.xform({0, 0, -1})) - 0.316f) < 0.001f,
+            "look rate comes from camera.json");
+    for (int i = 0; i < 6; ++i)
+        fixed.step(tick, {});
+    require(fixed.camera.rotation.is_equal_approx(slow.camera.rotation),
+            "look rate closes the same gap over the same time");
+
+    auto expected = fixed.camera.position;
+    const auto keep = static_cast<float>(std::exp(-fixed.spec().camera.follow_rate * tick));
+    for (int i = 0; i < 300; ++i) {
+        fixed.step(tick, {});
+        const auto goal = camera_goal(fixed);
+        expected = goal + (expected - goal) * keep;
+    }
+    const auto relative = sim::rotation(fixed.pilot()).inverse() * fixed.camera.rotation;
+    require(std::abs(yaw(relative.xform({0, 0, -1})) - 0.302f) < 0.001f,
+            "bounded ship-relative lead");
+    require(fixture::near(fixed.camera.position, expected), "lead does not affect camera position");
 }
 } // namespace
 
 void camera_checks() {
     auto s = fixture::start();
-    const auto target = sim::vec(s.pilot().position) +
-                        sim::rotation(s.pilot()).xform(sim::vec(s.spec().camera.offset));
-    require((s.camera.position - target).length() < 0.001f, "camera starts snapped");
+    require(fixture::near(s.camera.position, camera_goal(s)), "camera starts snapped");
+    require(s.camera.rotation.is_equal_approx(sim::rotation(s.pilot())),
+            "centred resting alignment");
     const auto old = s.camera.position;
     const auto old_rotation = s.camera.rotation;
-    const auto dt = 1.0 / 60;
-    s.step(dt, {sim::V{1, 1, 0}, 1, false});
-    const auto goal = sim::vec(s.pilot().position) +
-                      sim::rotation(s.pilot()).xform(sim::vec(s.spec().camera.offset));
-    const auto expected = (goal - old) * std::exp(-s.spec().camera.follow_rate * dt);
-    require((goal - s.camera.position - expected).length() < 0.001f, "camera gap");
+    s.step(tick, {sim::V{1, 1, 0}, 1, false});
+    const auto goal = camera_goal(s);
+    const auto expected = (goal - old) * std::exp(-s.spec().camera.follow_rate * tick);
+    require(fixture::near(goal - s.camera.position, expected), "camera gap");
     require(s.camera.rotation != old_rotation, "camera aim changes immediately on turn");
-    require(s.camera.rotation == sim::rotation(s.pilot()), "camera aim matches ship instantly");
 
+    const godot::Vector2 screen{1280, 720};
+    s.point({160, 0}, screen, {});
+    s.step(tick, {});
+    const auto lead_rotation = s.camera.rotation;
+    require(!lead_rotation.is_equal_approx(sim::rotation(s.pilot())),
+            "jump probe must start with lead");
     s.pilot().fuel = model::Amount{59};
     s.camera.position += sim::V{3, 0, 0};
     const auto refused = s.camera.position;
+    auto no_jump = s;
     s.press("jump");
     require((s.camera.position - refused).length() < 0.001f, "refused jump does not snap");
+    require(s.camera.rotation == lead_rotation, "refused jump preserves lead");
+    s.step(tick, {});
+    no_jump.step(tick, {});
+    require(s.camera.rotation == no_jump.camera.rotation,
+            "refused jump preserves lead across ticks");
     s.pilot().fuel = model::Amount{60};
     s.press("jump");
-    const auto jumped = sim::vec(s.pilot().position) +
-                        sim::rotation(s.pilot()).xform(sim::vec(s.spec().camera.offset));
-    require((s.camera.position - jumped).length() < 0.001f, "jump snaps camera");
+    require(fixture::near(s.camera.position, camera_goal(s)), "jump snaps camera");
+    require(s.camera.rotation.is_equal_approx(sim::rotation(s.pilot())), "jump clears lead");
+    s.point(-s.crosshair(), screen, {});
+    s.step(tick, {});
+    require(s.camera.rotation.is_equal_approx(sim::rotation(s.pilot())),
+            "no lead returns after jump");
     s.camera.position += sim::V{5, 0, 0};
     const auto displaced_camera = s.camera.position;
     s.arrive();
@@ -130,6 +208,8 @@ void camera_checks() {
                                                  : moving.spec().camera.offset.z - excess;
         require(std::abs(relative.z - expected_depth) < 0.1f, "moving chase camera steady depth");
     }
+    camera_lead_checks();
+    pause_lead_checks();
 }
 
 void motion_checks() {

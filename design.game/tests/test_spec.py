@@ -69,11 +69,20 @@ def slot_values() -> dict[str, object]:
 
 
 # LinkML has no exclusive minimum: the schema lets these be zero.
-POSITIVE = ["raider_ai.steering_gain", "camera.fov_degrees", "camera.follow_rate"]
+POSITIVE = [
+    "raider_ai.steering_gain",
+    "camera.fov_degrees",
+    "camera.follow_rate",
+    "camera.look_rate",
+]
 
 
 def not_positive(values: dict[str, object]) -> set[str]:
-    return {path for path in POSITIVE if values[path] <= 0}
+    return {
+        path
+        for path in POSITIVE
+        if values[path] <= 0 or not math.isfinite(values[path])
+    }
 
 
 def test_schema_imports_the_workspace_ontology():
@@ -232,8 +241,9 @@ def test_positive_slots_are_positive():
 
 
 @pytest.mark.parametrize("path", POSITIVE)
-def test_zero_in_a_positive_slot_is_rejected(path):
-    assert not_positive(slot_values() | {path: 0}) == {path}
+@pytest.mark.parametrize("value", [0, -1, math.inf])
+def test_invalid_positive_slot_is_rejected(path, value):
+    assert not_positive(slot_values() | {path: value}) == {path}
 
 
 def test_hud_is_valid():

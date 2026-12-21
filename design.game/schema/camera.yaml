@@ -41,17 +41,8 @@ classes:
         range: float
         required: true
         minimum_value: 0
-      aim:
-        description: Where the camera looks.
-        range: CameraAim
+      look_rate:
+        description: Angular gap closing rate per second toward the cursor.
+        range: float
+        minimum_value: 0
         required: true
-
-enums:
-
-  CameraAim:
-    description: Where the camera looks.
-    permissible_values:
-      parallel_to_nose:
-        description: >-
-          Parallel to the ship's nose, so that shots fly toward the screen
-          centre at any range.

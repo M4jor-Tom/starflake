@@ -25,7 +25,10 @@ C++ model and the files in `game.godot.cpp/spec/`.
 
 The HUD shows the system, structure HP, fuel, the selected jump route, the
 counts of asteroids, raiders and fuel pods, and control hints. The `+` shows
-where you're requesting aim; shots still travel along the ship's nose.
+where you're requesting aim. The camera turns ahead of the ship, which turns
+at its own rate. Centre the `+` to stop the ship turning while the view settles
+back to the nose. Shots still travel along the nose until
+[weapon aiming (#10)](https://github.com/M4jor-Tom/starflake/issues/10).
 
 - **Earning fuel.** A destroyed asteroid or raider leaves a fuel pod. Pods
   within tractor range drift toward you and are collected inside the scoop

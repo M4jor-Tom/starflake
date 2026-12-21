@@ -73,7 +73,7 @@ void design_values(const Documents &files, const Catalog &catalog) {
     check(spec.tuning.raider_ai.aim_cone == 0.15f && spec.tuning.raider_ai.steering_gain == 4);
     check(spec.camera.offset.x == 0 && spec.camera.offset.y == 14 && spec.camera.offset.z == 48);
     check(spec.camera.fov_degrees == 70 && spec.camera.follow_rate == 6);
-    check(std::string(to_string(spec.camera.aim)) == "parallel_to_nose");
+    check(spec.camera.look_rate == 12);
     check(spec.hud.message_duration_seconds == 4 && spec.hud.number_decimals == 0);
     check(spec.hud.readouts[0].id.value == "system");
     check(std::string(to_string(spec.hud.readouts[0].anchor)) == "top_left");
@@ -97,6 +97,7 @@ void numeric_paths(const Documents &files) {
     check(number(files, "raider_ai.aim_cone") == 0.15);
     check(number(files, "camera.offset.y") == 14);
     check(number(files, "camera.far_plane") == 60000);
+    check(number(files, "camera.look_rate") == 12);
     check(number(files, "hud.number_decimals") == 0);
     check(number(files, "session.max_players") == 1);
     auto precise = files;
@@ -106,7 +107,7 @@ void numeric_paths(const Documents &files) {
     check(number(precise, "camera.follow_rate") == 1811.125001);
     for (const auto *path :
          {"", "flight.nope", "raider_ai.nope", "camera.nope", "camera.offset.nope",
-          "camera.offset.y.nope", "camera.aim", "camera.offset", "controls.actions.0",
+          "camera.offset.y.nope", "camera.look_rate.bad", "camera.offset", "controls.actions.0",
           "ghost.value", "flight", "camera.", ".camera", "camera..offset", "tuning"}) {
         try {
             (void)number(files, path);
@@ -256,7 +257,6 @@ void enum_values(const Documents &files, const Catalog &catalog) {
              {"controls", "/actions/4/bindings/1/device", "actions[4].bindings[1].device"},
              {"controls", "/actions/1/bindings/0/key", "actions[1].bindings[0].key"},
              {"controls", "/actions/4/bindings/1/button", "actions[4].bindings[1].button"},
-             {"camera", "/aim", "aim"},
              {"hud", "/readouts/1/anchor", "readouts[1].anchor"},
              {"session", "/hosting_mode", "hosting_mode"}}) {
         for (const auto &value :

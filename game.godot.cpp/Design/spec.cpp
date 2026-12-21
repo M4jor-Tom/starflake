@@ -163,7 +163,7 @@ Tuning tuning(const Json &root) {
     return result;
 }
 CameraRig camera(const Json &root) {
-    only(root, "", {"offset", "fov_degrees", "far_plane", "follow_rate", "aim"});
+    only(root, "", {"offset", "fov_degrees", "far_plane", "follow_rate", "look_rate"});
     CameraRig result{};
     const std::string offset_key = "offset", path;
     const auto &offset = required(root, offset_key, path);
@@ -172,7 +172,7 @@ CameraRig camera(const Json &root) {
     result.fov_degrees = scalar(root, "fov_degrees");
     result.far_plane = Distance{scalar(root, "far_plane")};
     result.follow_rate = scalar(root, "follow_rate");
-    result.aim = choice<CameraAim>(root, "aim");
+    result.look_rate = scalar(root, "look_rate");
     return result;
 }
 Hud hud(const Json &root) {

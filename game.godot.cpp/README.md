@@ -10,8 +10,10 @@ plain C++ values; `Game/` adapts them to Godot input, the 3D scene and the HUD.
 From the repository root, `nix run .`. In this directory inside the game shell,
 `just build` then `godot --path .`.
 
-Mouse: steer and request aim; centre to stop turning. The `+` shows the aim
-request, but shots still travel along the ship's nose.
+Mouse: steer and request aim with the `+`. The camera leads the ship, which
+turns at its own rate. Centre the `+` to stop the ship turning while the view
+settles back to the nose. Shots still travel along the nose until
+[weapon aiming (#10)](https://github.com/M4jor-Tom/starflake/issues/10).
 
 Controls come from `spec/controls.json`: W/S thrust and reverse, Q/E roll,
 Space or the left mouse button to fire, Tab for the next jump target, J to

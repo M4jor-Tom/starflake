@@ -72,6 +72,7 @@ class Session {
     std::map<std::pair<std::string, std::size_t>, double> cooldowns_;
     godot::Vector2 cursor_{};
     float height_ = 1;
+    Q lead_{0, 0, 0, 1};
 
     enum class Target { none, asteroid, raider, pilot };
     struct Hit {

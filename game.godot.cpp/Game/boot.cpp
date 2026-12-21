@@ -353,7 +353,8 @@ void Boot::turn(const sim::Session &s, int phase) {
     } else if (phase == 1) {
         const auto delta = facing_.inverse() * facing;
         check(delta.x > 0 && delta.y < 0, "pitch up and yaw right turn the nose together");
-        check(s.camera.rotation.is_equal_approx(facing), "the camera aims with the nose at once");
+        const auto ahead = facing.inverse().xform(s.camera.rotation.xform({0, 0, -1}));
+        check(ahead.x > 0 && ahead.y > 0, "view leads right and up");
         move_mouse({-84, 84});
     } else {
         check(facing.is_equal_approx(facing_), "centring stops the turn");

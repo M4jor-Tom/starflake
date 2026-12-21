@@ -458,6 +458,9 @@ void playable_numeric_contracts(const Documents &files, const Catalog &catalog) 
         {"tuning", "/flight/ship_hit_radius", -1, "tuning", "ship_hit_radius", "-1"},
         {"camera", "/fov_degrees", 200, "camera", "fov_degrees", "200"},
         {"camera", "/follow_rate", 0, "camera", "follow_rate", "0"},
+        {"camera", "/look_rate", 0, "camera", "look_rate", "0"},
+        {"camera", "/look_rate", -1, "camera", "look_rate", "-1"},
+        {"camera", "/look_rate", 1e39, "camera", "look_rate", "finite float range"},
         {"camera", "/far_plane", 0, "camera", "far_plane", "0"},
         {"tuning", "/raider_ai/steering_gain", 0, "tuning", "steering_gain", "0"},
         {"tuning", "/flight/drag_fraction", 2, "tuning", "drag_fraction", "2"},
@@ -485,6 +488,16 @@ void playable_numeric_contracts(const Documents &files, const Catalog &catalog) 
         load_spec(edit_play_field(files, "controls", "/persistent_mouse/full_px", 128), catalog);
     validate_play(shorter_full);
     check(shorter_full.controls.persistent_mouse.full_px == 128);
+
+    auto infinite_look = load_spec(files, catalog);
+    infinite_look.camera.look_rate = std::numeric_limits<float>::infinity();
+    try {
+        validate_play(infinite_look);
+        check(false);
+    } catch (const std::invalid_argument &e) {
+        const std::string_view what = e.what();
+        check(what.find("camera.json: look_rate") == 0 && what.find(": inf") != what.npos);
+    }
 }
 void playable_contracts(const Documents &files, const Catalog &catalog) {
     validate_play(load_spec(files, catalog));

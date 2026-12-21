@@ -101,8 +101,8 @@ void validate_play(const Spec &spec) {
     validate_controls(spec.controls);
     reject(spec.session.max_players >= 1, "session",
            "max_players must be at least 1: " + std::to_string(spec.session.max_players));
-    reject(spec.camera.aim == CameraAim::PARALLEL_TO_NOSE, "camera",
-           "aim must be 'parallel_to_nose': " + std::string(to_string(spec.camera.aim)));
+    reject(std::isfinite(spec.camera.look_rate) && spec.camera.look_rate > 0, "camera",
+           "look_rate must be positive and finite: " + value(spec.camera.look_rate));
     reject(spec.camera.follow_rate > 0, "camera",
            "follow_rate must be positive: " + value(spec.camera.follow_rate));
     reject(spec.camera.fov_degrees > 0 && spec.camera.fov_degrees < 180, "camera",

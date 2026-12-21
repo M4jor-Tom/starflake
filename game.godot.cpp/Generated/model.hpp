@@ -196,26 +196,6 @@ inline bool from_string(const char* str, MouseButton& out) {
     return false;
 }
 
-/// Where the camera looks.
-enum class CameraAim {
-    /// Parallel to the ship's nose, so that shots fly toward the screen centre at any range.
-    PARALLEL_TO_NOSE
-};
-
-/// Convert CameraAim to its string representation.
-inline const char* to_string(CameraAim value) {
-    switch (value) {
-        case CameraAim::PARALLEL_TO_NOSE: return "parallel_to_nose";
-    }
-    return "unknown";
-}
-
-/// Parse a string into CameraAim. Returns false if the string is not a valid value.
-inline bool from_string(const char* str, CameraAim& out) {
-    if (std::strcmp(str, "parallel_to_nose") == 0) { out = CameraAim::PARALLEL_TO_NOSE; return true; }
-    return false;
-}
-
 /// A position on the screen. Lists only the anchors in use.
 enum class HudAnchor {
     TOP_LEFT,
@@ -710,8 +690,8 @@ struct CameraRig {
     Distance far_plane;
     /// Rate, per second, at which the camera closes the gap to its offset position (exponential smoothing). Greater than zero.
     float follow_rate;
-    /// Where the camera looks.
-    CameraAim aim;
+    /// Angular gap closing rate per second toward the cursor.
+    float look_rate;
 };
 
 

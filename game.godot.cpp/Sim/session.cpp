@@ -113,11 +113,21 @@ V Session::steering() const {
 void Session::resume() {
     paused = false;
     cursor_ = {};
+    lead_ = Q{0, 0, 0, 1};
+    camera.rotation = rotation(pilot());
 }
 
 void Session::follow(double dt, bool snap) {
-    camera.rotation = rotation(pilot());
-    const V target = vec(pilot().position) + camera.rotation.xform(vec(spec_.camera.offset));
+    const auto ship = rotation(pilot());
+    if (snap) {
+        lead_ = Q{0, 0, 0, 1};
+    } else {
+        const Q target_lead{V{0, 0, -1}, local_ray()};
+        const float weight = static_cast<float>(-std::expm1(-spec_.camera.look_rate * dt));
+        lead_ = lead_.slerp(target_lead, weight).normalized();
+    }
+    camera.rotation = (ship * lead_).normalized();
+    const V target = vec(pilot().position) + ship.xform(vec(spec_.camera.offset));
     if (snap) {
         camera.position = target;
         return;

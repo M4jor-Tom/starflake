@@ -319,35 +319,18 @@ void looks_along(const sim::Camera &camera, const model::PilotShip &ship) {
             "the camera does not look along the nose with the ship's up");
 }
 
-void aims(World &w, M m) {
-    require(w.slot(m[1].str()) == "parallel_to_nose" &&
-                w.session->spec().camera.aim == model::CameraAim::PARALLEL_TO_NOSE,
-            "unsupported camera aim");
-    looks_along(w.session->camera, w.session->pilot());
-}
-
-void follows_at_once(World &w, M) {
-    require(!w.samples.empty(), "no ticks ran");
-    auto previous = sim::rotation(w.before.value().pilot());
-    bool turning = false;
-    for (const auto &sample : w.samples) {
-        looks_along(sample.camera, sample.pilot);
-        turning = turning || sim::rotation(sample.pilot) != previous;
-        previous = sim::rotation(sample.pilot);
-    }
-    require(turning, "the ship did not turn");
-}
-
 void camera_rules(Rules &r) {
-    add(r, "", "Context", "a pilot ship flying steadily", [](World &w, M) {
-        fly_tilted(w, 0, {});
-        w.stage([](World &v) { v.ticks(300, {}); });
-    });
+    add(r, "camera.feature", "Context", "a pilot ship at rest with the crosshair centred",
+        [](World &w, M) {
+            fly_tilted(w, 0, {});
+            w.stage([](World &v) { v.ticks(300, {}); });
+        });
     add(r, "", "Outcome", R"~(the camera is at the "(camera\.offset)" in the ship's own frame)~",
         at_offset);
     add(r, "", "Outcome", R"~(the camera is at once at its "(camera\.offset)" position)~", snapped);
-    add(r, "", "Outcome",
-        R"~(the camera looks along the "(camera\.aim)", with the ship's up as its up)~", aims);
+    add(r, "camera.feature", "Outcome",
+        "the camera looks along the nose with the ship's up as its up",
+        [](World &w, M) { looks_along(w.game().camera, w.game().pilot()); });
     add(r, "", "Outcome", R"~(the field of view is the "(camera\.fov_degrees)")~",
         [](World &w, M m) {
             require(w.session->spec().camera.fov_degrees == w.number(m[1].str()), "field of view");
@@ -366,8 +349,28 @@ void camera_rules(Rules &r) {
     add(r, "", "Outcome",
         R"~(the camera closes the gap to its "(camera\.offset)" position at the "(camera\.follow_rate)")~",
         closes_gap);
-    add(r, "", "Outcome", "the camera's direction follows the ship's at once, without smoothing",
-        follows_at_once);
+    add(r, "camera.feature", "Outcome",
+        R"(the (ship|camera) has turned right by (\d+\.\d+) radians)", [](World &w, M m) {
+            const auto &s = w.game();
+            const auto q = m[1].str() == "ship" ? sim::rotation(s.pilot()) : s.camera.rotation;
+            turned({0, 0, 0, 1}, q, {0, 0, -1}, {1, 0, 0}, num(m[2]));
+        });
+    add(r, "camera.feature", "Outcome", "the requested aim is right of the camera centre line",
+        [](World &w, M) {
+            const auto &s = w.game();
+            require(s.camera.rotation.inverse().xform(s.aim_direction()).x > 0, "centre-line aim");
+        });
+    add(r, "camera.feature", "Outcome", "the lead decreases without turning the ship",
+        [](World &w, M) {
+            const auto &s = w.game();
+            const sim::V forward{0, 0, -1};
+            const auto nose = sim::nose(s.pilot());
+            const auto before = s.camera.rotation.xform(forward).angle_to(nose);
+            w.ticks(6, {});
+            const auto after = s.camera.rotation.xform(forward).angle_to(nose);
+            require(near(sim::nose(s.pilot()), nose), "turn after centre");
+            require(after > 0 && after < before, "lead did not decrease");
+        });
 }
 } // namespace
 
