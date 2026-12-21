@@ -20,12 +20,14 @@ symlink to this file; `README.md` covers play, packaging and the test groups.
 
 ## Shared mechanisms
 
-- `tools/format.sh <file>...` formats what `just lint` checks; call it after
-  an edit. `.harnesses/` holds the agent and hook definitions any harness can
-  use; `.claude/` and `.pi/` wire them into Claude Code and pi, and the same
-  two directories at the repository root do it for a session started there.
+- Harnesses start at the repository root. `.harnesses/` there holds the agent
+  and hook definitions any of them can use; `.claude/` and `.pi/` wire those
+  into Claude Code and pi.
+- `../.harnesses/hooks/format.sh <file>` formats a source as `treefmt.toml`
+  says, which is what `just lint` checks. Call it after an edit when your
+  harness has no hook for that; `just fmt` formats them all.
 - Before merging a change to `Sim/` or `Design/play.cpp`, follow the review in
-  `.harnesses/agents/sim-reviewer.md`.
+  `../.harnesses/agents/sim-reviewer.md`.
 - The root `.githooks` gate commits and pushes whatever the harness.
 
 <!-- bootstrap:begin (managed block: rerun /bootstrap to update) -->

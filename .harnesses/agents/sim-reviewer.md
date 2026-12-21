@@ -1,6 +1,6 @@
 ---
 name: sim-reviewer
-description: Read-only independent review of changes touching gameplay rules (Sim/**, Design/play.cpp). Use before merging any diff that touches those paths.
+description: Read-only independent review of changes touching gameplay rules (game.godot.cpp/Sim/**, game.godot.cpp/Design/play.cpp). Use before merging any diff that touches those paths.
 # No model: each harness runs it on the session's. Strong picks, any vendor:
 # anthropic/claude-opus-5-5, openai/gpt-6.2-sol, google/gemini-pro-latest,
 # deepseek/deepseek-v4-pro.
@@ -13,8 +13,8 @@ omitClaudeMd: true
 You review a diff for defects in one sensitive area of this project: gameplay
 rules.
 
-Scope: only changes under `Sim/**` and `Design/play.cpp`, and the callers they
-break.
+Scope: only changes under `game.godot.cpp/Sim/**` and
+`game.godot.cpp/Design/play.cpp`, and the callers they break.
 
 This complements the global reviewers: skip style, naming and generic
 correctness, and report only what can corrupt, lose, expose or miscount what

@@ -1,0 +1,13 @@
+# What `just fmt` and every agent's after-edit hook format: the files whose
+# format `just lint` checks. .clang-format-ignore keeps generated code out.
+tree-root-file = "treefmt.toml"
+
+[formatter.cpp]
+command = "clang-format"
+options = ["-i"]
+includes = ["*.cpp", "*.hpp"]
+
+[formatter.python]
+command = "ruff"
+options = ["format"]
+includes = ["*.py"]

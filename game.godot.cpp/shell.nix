@@ -16,6 +16,7 @@
     generator
     pkgs.clang-tools
     pkgs.ruff
+    pkgs.treefmt
     pkgs.ripgrep
     pkgs.jq
     (pkgs.python314.withPackages (p: [ p.pyyaml ]))

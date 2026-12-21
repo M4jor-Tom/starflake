@@ -54,7 +54,7 @@ release:
 # Git hook selection on small fixtures with a test `nix`, never running the checks; then the agent hooks.
 hook-tests:
     bash tools/test-hooks.sh
-    node --test game.godot.cpp/.pi/hooks.test.ts game.godot.cpp/.claude/hooks.test.ts
+    node --test .pi/hooks.test.ts .claude/hooks.test.ts
 
 vocabulary:
     @status=0; git grep -nIi '[h]ull' || status=$?; test "$status" = 1
@@ -66,10 +66,12 @@ lint:
     nixfmt --check $(git ls-files '*.nix')
     shellcheck -x -P game.godot.cpp $(git ls-files '*.sh' .githooks)
     yamllint .github labels.yaml game.godot.cpp/mull.yml
+    yq -p toml -e '[.formatter[].includes[] | test("^\*\.\w+$")] | all' game.godot.cpp/treefmt.toml # the format hook reads them as text
+    git ls-files -s | awk '$1 == 120000 { print $4 }' | xargs -r -n1 test -e # every tracked symlink resolves
     cd ontology && yamllint $(git ls-files '*.yaml' '*.yml')
     actionlint
     check-jsonschema --check-metaschema labels.schema.json
-    check-jsonschema --schemafile https://json.schemastore.org/claude-code-settings.json .claude/settings.json game.godot.cpp/.claude/settings.json
+    check-jsonschema --schemafile https://json.schemastore.org/claude-code-settings.json .claude/settings.json
     check-jsonschema --schemafile labels.schema.json labels.yaml
     check-jsonschema --schemafile https://json.schemastore.org/github-issue-forms.json $(git ls-files '.github/ISSUE_TEMPLATE/*.yaml')
     check-jsonschema --schemafile https://json.schemastore.org/github-issue-config.json .github/ISSUE_TEMPLATE/config.yml

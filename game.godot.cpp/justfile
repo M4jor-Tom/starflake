@@ -85,9 +85,9 @@ test: validate check-generated verify
 validate:
     python -B -c 'from pathlib import Path; from tools.sync import validate; validate(Path(".."))'
 
-# Formats every C++ and Python source the lint checks, and this justfile.
+# Formats every C++ and Python source the lint checks (treefmt.toml), and this justfile.
 fmt:
-    tools/format.sh $(git ls-files '*.cpp' '*.hpp' '*.py')
+    treefmt
     just --unstable --fmt
 
 # Mutation testing of the rules (mull.yml). Mull builds every mutant into the test
