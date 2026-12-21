@@ -5,7 +5,6 @@ tools/.cache/
 tools/__pycache__/
 
 # >>> bootstrap (managed block: rerun /bootstrap to update)
-reports/mutation/
 
 # From https://github.com/github/gitignore
 # Prerequisites

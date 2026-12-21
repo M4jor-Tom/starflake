@@ -40,7 +40,7 @@ ontology:
 design:
     just -f design.game/justfile test
 
-# Sanitized edges and scenarios, source boot and controls, mutation on the diff.
+# Sanitized edges and scenarios, source boot and controls, mutation of the rules.
 game:
     just -f game.godot.cpp/justfile acceptance boot controls mutate
 
@@ -65,7 +65,7 @@ lint:
     just -f game.godot.cpp/justfile --unstable --fmt --check
     nixfmt --check $(git ls-files '*.nix')
     shellcheck -x -P game.godot.cpp $(git ls-files '*.sh' .githooks)
-    yamllint .github labels.yaml
+    yamllint .github labels.yaml game.godot.cpp/mull.yml
     cd ontology && yamllint $(git ls-files '*.yaml' '*.yml')
     actionlint
     check-jsonschema --check-metaschema labels.schema.json

@@ -16,8 +16,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          # Mutation compares with the merge-base of origin/master.
-          fetch-depth: 0
 
       - name: Install Nix  # v32.0.0
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877
@@ -25,31 +23,6 @@ jobs:
       # Both groups, every file, whatever changed and whether or not hooks ran.
       - name: Run every check
         run: nix develop --no-update-lock-file --command just test
-
-  mutation:
-    name: mutation shard
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository  # v7.0.1
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: Install Nix  # v32.0.0
-        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877
-
-      # A tenth of every mutant per master commit, rotating with the
-      # first-parent count: ten merges cover the whole rules code.
-      # ponytail: a tenth is about 900 mutants, estimated at 3 to 5 hours;
-      # split finer (n % 20) if it nears the 6-hour job limit.
-      - name: Mutate one rotating tenth of the rules
-        run: |
-          set -euo pipefail
-          n=$(git rev-list --count --first-parent HEAD)
-          nix develop --no-update-lock-file --command \
-            just -f game.godot.cpp/justfile mutate-full "$((n % 10))/10"
 
   app:
     name: Nix app (${{ matrix.arch }})

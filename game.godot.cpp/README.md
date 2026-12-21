@@ -63,8 +63,9 @@ its groups:
   authored scenario under ASan and UBSan; Gherkin compiled with the locked
   design environment, no pytest), and `boot` and `controls` sharing one
   `prepare`, then `mutate`. `controls` ends with a deliberate missing-library
-  probe, so a trailing "Can't open dynamic library" line is expected. On
-  master, CI also runs a rotating tenth of `mutate-full`.
+  probe, so a trailing "Can't open dynamic library" line is expected.
+  `mutate` builds the rules and their tests again in `.build/mutation`, with
+  Clang and Mull's plugin, then runs the tests once per mutant.
 
 `just generate` refreshes the combined C++ snapshot from the ontology and design
 schemas. `just check-generated` is read-only. Contract tests compile each root

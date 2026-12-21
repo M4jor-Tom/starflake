@@ -15,7 +15,7 @@ symlink to this file; `README.md` covers play, packaging and the test groups.
   `Tests/Features/*.feature` are snapshots `tools/sync.py` copies from the
   sibling `ontology/` and `design.game/`. Edit them there, then
   `just generate`; `just check-generated` fails on a hand edit.
-- `Tests/features.py` runs the Gherkin through `.build/check/scenarios`
+- `Tests/features.py` runs the Gherkin through the build's `scenarios` program
   against an authored per-feature inventory: update it with the features.
 
 ## Shared mechanisms
@@ -35,16 +35,14 @@ Run them here inside the game shell (`nix develop .#game` from the root).
 
 ```bash
 just test          # the gate: authored inputs, freshness, then verify
-just verify        # lint, unit, integration, mutation on the diff
+just verify        # lint, unit, integration, mutation
 just lint          # format check, size, complexity, clang-tidy, ruff (fast)
 just unit
-just mutate        # mutation on the diff against master; fails under 80 %
-just mutate-full   # every mutant, or one shard: just mutate-full 3/10
+just mutate        # mutation of the rules with Mull; fails under 80 %
 just fmt
 ```
 
 `just test` is the command the Definition of Done runs; CI runs the same
-recipes through the root `just test`, and a rotating tenth of
-`just mutate-full` on master. Mutation reports land in `reports/mutation/`;
-surviving mutants are printed as `survivor file:line`.
+recipes through the root `just test`. `just mutate` prints each surviving
+mutant as `file:line:column` with the change the tests missed.
 <!-- bootstrap:end -->

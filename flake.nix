@@ -10,10 +10,14 @@
     uv2nix.follows = "uv2nix";
     pyproject-nix.follows = "uv2nix/pyproject-nix";
   };
+  # Drop this and the overlay below once the nixpkgs input has Mull.
+  inputs.nixpkgs-mull.url = "github:NixOS/nixpkgs/pull/605402/head";
+  inputs.nixpkgs-mull.flake = false;
 
   outputs =
     {
       nixpkgs,
+      nixpkgs-mull,
       uv2nix,
       pyproject-build-systems,
       ...
@@ -26,7 +30,12 @@
       systems = eachSystem (
         system:
         let
-          pkgs = nixpkgs.legacyPackages.${system};
+          # The pull request's package, built here so that its plugin matches this Clang.
+          pkgs = nixpkgs.legacyPackages.${system}.extend (
+            final: _: {
+              mull = final.callPackage "${nixpkgs-mull}/pkgs/by-name/mu/mull/package.nix" { };
+            }
+          );
           toolchain = pkgs.callPackage ./game.godot.cpp/toolchain.nix { };
           game = pkgs.callPackage ./game.godot.cpp/package.nix { inherit toolchain; };
           generator = import ./game.godot.cpp/generator.nix {
