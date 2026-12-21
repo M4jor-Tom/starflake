@@ -1,5 +1,6 @@
 #include "Tests/fixture.hpp"
 #include "Tests/require.hpp"
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -155,23 +156,45 @@ void region_population() {
     }
 }
 
+// Both current systems hold as many asteroids and raiders, at the same places. A failure
+// reads `what`, then which of the two differs.
+void require_same_layout(const sim::Session &first, const sim::Session &second,
+                         const std::string &what) {
+    const auto at = [](const auto &a, const auto &b) {
+        return sim::vec(a.position) == sim::vec(b.position);
+    };
+    const auto &a = first.system();
+    const auto &b = second.system();
+    require(std::equal(a.asteroids.begin(), a.asteroids.end(), b.asteroids.begin(),
+                       b.asteroids.end(), at),
+            (what + ": asteroids differ").c_str());
+    require(std::equal(a.raider_ships.begin(), a.raider_ships.end(), b.raider_ships.begin(),
+                       b.raider_ships.end(), at),
+            (what + ": raiders differ").c_str());
+}
+
 void same_seed() {
     auto galaxy = fixture::core();
     auto documents = fixture::docs();
     auto first = fixture::start(galaxy, documents, 77);
     auto second = fixture::start(galaxy, documents, 77);
-    require(first.system().asteroids.size() == second.system().asteroids.size(),
-            "same-seed asteroid count");
-    for (std::size_t i = 0; i < first.system().asteroids.size(); ++i) {
-        const auto &a = first.system().asteroids[i].position;
-        const auto &b = second.system().asteroids[i].position;
-        require(a.x == b.x && a.y == b.y && a.z == b.z, "same-seed asteroid layout");
-    }
-    for (std::size_t i = 0; i < first.system().raider_ships.size(); ++i) {
-        const auto &a = first.system().raider_ships[i].position;
-        const auto &b = second.system().raider_ships[i].position;
-        require(a.x == b.x && a.y == b.y && a.z == b.z, "same-seed raider layout");
-    }
+    require_same_layout(first, second, "same seed");
+}
+
+// A revisit reuses the system it left and draws nothing from the session's random stream, so
+// Barnard's Star, first reached after Alpha Centauri, lays out the same with or without a detour.
+void revisits_reuse_state() {
+    auto direct = fixture::start();
+    auto detour = fixture::start();
+    direct.pilot().fuel = detour.pilot().fuel = model::Amount{10000};
+    for (const char *action : {"jump", "jump", "next_target", "jump"})
+        direct.press(action);
+    for (const char *action : {"jump", "jump", "jump", "jump", "next_target", "jump"})
+        detour.press(action);
+    require(direct.system().star_system.value == "barnards_star" &&
+                detour.system().star_system.value == "barnards_star",
+            "a system first reached after another one gets its own state");
+    require_same_layout(direct, detour, "a detour before a first visit");
 }
 
 void empty_regions_and_routes() {
@@ -336,6 +359,7 @@ int main() {
         run("configured_start_and_ship", configured_start_and_ship);
         run("region_population", region_population);
         run("same_seed", same_seed);
+        run("revisits_reuse_state", revisits_reuse_state);
         run("empty_regions_and_routes", empty_regions_and_routes);
         run("target_wrap_and_exact_cost", target_wrap_and_exact_cost);
         run("arrival_resets_pose_only", arrival_resets_pose_only);

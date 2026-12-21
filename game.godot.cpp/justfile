@@ -1,3 +1,5 @@
+mutation_threshold := "80"
+
 generate:
     PYTHONDONTWRITEBYTECODE=1 python -B tools/sync.py
 
@@ -32,14 +34,18 @@ edges:
     .build/check/edges
 
 # The edge cases and every authored scenario, built and run under ASan and UBSan.
-acceptance:
-    #!/usr/bin/env bash
-    set -euo pipefail
+acceptance: && (checks ".build/check")
     just configure debug ON
     cmake --build .build/check --target edges scenarios --parallel "${NIX_BUILD_CORES:-2}"
+
+# The edge cases and the scenarios of one build; the arguments go to features.py.
+[private]
+checks build *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
     export ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
-    .build/check/edges
-    uv run --locked --project ../design.game python -B Tests/features.py
+    {{ build }}/edges
+    SCENARIOS={{ build }}/scenarios uv run --locked --project ../design.game python -B Tests/features.py {{ args }}
 
 prepare: native import-project
 
@@ -72,20 +78,48 @@ import-project:
 # Contract probes, loader, sanitized edges and scenarios, source boot and controls.
 integration: contract load acceptance boot controls
 
-verify: lint unit integration
+verify: lint unit integration mutate
 
 test: validate check-generated verify
 
 validate:
     python -B -c 'from pathlib import Path; from tools.sync import validate; validate(Path(".."))'
 
+# Formats every C++ and Python source the lint checks (treefmt.toml), and this justfile.
+fmt:
+    treefmt
+    just --unstable --fmt
+
+# Mutation testing of the rules (mull.yml). Mull builds every mutant into the test
+# programs with Clang, then runs `mutant` once per mutant; fails under the threshold.
+mutate:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cmake -S . -B .build/mutation -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+      -DGODOTCPP_TARGET=template_debug -DSTARFLAKE_TESTS=ON \
+      -DSTARFLAKE_MUTATION_PLUGIN="$MULL_PLUGIN" -DCMAKE_CXX_COMPILER="$MULL_CXX" \
+      -DCMAKE_CXX_FLAGS="-isystem $MULL_SANITIZER_HEADERS"
+    cmake --build .build/mutation --target edges scenarios unit load \
+      --parallel "${NIX_BUILD_CORES:-2}"
+    # No cache: it would keep a mutant killed after the test that killed it is gone.
+    mull-runner --no-cache --timeout 120000 \
+      --mutation-score-threshold {{ mutation_threshold }} \
+      --test-program=just .build/mutation/edges -- mutant
+
+# What a mutant has to fail: every test of the rules, on the programs Mull built.
+# Without the scenario driver's negative probes, which test the driver itself.
+[private]
+mutant: (checks ".build/mutation" "--check" "Tests/Features")
+    .build/mutation/unit
+    .build/mutation/load
+
 # Commit group: no native build, Godot import or tests; compiles the game library.
 lint:
     just configure debug ON
     cmake --build .build/check --target generate_bindings --parallel "${NIX_BUILD_CORES:-2}"
     ./tools/lint-cpp.sh
-    ruff check tools/sync.py Tests/change_contract.py Tests/features.py
-    ruff format --check tools/sync.py Tests/change_contract.py Tests/features.py
+    ruff check $(git ls-files '*.py')
+    ruff format --check $(git ls-files '*.py')
 
 contract:
     #!/usr/bin/env bash

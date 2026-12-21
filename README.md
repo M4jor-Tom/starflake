@@ -65,9 +65,9 @@ nix develop --command just test  # Every test group, every file
   schema, data and scenario tests.
 - **Push, `push-check`:** generator contract probes for both roots; loader.
 - **CI, `ci-check`:** edge cases and all 65 scenarios under ASan and UBSan;
-  source boot and failure controls; both build-input fingerprints; runtime
-  closure; packaged headless boot. These need cold native and Nix builds, too
-  slow for a hook, so only CI runs them.
+  source boot and failure controls; runtime closure; packaged headless boot.
+  These need cold native and Nix builds, too slow for a hook, so only CI runs
+  them.
 
 `just commit-check` runs both commit recipes. The pre-commit hook runs it on
 the staged snapshot when authored data, managed outputs, tooling, lockfiles or
@@ -127,8 +127,8 @@ bash game.godot.cpp/tools/boot-check.sh "$id" -- "$xvfb/bin/xvfb-run" -a \
 
 CI runs `just test` on x86-64 and, on native x86-64 and ARM64 runners, the
 full flake check, a package build and that graphical check. Every job is
-mandatory. On an x86-64 host, ARM64 is checked by fingerprint only; its native
-build and launch are CI results, not local ones.
+mandatory. An x86-64 host does not check ARM64: its native build and launch
+are CI results, not local ones.
 
 ## Report a problem
 

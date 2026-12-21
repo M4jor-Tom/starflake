@@ -1,11 +1,12 @@
 """Run every authored scenario against the C++ rules, then prove the run rejects mutations.
 
 Without arguments: compile Tests/Features, check it against the authored inventory, execute
-it with .build/check/scenarios, reconcile the counts, then run the negative probes on
+it with the scenarios program SCENARIOS names, reconcile the counts, then run the negative probes on
 mutated copies. With --check DIR: do the same for DIR only, without probes.
 """
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -18,7 +19,8 @@ from gherkin.parser import Parser
 from gherkin.pickles.compiler import Compiler
 
 FEATURES = Path("Tests/Features")
-RUNNER = Path(".build/check/scenarios")
+# No default: `just mutate` must never fall back to another build's program.
+RUNNER = Path(os.environ["SCENARIOS"])
 ROLES = ("Context", "Action", "Outcome")
 # The authored inventory: (cases, steps) per feature, Background steps counted per case.
 # Update it deliberately with authored feature changes; it is not a scenario dispatcher.

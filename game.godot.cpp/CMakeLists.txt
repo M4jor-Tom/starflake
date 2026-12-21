@@ -13,26 +13,39 @@ set(game Game/main.cpp Game/input.cpp Game/view.cpp Game/scenery.cpp Game/overla
 add_library(starflake SHARED ${game} ${rules})
 option(STARFLAKE_TESTS "Build standalone gameplay checks" OFF)
 if(STARFLAKE_TESTS)
-    # The rules both test programs exercise, built once with the sanitizers the programs use.
-    add_library(checked_rules STATIC ${rules})
+    # The rules every test program exercises, built once with the sanitizers the programs use.
+    # Objects, not an archive: each program holds all of them, so none of their mutants is left out.
+    add_library(checked_rules OBJECT ${rules})
     target_include_directories(checked_rules PUBLIC . Generated)
     target_link_libraries(checked_rules PUBLIC godot::cpp nlohmann_json::nlohmann_json)
     add_executable(edges Tests/edges.cpp Tests/motion.cpp Tests/combat.cpp Tests/encounters.cpp Tests/trip.cpp Tests/display.cpp)
     add_executable(scenarios Tests/scenarios.cpp Tests/travel_steps.cpp Tests/motion_steps.cpp Tests/combat_steps.cpp Tests/display_steps.cpp)
-    foreach(target IN ITEMS checked_rules edges scenarios)
+    set(programs edges scenarios)
+    if(STARFLAKE_MUTATION_PLUGIN)
+        # Mull compiles every mutant of the rules into their objects. A mutant also has to
+        # fail the unit and loader tests, which the other builds compile outside CMake.
+        target_compile_options(checked_rules PRIVATE
+            -fpass-plugin=${STARFLAKE_MUTATION_PLUGIN} -grecord-command-line)
+        # The plugin reads mull.yml: a change to it recompiles the rules.
+        set_source_files_properties(${rules} PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/mull.yml)
+        add_executable(unit Tests/unit.cpp)
+        add_executable(load Tests/load.cpp Tests/spec_checks.cpp)
+        list(APPEND programs unit load)
+    endif()
+    foreach(target IN LISTS programs ITEMS checked_rules)
         target_compile_options(${target} PRIVATE -UNDEBUG -fno-omit-frame-pointer
             -fsanitize=address,undefined -fno-sanitize-recover=all)
         # godot-cpp refuses sanitized builds that do not declare themselves as such.
         target_compile_definitions(${target} PRIVATE ASAN_ENABLED UBSAN_ENABLED)
     endforeach()
-    foreach(target IN ITEMS edges scenarios)
+    foreach(target IN LISTS programs)
         target_link_libraries(${target} PRIVATE checked_rules)
         target_link_options(${target} PRIVATE -fsanitize=address,undefined)
     endforeach()
 endif()
 set(targets starflake)
 if(STARFLAKE_TESTS)
-    list(APPEND targets checked_rules edges scenarios)
+    list(APPEND targets checked_rules ${programs})
 endif()
 foreach(target IN LISTS targets)
     target_compile_features(${target} PRIVATE cxx_std_17)
@@ -40,7 +53,7 @@ foreach(target IN LISTS targets)
     target_include_directories(${target} PRIVATE . Generated)
     target_link_libraries(${target} PRIVATE nlohmann_json::nlohmann_json)
 endforeach()
-if(STARFLAKE_TESTS)
+if(STARFLAKE_TESTS AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     # GCC flags libstdc++'s own std::regex compiler as maybe-uninitialized under the sanitizers.
     set_source_files_properties(Tests/scenarios.cpp PROPERTIES COMPILE_OPTIONS -Wno-maybe-uninitialized)
 endif()

@@ -1,0 +1,5 @@
+---
+# Mull, behind `just mutate`. CMake compiles only the rules with its plugin;
+# this keeps the headers they include out.
+includePaths:
+  - .*\.cpp$

@@ -16,6 +16,23 @@
         "type": "github"
       }
     },
+    "nixpkgs-mull": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797843181,
+        "narHash": "sha256-aLmeTyrrAA9nCQIXSR4Nnz1TQRp9XcWh9nbOpAX2C4I=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "e4acd67f6cfeff9ba120c3ca08aded0974b5a127",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "pull/605402/head",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "pyproject-build-systems": {
       "inputs": {
         "nixpkgs": [
@@ -68,6 +85,7 @@
     "root": {
       "inputs": {
         "nixpkgs": "nixpkgs",
+        "nixpkgs-mull": "nixpkgs-mull",
         "pyproject-build-systems": "pyproject-build-systems",
         "uv2nix": "uv2nix"
       }
