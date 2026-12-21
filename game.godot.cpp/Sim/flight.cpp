@@ -27,9 +27,7 @@ float signed_axis(const std::vector<std::string_view> &held, std::string_view po
 }
 
 Intent held_intent(const std::vector<std::string_view> &held) {
-    return {{signed_axis(held, "pitch_up", "pitch_down"),
-             signed_axis(held, "yaw_left", "yaw_right"),
-             signed_axis(held, "roll_left", "roll_right")},
+    return {{0, 0, signed_axis(held, "roll_left", "roll_right")},
             signed_axis(held, "thrust", "reverse"),
             std::find(held.begin(), held.end(), "fire") != held.end()};
 }

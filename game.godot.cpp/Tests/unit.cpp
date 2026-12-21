@@ -3,19 +3,20 @@
 #include "Tests/require.hpp"
 #include <array>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 
 using namespace model;
 
 namespace {
-const std::array<std::string_view, 9> holds = {"thrust",    "reverse",    "yaw_left",
-                                               "yaw_right", "pitch_up",   "pitch_down",
-                                               "roll_left", "roll_right", "fire"};
+const std::array<std::string_view, 5> holds = {"thrust", "reverse", "roll_left", "roll_right",
+                                               "fire"};
 const std::array<std::string_view, 3> presses = {"next_target", "jump", "pause"};
 
 ControlScheme scheme() {
     ControlScheme result{};
+    result.persistent_mouse = {FlightAxis::YAW, FlightAxis::PITCH, 8, 160};
     auto add = [&](std::string_view id, ActionKind kind, PhysicalKey key) {
         ControlAction action{};
         action.id.value = id;
@@ -25,10 +26,9 @@ ControlScheme scheme() {
             action.bindings.push_back(Binding{InputDevice::MOUSE, std::nullopt, MouseButton::LEFT});
         result.actions.push_back(std::move(action));
     };
-    constexpr std::array<PhysicalKey, 12> keys = {
-        PhysicalKey::KEY_W,    PhysicalKey::KEY_S,      PhysicalKey::KEY_A, PhysicalKey::KEY_D,
-        PhysicalKey::ARROW_UP, PhysicalKey::ARROW_DOWN, PhysicalKey::KEY_Q, PhysicalKey::KEY_E,
-        PhysicalKey::SPACE,    PhysicalKey::TAB,        PhysicalKey::KEY_J, PhysicalKey::ESCAPE};
+    constexpr std::array<PhysicalKey, 8> keys = {
+        PhysicalKey::KEY_W, PhysicalKey::KEY_S, PhysicalKey::KEY_Q, PhysicalKey::KEY_E,
+        PhysicalKey::SPACE, PhysicalKey::TAB,   PhysicalKey::KEY_J, PhysicalKey::ESCAPE};
     std::size_t index = 0;
     for (const auto id : holds)
         add(id, ActionKind::HOLD, keys[index++]);
@@ -98,11 +98,26 @@ void controls() {
     edited.actions[0].bindings.clear();
     rejects(edited, "thrust");
 }
+void mouse_stick() {
+    auto edited = scheme();
+    edited.persistent_mouse.neutral_px = 0;
+    validate_controls(edited);
+    edited = scheme();
+    edited.persistent_mouse.full_px = 128;
+    validate_controls(edited);
+    edited = scheme();
+    edited.persistent_mouse.neutral_px = std::numeric_limits<float>::quiet_NaN();
+    rejects(edited, "persistent_mouse.neutral_px");
+    edited = scheme();
+    edited.persistent_mouse.full_px = std::numeric_limits<float>::infinity();
+    rejects(edited, "persistent_mouse.full_px");
+}
 } // namespace
 
 int main() {
     cooldowns();
     controls();
+    mouse_stick();
     text_templates();
     std::cout << "unit: playable validation and templates passed\n";
 }

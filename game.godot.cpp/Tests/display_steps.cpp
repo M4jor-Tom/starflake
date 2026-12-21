@@ -219,9 +219,6 @@ void hud_rules(Rules &r) {
     });
     add(r, "", "Context",
         R"~("(\w+)" is bound to the key labelled (\S+) on the player's keyboard)~", labelled);
-    add(r, "", "Context", R"~("(\w+)" is bound to the up arrow key)~", [](World &w, M m) {
-        rebind(w, m[1].str(), json::array({{{"device", "keyboard"}, {"key", "ArrowUp"}}}));
-    });
     add(r, "", "Context", R"~("(\w+)" is bound to the Space key and to the left mouse button)~",
         [](World &w, M m) {
             rebind(w, m[1].str(),
@@ -232,6 +229,37 @@ void hud_rules(Rules &r) {
         require(sim::render(w.game(), "{key:" + m[1].str() + "}", std::nullopt) == m[2].str(),
                 "key placeholder");
     });
+}
+
+void crosshair_rules(Rules &r) {
+    add(r, "", "Outcome", R"(the single crosshair is (\d+) pixels right of centre)",
+        [](World &w, M m) {
+            const auto rows = sim::readouts(w.game());
+            require(std::count_if(rows.begin(), rows.end(),
+                                  [](const auto &v) { return v.id.value == "crosshair"; }) == 1,
+                    "one sight");
+            require(w.game().crosshair() == godot::Vector2(static_cast<float>(num(m[1])), 0),
+                    "sight offset");
+        });
+    add(r, "", "Outcome", "the crosshair is centred", [](World &w, M) {
+        require(w.game().crosshair() == godot::Vector2{}, "resume retained motion");
+    });
+    add(r, "", "Outcome", "the requested aim is right of the still-forward camera and nose",
+        [](World &w, M) {
+            const auto &s = w.game();
+            const sim::V forward{0, 0, -1};
+            require(near(sim::nose(s.pilot()), forward) &&
+                        near(s.camera.rotation.xform(forward), forward) && s.aim_direction().x > 0,
+                    "aim independent of turn");
+        });
+    add(r, "", "Outcome", "the controls help names mouse steering and aim instead of turn keys",
+        [](World &w, M) {
+            const auto rows = sim::readouts(w.game());
+            const auto *help = shown(rows, "controls_help");
+            require(help && has(help->text, "Mouse steer/aim") && !has(help->text, "A/D") &&
+                        !has(help->text, "↑"),
+                    "incorrect turn help");
+        });
 }
 
 const sim::Intent busy = sim::held_intent({"fire", "thrust"});
@@ -388,5 +416,6 @@ void pause_rules(Rules &r) {
 
 void display_steps(Rules &rules) {
     hud_rules(rules);
+    crosshair_rules(rules);
     pause_rules(rules);
 }

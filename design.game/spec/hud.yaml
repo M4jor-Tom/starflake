@@ -30,8 +30,8 @@ readouts:
     text: "+"
   - id: controls_help
     anchor: bottom_center
-    text: "{key:thrust}/{key:reverse} thrust  ·  {key:yaw_left}/{key:yaw_right} yaw  ·  \
-      {key:pitch_up}/{key:pitch_down} pitch  ·  {key:roll_left}/{key:roll_right} roll  ·  \
+    text: "{key:thrust}/{key:reverse} thrust  ·  Mouse steer/aim  ·  \
+      {key:roll_left}/{key:roll_right} roll  ·  \
       {key:fire} fire  ·  {key:next_target} next jump target  ·  {key:jump} jump  ·  \
       {key:pause} pause"
 messages:

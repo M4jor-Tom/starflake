@@ -11,6 +11,80 @@
 namespace {
 using fixture::tick;
 using nlohmann::json;
+
+void cursor_checks() {
+    auto s = fixture::empty();
+    const godot::Vector2 screen{1280, 720}, inset{10, 12};
+    require(s.aim_direction() == sim::V{0, 0, -1}, "centred aim");
+    s.step(fixture::tick, {});
+    require(sim::nose(s.pilot()) == sim::V{0, 0, -1}, "centre turns");
+    s.point({8, 0}, screen, inset);
+    require(s.aim_direction().x > 0, "the neutral radius must not erase aim");
+    s.step(fixture::tick, {});
+    require(sim::nose(s.pilot()) == sim::V{0, 0, -1}, "neutral boundary turns");
+    s.point({76, 0}, screen, inset);
+    for (int i = 0; i < 6; ++i)
+        s.step(fixture::tick, {});
+    require(fixture::near(sim::nose(s.pilot()), {0.089879f, 0, -0.995953f}), "half turn persists");
+    s.point({1000, -1000}, screen, inset);
+    require(s.crosshair() == godot::Vector2(630, -348), "visible corner");
+    s.point({-1, 1}, screen, inset);
+    require(s.crosshair() == godot::Vector2(629, -347), "no stored overshoot");
+    s.point({}, {800, 600}, inset);
+    require(s.crosshair() == godot::Vector2(390, -288), "resize re-clamps");
+    const auto aim = s.aim_direction();
+    require(fixture::near(aim, {0.659860f, 0.445132f, -0.605345f}), "resized camera ray");
+    s.point({}, {800, 0}, inset);
+    s.point({}, {0, 600}, inset);
+    s.point({std::numeric_limits<float>::infinity(), 0}, screen, inset);
+    require(s.crosshair() == godot::Vector2(390, -288) && s.aim_direction() == aim,
+            "invalid motion changes the sight or projection");
+
+    auto files = fixture::docs();
+    auto controls = json::parse(files.at("controls"));
+    controls["persistent_mouse"]["neutral_px"] = 20;
+    controls["persistent_mouse"]["full_px"] = 100;
+    files["controls"] = controls.dump();
+    auto tuned = fixture::start(fixture::core(), files);
+    tuned.point({0, -60}, {1280, 720}, {});
+    tuned.step(0.1, {});
+    require(fixture::near(sim::nose(tuned.pilot()), {0, 0.089879f, -0.995953f}),
+            "authored response");
+
+    controls["persistent_mouse"]["neutral_px"] = 0;
+    files["controls"] = controls.dump();
+    auto centred = fixture::start(fixture::core(), files);
+    centred.step(fixture::tick, sim::held_intent({"roll_left"}));
+    require(sim::rotation(centred.pilot()).z > 0, "zero neutral radius suppresses centred roll");
+
+    auto radial = fixture::empty();
+    radial.point({7, -7}, screen, inset);
+    radial.step(0.1, {});
+    require(fixture::near(sim::nose(radial.pilot()), {0.001591f, 0.001591f, -0.999997f}, 1e-5f),
+            "two sub-neutral axes together exceed the neutral radius");
+
+    auto diagonal = fixture::empty();
+    diagonal.point({120, -160}, screen, inset);
+    diagonal.step(0.1, sim::held_intent({"roll_left"}));
+    require(fixture::near(sim::nose(diagonal.pilot()), {0.069493f, 0.106121f, -0.991922f}) &&
+                fixture::near(sim::rotation(diagonal.pilot()).xform({0, 1, 0}),
+                              {-0.130471f, 0.986752f, 0.096428f}),
+            "diagonal and roll share the turn limit");
+
+    for (const bool escape : {true, false}) {
+        s.point({84, 0}, screen, inset);
+        s.press("pause");
+        require(s.paused && s.crosshair() != godot::Vector2{}, "pause keeps the sight");
+        if (escape)
+            s.press("pause");
+        else
+            s.choose("resume");
+        require(!s.paused && s.crosshair() == godot::Vector2{}, "resume centres the sight");
+        const auto facing = sim::rotation(s.pilot());
+        s.step(fixture::tick, {});
+        require(sim::rotation(s.pilot()) == facing, "turn after resume");
+    }
+}
 } // namespace
 
 void camera_checks() {
@@ -59,6 +133,7 @@ void camera_checks() {
 }
 
 void motion_checks() {
+    cursor_checks();
     auto galaxy = fixture::core();
     galaxy["star_systems"][0]["asteroid_fields"] = json::array();
     galaxy["star_systems"][0]["raider_packs"] = json::array();
@@ -85,19 +160,16 @@ void motion_checks() {
     cap.pilot().velocity = model::Vector3D{0, 0, -bp.max_speed.value};
     cap.step(1.0, {{}, 1, false});
     require(std::abs(sim::velocity(cap.pilot()).length() - bp.max_speed.value) < 1e-3, "speed cap");
-    const std::vector<std::string_view> opposing{"thrust",     "reverse",   "pitch_up",
-                                                 "pitch_down", "yaw_left",  "yaw_right",
-                                                 "roll_left",  "roll_right"};
+    const std::vector<std::string_view> opposing{"thrust", "reverse", "roll_left", "roll_right"};
     const auto intent = sim::held_intent(opposing);
     require(intent.throttle == 0 && intent.turn == sim::V{}, "opposing actions cancel");
     require(sim::signed_axis({"thrust"}, "thrust", "reverse") == 1 &&
                 sim::signed_axis({"reverse"}, "thrust", "reverse") == -1,
             "signed held axes");
-    const std::vector<std::pair<std::string_view, sim::V>> signs{
-        {"pitch_up", {1, 0, 0}},   {"pitch_down", {-1, 0, 0}}, {"yaw_left", {0, 1, 0}},
-        {"yaw_right", {0, -1, 0}}, {"roll_left", {0, 0, 1}},   {"roll_right", {0, 0, -1}}};
+    const std::vector<std::pair<std::string_view, sim::V>> signs{{"roll_left", {0, 0, 1}},
+                                                                 {"roll_right", {0, 0, -1}}};
     for (const auto &[action, expected_turn] : signs) {
-        require(sim::held_intent({action}).turn == expected_turn, "six turn signs");
+        require(sim::held_intent({action}).turn == expected_turn, "both roll signs");
         auto single_turn = fixture::start(galaxy, fixture::docs());
         auto &single_ship = single_turn.pilot();
         const sim::Q base{sim::V{0, 1, 0}, 0.7f};
@@ -151,11 +223,20 @@ void bounds_and_pause_checks() {
 
     const auto position = ship.position;
     const auto camera = s.camera.position;
+    const godot::Vector2 screen{1280, 720}, inset{10, 12};
+    s.point({1000, -1000}, screen, inset);
     s.paused = true;
     s.step(1.0, {{}, 1, false});
     require(ship.position.x == position.x && ship.position.y == position.y &&
                 ship.position.z == position.z && s.camera.position == camera,
             "paused tick freezes ship and camera");
+    s.point({}, {800, 600}, inset);
+    const godot::Vector2 corner{390, -288};
+    require(s.crosshair() == corner, "paused resize re-clamps the sight");
+    const auto aim = s.aim_direction();
+    require(fixture::near(aim, {0.602782f, 0.445132f, -0.662202f}), "paused resize reprojects aim");
+    s.point({-1, 1}, screen, inset);
+    require(s.crosshair() == corner && s.aim_direction() == aim, "paused motion changes aim");
     s.paused = false;
     s.quit = true;
     s.step(1.0, {{}, 1, false});

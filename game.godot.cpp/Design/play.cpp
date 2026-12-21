@@ -1,6 +1,7 @@
 #include "play.hpp"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <iomanip>
 #include <limits>
 #include <set>
@@ -58,10 +59,16 @@ const model::ControlAction *action(const model::ControlScheme &controls, std::st
 }
 
 void validate_controls(const model::ControlScheme &controls) {
-    constexpr std::array<std::string_view, 9> hold = {"thrust",    "reverse",    "yaw_left",
-                                                      "yaw_right", "pitch_up",   "pitch_down",
-                                                      "roll_left", "roll_right", "fire"};
+    constexpr std::array<std::string_view, 5> hold = {"thrust", "reverse", "roll_left",
+                                                      "roll_right", "fire"};
     constexpr std::array<std::string_view, 3> press = {"next_target", "jump", "pause"};
+    const auto &stick = controls.persistent_mouse;
+    reject(stick.right == FlightAxis::YAW, "controls", "persistent_mouse.right must be yaw");
+    reject(stick.up == FlightAxis::PITCH, "controls", "persistent_mouse.up must be pitch");
+    reject(std::isfinite(stick.neutral_px) && stick.neutral_px >= 0, "controls",
+           "persistent_mouse.neutral_px must be non-negative: " + value(stick.neutral_px));
+    reject(std::isfinite(stick.full_px) && stick.full_px > stick.neutral_px, "controls",
+           "persistent_mouse.full_px must exceed neutral_px: " + value(stick.full_px));
     std::set<std::string> seen;
     for (const auto &row : controls.actions) {
         const auto id = row.id.value;

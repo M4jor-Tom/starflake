@@ -451,6 +451,10 @@ void playable_numeric_contracts(const Documents &files, const Catalog &catalog) 
     using Case = std::tuple<std::string_view, std::string_view, double, std::string_view,
                             std::string_view, std::string_view>;
     const std::vector<Case> invalid = {
+        {"controls", "/persistent_mouse/neutral_px", -1, "controls", "neutral_px", "-1"},
+        {"controls", "/persistent_mouse/neutral_px", -1e-50, "controls", "neutral_px", "-1e-50"},
+        {"controls", "/persistent_mouse/full_px", 8, "controls", "full_px", "8"},
+        {"controls", "/persistent_mouse/full_px", 0, "controls", "full_px", "0"},
         {"tuning", "/flight/ship_hit_radius", -1, "tuning", "ship_hit_radius", "-1"},
         {"camera", "/fov_degrees", 200, "camera", "fov_degrees", "200"},
         {"camera", "/follow_rate", 0, "camera", "follow_rate", "0"},
@@ -473,6 +477,14 @@ void playable_numeric_contracts(const Documents &files, const Catalog &catalog) 
           {"tuning", "/raider_ai/aim_cone"},
           {"hud", "/message_duration_seconds"}})
         validate_play(load_spec(edit_play_field(files, document, pointer, 0), catalog));
+    const auto zero_neutral =
+        load_spec(edit_play_field(files, "controls", "/persistent_mouse/neutral_px", 0), catalog);
+    validate_play(zero_neutral);
+    check(zero_neutral.controls.persistent_mouse.neutral_px == 0);
+    const auto shorter_full =
+        load_spec(edit_play_field(files, "controls", "/persistent_mouse/full_px", 128), catalog);
+    validate_play(shorter_full);
+    check(shorter_full.controls.persistent_mouse.full_px == 128);
 }
 void playable_contracts(const Documents &files, const Catalog &catalog) {
     validate_play(load_spec(files, catalog));
@@ -495,6 +507,10 @@ void playable_contracts(const Documents &files, const Catalog &catalog) {
         check(what.find("controls.json") != what.npos && what.find("jump") != what.npos &&
               what.find("hold") != what.npos);
     }
+    bad_play(catalog, edit_play_field(files, "controls", "/persistent_mouse/right", "pitch"),
+             "controls", {"persistent_mouse.right"});
+    bad_play(catalog, edit_play_field(files, "controls", "/persistent_mouse/up", "yaw"), "controls",
+             {"persistent_mouse.up"});
     bad_play(catalog, edit_play_field(files, "hud", "/readouts/0/text", "{warp}"), "hud",
              {"system", "warp"});
     bad_play(catalog, edit_play_field(files, "hud", "/readouts/0/text", "{key:warp}"), "hud",

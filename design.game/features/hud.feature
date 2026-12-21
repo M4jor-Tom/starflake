@@ -41,8 +41,16 @@ Feature: HUD
 
   Scenario: Key placeholders name the inputs bound to an action
     Given "jump" is bound to the key labelled J on the player's keyboard
-    And "pitch_up" is bound to the up arrow key
     And "fire" is bound to the Space key and to the left mouse button
     Then the key placeholder of "jump" reads J
-    And the key placeholder of "pitch_up" reads ↑
     And the key placeholder of "fire" reads Space or click
+
+  Scenario: One flight sight moves inside the neutral zone and beyond full steering
+    Given a running session
+    When the player moves the mouse 6 pixels right
+    Then the single crosshair is 6 pixels right of centre
+    And the requested aim is right of the still-forward camera and nose
+    And the controls help names mouse steering and aim instead of turn keys
+    When the player moves the mouse 314 pixels right
+    And the mouse stays still for 6 ticks
+    Then the single crosshair is 320 pixels right of centre

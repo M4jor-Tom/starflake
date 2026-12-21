@@ -5,6 +5,7 @@
 #include "Sim/hud.hpp"
 #include <cstddef>
 #include <cstdint>
+#include <godot_cpp/variant/vector2.hpp>
 #include <map>
 #include <optional>
 #include <random>
@@ -41,6 +42,9 @@ class Session {
     const Catalog &catalog() const;
     const Spec &spec() const;
     const Labels &labels() const;
+    void point(godot::Vector2 delta, godot::Vector2 viewport, godot::Vector2 inset);
+    godot::Vector2 crosshair() const;
+    V aim_direction() const;
     void press(std::string_view action);
     void choose(std::string_view button);
     void arrive();
@@ -66,6 +70,8 @@ class Session {
     std::mt19937 rng_;
     Labels labels_;
     std::map<std::pair<std::string, std::size_t>, double> cooldowns_;
+    godot::Vector2 cursor_{};
+    float height_ = 1;
 
     enum class Target { none, asteroid, raider, pilot };
     struct Hit {
@@ -80,6 +86,9 @@ class Session {
     void strike(const Hit &hit, model::Amount damage, std::uint64_t shot);
     void drop(model::Vector3D at, model::Amount yield, std::uint64_t shot);
 
+    V local_ray() const;
+    V steering() const;
+    void resume();
     void visit(const model::StarSystemId &id);
     void follow(double dt, bool snap);
     void flash(std::string_view id, const std::optional<model::StarSystemId> &target);

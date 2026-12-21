@@ -81,6 +81,40 @@ const Spec &Session::spec() const { return spec_; }
 
 const Labels &Session::labels() const { return labels_; }
 
+void Session::point(godot::Vector2 delta, godot::Vector2 viewport, godot::Vector2 inset) {
+    if (quit || (paused && delta != godot::Vector2{}) || viewport.x <= 0 || viewport.y <= 0 ||
+        !delta.is_finite())
+        return;
+    height_ = viewport.y;
+    const auto limit = (viewport * 0.5f - inset).max(godot::Vector2{});
+    cursor_ = (cursor_ + delta).clamp(-limit, limit);
+}
+
+godot::Vector2 Session::crosshair() const { return cursor_; }
+
+V Session::local_ray() const {
+    const auto radians = godot::Math::deg_to_rad(spec_.camera.fov_degrees);
+    const float scale = 2 * std::tan(radians * 0.5f) / height_;
+    return V{cursor_.x * scale, -cursor_.y * scale, -1}.normalized();
+}
+
+V Session::aim_direction() const { return camera.rotation.xform(local_ray()); }
+
+V Session::steering() const {
+    const auto &stick = spec_.controls.persistent_mouse;
+    const float radius = cursor_.length();
+    if (radius <= stick.neutral_px)
+        return {};
+    const float amount =
+        std::min(1.0f, (radius - stick.neutral_px) / (stick.full_px - stick.neutral_px));
+    return V{-cursor_.y, -cursor_.x, 0} * (amount / radius);
+}
+
+void Session::resume() {
+    paused = false;
+    cursor_ = {};
+}
+
 void Session::follow(double dt, bool snap) {
     camera.rotation = rotation(pilot());
     const V target = vec(pilot().position) + camera.rotation.xform(vec(spec_.camera.offset));
@@ -97,7 +131,10 @@ void Session::press(std::string_view action) {
     if (paused && action != "pause")
         return;
     if (action == "pause") {
-        paused = !paused;
+        if (paused)
+            resume();
+        else
+            paused = true;
     } else if (action == "next_target") {
         const auto &routes = catalog_.system(pilot().current_system).jump_targets;
         if (!routes.empty())
@@ -134,7 +171,7 @@ void Session::choose(std::string_view button) {
     if (!paused)
         return;
     if (button == "resume")
-        paused = false;
+        resume();
     else if (button == "quit")
         quit = true;
 }
@@ -156,6 +193,7 @@ void Session::step(double dt, Intent input) {
     const auto &blueprint = catalog_.ship(ship.ship_blueprint);
     impacts.clear();
     fire(ship, blueprint, ship.id.value, true, input.fire, dt);
+    input.turn += steering();
     fly(ship, blueprint, input, spec_.tuning.flight, step_dt);
 
     const float radius = vec(ship.position).length();

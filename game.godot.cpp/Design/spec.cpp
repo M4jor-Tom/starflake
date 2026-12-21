@@ -124,8 +124,19 @@ std::vector<Binding> bindings(const Json &j, const std::string &path) {
     return result;
 }
 ControlScheme controls(const Json &root) {
-    only(root, "", {"actions"});
+    only(root, "", {"persistent_mouse", "actions"});
     ControlScheme result{};
+    const std::string path = "persistent_mouse", root_path;
+    const auto &stick = required(root, path, root_path);
+    const std::string neutral_key = "neutral_px";
+    only(stick, path, {"right", "up", neutral_key, "full_px"});
+    const auto &neutral = required(stick, neutral_key, path);
+    const auto neutral_path = field(path, neutral_key);
+    if (real(neutral, neutral_path) < 0)
+        throw std::invalid_argument(neutral_path + " must be non-negative: " + neutral.dump());
+    result.persistent_mouse = {
+        choice<FlightAxis>(stick, "right", path), choice<FlightAxis>(stick, "up", path),
+        json_read::number(neutral, neutral_path), scalar(stick, "full_px", path)};
     result.actions = rows<ControlAction>(
         root, "actions", "", [](const Json &j, ControlAction &row, const std::string &path) {
             only(j, path, {"id", "kind", "bindings"});

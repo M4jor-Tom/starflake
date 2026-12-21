@@ -59,20 +59,12 @@ godot::Key key(model::PhysicalKey physical) {
         return godot::KEY_W;
     case P::KEY_S:
         return godot::KEY_S;
-    case P::KEY_A:
-        return godot::KEY_A;
-    case P::KEY_D:
-        return godot::KEY_D;
     case P::KEY_Q:
         return godot::KEY_Q;
     case P::KEY_E:
         return godot::KEY_E;
     case P::KEY_J:
         return godot::KEY_J;
-    case P::ARROW_UP:
-        return godot::KEY_UP;
-    case P::ARROW_DOWN:
-        return godot::KEY_DOWN;
     case P::SPACE:
         return godot::KEY_SPACE;
     case P::TAB:

@@ -28,10 +28,6 @@ std::string label(const model::Binding &binding, const Labels &labels) {
     if (!binding.key)
         throw std::invalid_argument("controls.json: binding without key or button");
     switch (*binding.key) {
-    case model::PhysicalKey::ARROW_UP:
-        return "↑";
-    case model::PhysicalKey::ARROW_DOWN:
-        return "↓";
     case model::PhysicalKey::SPACE:
         return "Space";
     case model::PhysicalKey::TAB:
@@ -106,10 +102,7 @@ bool shown(const Session &s, std::string_view id) {
 
 std::string us_name(model::PhysicalKey key) {
     std::string name = model::to_string(key);
-    for (const std::string_view prefix : {"Key", "Arrow"})
-        if (name.rfind(prefix, 0) == 0)
-            return name.substr(prefix.size());
-    return name;
+    return name.rfind("Key", 0) == 0 ? name.substr(3) : name;
 }
 
 std::string keys(const model::ControlAction &action, const Labels &labels) {

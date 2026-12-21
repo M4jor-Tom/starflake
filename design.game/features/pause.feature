@@ -33,3 +33,13 @@ Feature: Pause
     Given the menu "pause_menu" is open
     When the player chooses "quit"
     Then the game closes
+
+  Scenario: Menu motion does not reach flight
+    Given a running session
+    When the player moves the mouse 84 pixels right
+    And the player presses "pause"
+    And the player moves the mouse 84 pixels right
+    Then the single crosshair is 84 pixels right of centre
+    When the player chooses "resume"
+    Then the crosshair is centred
+    And the ship holds its heading for 6 ticks

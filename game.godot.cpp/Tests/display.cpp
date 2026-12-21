@@ -64,7 +64,7 @@ void shipped_readouts() {
             "fuel short line");
     require(text(s, "counts") == "Asteroids 10  ·  Raiders 2  ·  Fuel pods 0", "counts line");
     require(text(s, "controls_help") ==
-                "W/S thrust  ·  A/D yaw  ·  ↑/↓ pitch  ·  Q/E roll  ·  Space or click fire  ·  "
+                "W/S thrust  ·  Mouse steer/aim  ·  Q/E roll  ·  Space or click fire  ·  "
                 "Tab next jump target  ·  J jump  ·  Esc pause",
             "US fallback key names");
     s.pilot().fuel = model::Amount{60};

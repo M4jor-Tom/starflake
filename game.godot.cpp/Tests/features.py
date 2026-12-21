@@ -28,17 +28,17 @@ INVENTORY = {
     "session.feature": (5, 24),
     "jump.feature": (8, 38),
     "respawn.feature": (2, 11),
-    "flight.feature": (9, 34),
+    "flight.feature": (10, 43),
     "system_bounds.feature": (2, 7),
     "camera.feature": (4, 14),
     "combat.feature": (9, 40),
     "destruction.feature": (2, 8),
     "fuel_scoop.feature": (5, 38),
     "raider_ai.feature": (6, 36),
-    "hud.feature": (8, 30),
-    "pause.feature": (5, 23),
+    "hud.feature": (9, 36),
+    "pause.feature": (6, 31),
 }
-ROLE_TOTALS = {"Context": 90, "Action": 77, "Outcome": 136}
+ROLE_TOTALS = {"Context": 92, "Action": 89, "Outcome": 145}
 PASSED = re.compile(r"passed (\S+): (.*) \((\d+) steps\)")
 
 

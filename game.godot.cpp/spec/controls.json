@@ -1,4 +1,10 @@
 {
+  "persistent_mouse": {
+    "right": "yaw",
+    "up": "pitch",
+    "neutral_px": 8,
+    "full_px": 160
+  },
   "actions": [
     {
       "id": "thrust",
@@ -17,46 +23,6 @@
         {
           "device": "keyboard",
           "key": "KeyS"
-        }
-      ]
-    },
-    {
-      "id": "yaw_left",
-      "kind": "hold",
-      "bindings": [
-        {
-          "device": "keyboard",
-          "key": "KeyA"
-        }
-      ]
-    },
-    {
-      "id": "yaw_right",
-      "kind": "hold",
-      "bindings": [
-        {
-          "device": "keyboard",
-          "key": "KeyD"
-        }
-      ]
-    },
-    {
-      "id": "pitch_up",
-      "kind": "hold",
-      "bindings": [
-        {
-          "device": "keyboard",
-          "key": "ArrowUp"
-        }
-      ]
-    },
-    {
-      "id": "pitch_down",
-      "kind": "hold",
-      "bindings": [
-        {
-          "device": "keyboard",
-          "key": "ArrowDown"
         }
       ]
     },

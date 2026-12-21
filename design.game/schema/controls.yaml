@@ -18,14 +18,35 @@ classes:
 
   ControlScheme:
     tree_root: true
-    description: How the player does things. Every action the game listens for.
+    description: The player's mouse stick and every digital action the game listens for.
     attributes:
+      persistent_mouse:
+        description: Mouse steering retained between motion events, not saved across sessions.
+        range: MouseStick
+        required: true
+        inlined: true
       actions:
         description: The input actions, each with its default bindings.
         range: ControlAction
         required: true
         multivalued: true
         inlined_as_list: true
+
+  MouseStick:
+    description: Captured mouse displacement retained until moved or reset.
+    attributes:
+      right: { range: FlightAxis, required: true, description: Rightward turn. }
+      up: { range: FlightAxis, required: true, description: Upward turn. }
+      neutral_px:
+        range: float
+        required: true
+        minimum_value: 0
+        description: Neutral radius in viewport pixels.
+      full_px:
+        range: float
+        required: true
+        minimum_value: 0
+        description: Radius for full steering in viewport pixels.
 
   ControlAction:
     description: Something the player can ask the game to do.
@@ -82,6 +103,12 @@ classes:
 
 enums:
 
+  FlightAxis:
+    description: Local axis requested by the mouse.
+    permissible_values:
+      yaw:
+      pitch:
+
   ActionKind:
     description: How an action responds to its input.
     permissible_values:
@@ -104,13 +131,9 @@ enums:
     permissible_values:
       KeyW:
       KeyS:
-      KeyA:
-      KeyD:
       KeyQ:
       KeyE:
       KeyJ:
-      ArrowUp:
-      ArrowDown:
       Space:
       Tab:
       Escape:

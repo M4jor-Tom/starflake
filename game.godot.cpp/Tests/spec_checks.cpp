@@ -52,14 +52,19 @@ void bad_spec(const Documents &files, const Catalog &catalog, const std::string 
 
 void design_values(const Documents &files, const Catalog &catalog) {
     const auto spec = load_spec(files, catalog);
+    const auto &stick = spec.controls.persistent_mouse;
+    check(stick.right == FlightAxis::YAW && stick.up == FlightAxis::PITCH);
+    check(stick.neutral_px == 8 && stick.full_px == 160);
     check(spec.controls.actions[0].id.value == "thrust");
     check(spec.controls.actions[0].kind == ActionKind::HOLD);
     check(spec.controls.actions[0].bindings[0].device == InputDevice::KEYBOARD);
     check(spec.controls.actions[0].bindings[0].key == PhysicalKey::KEY_W);
     check(!spec.controls.actions[0].bindings[0].button);
-    check(spec.controls.actions[8].bindings[1].device == InputDevice::MOUSE);
-    check(spec.controls.actions[8].bindings[1].button == MouseButton::LEFT);
-    check(!spec.controls.actions[8].bindings[1].key);
+    const auto &fire = spec.controls.actions.at(4);
+    check(fire.id.value == "fire");
+    check(fire.bindings.at(1).device == InputDevice::MOUSE);
+    check(fire.bindings[1].button == MouseButton::LEFT);
+    check(!fire.bindings[1].key);
     check(spec.controls.actions.back().kind == ActionKind::PRESS);
     check(spec.tuning.flight.drag_fraction == 0.5f);
     check(spec.tuning.flight.arrival_distance_fraction == 0.1f);
@@ -245,10 +250,12 @@ void duplicate_ids(const Documents &files, const Catalog &catalog) {
 void enum_values(const Documents &files, const Catalog &catalog) {
     for (const auto &[file, pointer, path] :
          std::vector<std::tuple<std::string, std::string, std::string>>{
+             {"controls", "/persistent_mouse/right", "persistent_mouse.right"},
+             {"controls", "/persistent_mouse/up", "persistent_mouse.up"},
              {"controls", "/actions/1/kind", "actions[1].kind"},
-             {"controls", "/actions/8/bindings/1/device", "actions[8].bindings[1].device"},
+             {"controls", "/actions/4/bindings/1/device", "actions[4].bindings[1].device"},
              {"controls", "/actions/1/bindings/0/key", "actions[1].bindings[0].key"},
-             {"controls", "/actions/8/bindings/1/button", "actions[8].bindings[1].button"},
+             {"controls", "/actions/4/bindings/1/button", "actions[4].bindings[1].button"},
              {"camera", "/aim", "aim"},
              {"hud", "/readouts/1/anchor", "readouts[1].anchor"},
              {"session", "/hosting_mode", "hosting_mode"}}) {

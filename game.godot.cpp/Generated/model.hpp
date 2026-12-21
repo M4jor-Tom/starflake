@@ -30,7 +30,7 @@ struct AsteroidId;
 struct FuelPodId;
 struct PilotShipId;
 struct RaiderShipId;
-struct ControlScheme;
+struct MouseStick;
 struct ControlAction;
 struct Binding;
 struct FlightTuning;
@@ -48,6 +48,7 @@ struct DamageableComponent;
 struct GalaxyState;
 struct StarSystemState;
 struct SessionRules;
+struct ControlScheme;
 struct Tuning;
 struct CameraRig;
 struct Region;
@@ -67,6 +68,28 @@ struct FuelPod;
 struct Ship;
 struct PilotShip;
 struct RaiderShip;
+
+/// Local axis requested by the mouse.
+enum class FlightAxis {
+    YAW,
+    PITCH
+};
+
+/// Convert FlightAxis to its string representation.
+inline const char* to_string(FlightAxis value) {
+    switch (value) {
+        case FlightAxis::YAW: return "yaw";
+        case FlightAxis::PITCH: return "pitch";
+    }
+    return "unknown";
+}
+
+/// Parse a string into FlightAxis. Returns false if the string is not a valid value.
+inline bool from_string(const char* str, FlightAxis& out) {
+    if (std::strcmp(str, "yaw") == 0) { out = FlightAxis::YAW; return true; }
+    if (std::strcmp(str, "pitch") == 0) { out = FlightAxis::PITCH; return true; }
+    return false;
+}
 
 /// How an action responds to its input.
 enum class ActionKind {
@@ -118,13 +141,9 @@ inline bool from_string(const char* str, InputDevice& out) {
 enum class PhysicalKey {
     KEY_W,
     KEY_S,
-    KEY_A,
-    KEY_D,
     KEY_Q,
     KEY_E,
     KEY_J,
-    ARROW_UP,
-    ARROW_DOWN,
     SPACE,
     TAB,
     ESCAPE
@@ -135,13 +154,9 @@ inline const char* to_string(PhysicalKey value) {
     switch (value) {
         case PhysicalKey::KEY_W: return "KeyW";
         case PhysicalKey::KEY_S: return "KeyS";
-        case PhysicalKey::KEY_A: return "KeyA";
-        case PhysicalKey::KEY_D: return "KeyD";
         case PhysicalKey::KEY_Q: return "KeyQ";
         case PhysicalKey::KEY_E: return "KeyE";
         case PhysicalKey::KEY_J: return "KeyJ";
-        case PhysicalKey::ARROW_UP: return "ArrowUp";
-        case PhysicalKey::ARROW_DOWN: return "ArrowDown";
         case PhysicalKey::SPACE: return "Space";
         case PhysicalKey::TAB: return "Tab";
         case PhysicalKey::ESCAPE: return "Escape";
@@ -153,13 +168,9 @@ inline const char* to_string(PhysicalKey value) {
 inline bool from_string(const char* str, PhysicalKey& out) {
     if (std::strcmp(str, "KeyW") == 0) { out = PhysicalKey::KEY_W; return true; }
     if (std::strcmp(str, "KeyS") == 0) { out = PhysicalKey::KEY_S; return true; }
-    if (std::strcmp(str, "KeyA") == 0) { out = PhysicalKey::KEY_A; return true; }
-    if (std::strcmp(str, "KeyD") == 0) { out = PhysicalKey::KEY_D; return true; }
     if (std::strcmp(str, "KeyQ") == 0) { out = PhysicalKey::KEY_Q; return true; }
     if (std::strcmp(str, "KeyE") == 0) { out = PhysicalKey::KEY_E; return true; }
     if (std::strcmp(str, "KeyJ") == 0) { out = PhysicalKey::KEY_J; return true; }
-    if (std::strcmp(str, "ArrowUp") == 0) { out = PhysicalKey::ARROW_UP; return true; }
-    if (std::strcmp(str, "ArrowDown") == 0) { out = PhysicalKey::ARROW_DOWN; return true; }
     if (std::strcmp(str, "Space") == 0) { out = PhysicalKey::SPACE; return true; }
     if (std::strcmp(str, "Tab") == 0) { out = PhysicalKey::TAB; return true; }
     if (std::strcmp(str, "Escape") == 0) { out = PhysicalKey::ESCAPE; return true; }
@@ -471,10 +482,16 @@ struct RaiderShipId {
 };
 
 
-/// How the player does things. Every action the game listens for.
-struct ControlScheme {
-    /// The input actions, each with its default bindings.
-    std::vector<ControlAction> actions = {};
+/// Captured mouse displacement retained until moved or reset.
+struct MouseStick {
+    /// Rightward turn.
+    FlightAxis right;
+    /// Upward turn.
+    FlightAxis up;
+    /// Neutral radius in viewport pixels.
+    float neutral_px;
+    /// Radius for full steering in viewport pixels.
+    float full_px;
 };
 
 
@@ -662,6 +679,15 @@ struct SessionRules {
     ShipBlueprintId starting_ship_blueprint;
     /// The star system where new pilot ships appear. An identifier of the galaxy the game loads, which the game resolves.
     StarSystemId starting_system;
+};
+
+
+/// The player's mouse stick and every digital action the game listens for.
+struct ControlScheme {
+    /// Mouse steering retained between motion events, not saved across sessions.
+    MouseStick persistent_mouse;
+    /// The input actions, each with its default bindings.
+    std::vector<ControlAction> actions = {};
 };
 
 

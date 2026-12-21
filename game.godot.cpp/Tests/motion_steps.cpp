@@ -35,7 +35,9 @@ void hold_none(World &w, M m) {
 
 void turn_only(World &w, M m) {
     holdable(w, {m[1].str(), m[2].str()});
-    hold(w, {"pitch_up", "yaw_left"}, 0.25);
+    w.act();
+    w.game().point({-120, -120}, {1280, 720}, {});
+    w.ticks(15, {});
 }
 
 float speed_now(const World &w) { return sim::velocity(w.session->pilot()).length(); }
@@ -151,6 +153,41 @@ void flight_rules(Rules &r) {
         });
     add(r, "", "Outcome", "the ship keeps moving in its former direction while drag slows it",
         kept_direction);
+}
+
+void cursor_rules(Rules &r) {
+    add(r, "", "Action", R"(the player moves the mouse (\d+) pixels right)", [](World &w, M m) {
+        w.act();
+        w.game().point({static_cast<float>(num(m[1])), 0}, {1280, 720}, {});
+    });
+    add(r, "", "Action", R"(the mouse stays still for (\d+) ticks)", [](World &w, M m) {
+        w.act();
+        w.ticks(static_cast<int>(num(m[1])), {});
+    });
+    add(r, "", "Action", "the player centres the crosshair", [](World &w, M) {
+        w.act();
+        w.game().point(-w.game().crosshair(), {1280, 720}, {});
+    });
+    add(r, "", "Outcome", R"(the ship holds its heading for (\d+) ticks)", [](World &w, M m) {
+        const auto facing = sim::rotation(w.game().pilot());
+        const auto count = static_cast<int>(num(m[1]));
+        for (int i = 0; i < count; ++i) {
+            w.ticks(1, {});
+            require(sim::rotation(w.game().pilot()).is_equal_approx(facing), "turn after centre");
+        }
+    });
+    add(r, "flight.feature", "Action",
+        R"(the player moves the crosshair to full steering (up|down|left|right))",
+        [](World &w, M m) {
+            w.act();
+            const auto d = m[1].str();
+            const godot::Vector2 axis{
+                static_cast<float>(d == "right") - static_cast<float>(d == "left"),
+                static_cast<float>(d == "down") - static_cast<float>(d == "up")};
+            const auto full = static_cast<float>(w.number("controls.persistent_mouse.full_px"));
+            w.game().point(axis * full - w.game().crosshair(), {1280, 720}, {});
+            w.ticks(60, {});
+        });
 }
 
 // Just inside the bounds, heading out and along them; `control` flies the same ship unbounded.
@@ -321,7 +358,9 @@ void camera_rules(Rules &r) {
         });
     add(r, "", "Action", "the ship moves or turns", [](World &w, M) {
         w.act();
-        w.ticks(30, sim::held_intent({"thrust", "yaw_left", "pitch_up"}));
+        w.game().point({-120, -120}, {1280, 720}, {});
+        w.ticks(30, sim::held_intent({"thrust"}));
+        w.game().point(-w.game().crosshair(), {1280, 720}, {});
         w.ticks(30, sim::held_intent({"reverse", "roll_right"}));
     });
     add(r, "", "Outcome",
@@ -349,6 +388,7 @@ void fly_tilted(World &w, double speed, sim::V local) {
 
 void motion_steps(Rules &rules) {
     flight_rules(rules);
+    cursor_rules(rules);
     bounds_rules(rules);
     camera_rules(rules);
 }

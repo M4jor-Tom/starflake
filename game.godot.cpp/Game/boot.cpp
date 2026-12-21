@@ -1,11 +1,15 @@
 #include "Game/boot.hpp"
 #include "Game/input.hpp"
 #include <algorithm>
+#include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/input.hpp>
 #include <godot_cpp/classes/input_event_key.hpp>
 #include <godot_cpp/classes/input_event_mouse_button.hpp>
+#include <godot_cpp/classes/input_event_mouse_motion.hpp>
+#include <godot_cpp/classes/input_map.hpp>
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/viewport.hpp>
+#include <godot_cpp/classes/window.hpp>
 #include <iterator>
 #include <map>
 #include <stdexcept>
@@ -14,12 +18,11 @@
 
 namespace game {
 namespace {
-// The physics ticks at which fire is pressed, shoots, is released, the mouse button is pressed,
-// shoots and is released, and the shooting has stopped.
-constexpr int fire_ticks[] = {6, 7, 37, 97, 98, 158};
+// Fire by key, switch between overlapping keys, release, then check the mouse button.
+constexpr int fire_ticks[] = {6, 7, 37, 51, 97, 98, 158};
 // The first ticks of Tab and J, of the pause with a shot in flight, and of the menu's resume and
 // quit, and the tick on which the quit button must have quit.
-constexpr int travel_tick = 160, pause_tick = 163, menu_tick = 170, last_tick = 178;
+constexpr int travel_tick = 160, pause_tick = 163, menu_tick = 170, last_tick = menu_tick + 33;
 
 void check(bool ok, const std::string &what) {
     if (!ok)
@@ -32,6 +35,28 @@ void deliver(const godot::Ref<godot::InputEvent> &event) {
     input->flush_buffered_events(); // headless display servers never flush on their own
 }
 
+godot::Ref<godot::InputEventMouseMotion> mouse_motion(godot::Vector2 delta) {
+    godot::Ref<godot::InputEventMouseMotion> event;
+    event.instantiate();
+    event->set_relative(delta);
+    event->set_screen_relative(delta);
+    return event;
+}
+
+void move_mouse(godot::Vector2 delta) { deliver(mouse_motion(delta)); }
+
+void reverse_at_edge(const sim::Session &s) {
+    move_mouse({10000, 0});
+    const auto edge = s.crosshair();
+    check(edge.x > 20 && edge.x < 10000, "the sight reached the right edge");
+    auto *input = godot::Input::get_singleton();
+    input->parse_input_event(mouse_motion({20, 0}));
+    input->parse_input_event(mouse_motion({-20, 0}));
+    input->flush_buffered_events();
+    check(s.crosshair() == edge - godot::Vector2(20, 0), "queued reversal moves in from the edge");
+    move_mouse(-s.crosshair());
+}
+
 godot::Ref<godot::InputEventKey> keyboard(godot::Key code, bool pressed, bool echo = false) {
     godot::Ref<godot::InputEventKey> event;
     event.instantiate();
@@ -40,6 +65,20 @@ godot::Ref<godot::InputEventKey> keyboard(godot::Key code, bool pressed, bool ec
     event->set_pressed(pressed);
     event->set_echo(echo);
     return event;
+}
+
+// A temporary second physical fire binding, only present during the overlap probe.
+void second_fire_key(bool pressed) {
+    auto *map = godot::InputMap::get_singleton();
+    const auto binding = keyboard(godot::KEY_F, false);
+    binding->set_keycode(godot::KEY_NONE);
+    if (pressed)
+        map->action_add_event("fire", binding);
+    deliver(keyboard(godot::KEY_F, pressed));
+    if (!pressed) {
+        check(!godot::Input::get_singleton()->is_action_pressed("fire"), "fire is released");
+        map->action_erase_event("fire", binding);
+    }
 }
 
 // A new event as the keyboard or mouse sends it for a binding of the spec.
@@ -53,7 +92,7 @@ godot::Ref<godot::InputEvent> physical(const model::Binding &binding, bool press
     return event;
 }
 
-// Each bound key is the Godot key of the same name, so KeyW is W and ArrowUp is Up.
+// Each bound key is the Godot key of the same name, so KeyW is W.
 void names(const sim::Session &s) {
     for (const auto &action : s.spec().controls.actions)
         for (const auto &binding : action.bindings) {
@@ -145,6 +184,29 @@ void hud(const sim::Session &s, const Overlay &overlay) {
               std::string("the HUD shows the ") + model::to_string(anchor) + " readouts");
     check(overlay.message()->get_text() == godot::String::utf8(s.message_text.c_str()),
           "the HUD shows the session's message");
+    const auto *controls = overlay.readouts().at(model::HudAnchor::BOTTOM_CENTER);
+    check(overlay.sight().get_parent() == controls->get_parent() &&
+              overlay.sight().get_index() > controls->get_index(),
+          "sight draws over the controls");
+}
+
+bool headless() { return godot::DisplayServer::get_singleton()->get_name() == "headless"; }
+
+void capture(const sim::Session &s) {
+    if (headless())
+        return;
+    const auto mode =
+        s.paused ? godot::Input::MOUSE_MODE_VISIBLE : godot::Input::MOUSE_MODE_CAPTURED;
+    check(godot::Input::get_singleton()->get_mouse_mode() == mode, "capture only in flight");
+}
+
+void sight_ray(const sim::Session &s, const View &view, const Overlay &overlay,
+               const godot::Node3D &root) {
+    const auto pixel = overlay.sight().get_global_rect().get_center();
+    const auto center = root.get_viewport()->get_visible_rect().get_center();
+    check(pixel.distance_to(center + s.crosshair()) <= 1, "HUD follows cursor");
+    check(view.camera()->project_ray_normal(pixel).distance_to(s.aim_direction()) < 0.004f,
+          "camera ray goes through sight");
 }
 
 const model::StarSystem &departure(const sim::Session &s) {
@@ -173,12 +235,14 @@ void open(const sim::Session &s, const Overlay &overlay, const godot::Node &root
     escape(s);
     check(s.paused && overlay.menu()->is_visible(), "Escape opens the pause menu");
     check(focus(root) == overlay.buttons().front().second, "the first button has the focus");
+    capture(s);
 }
 
 void closed(const sim::Session &s, const Overlay &overlay, const godot::Node &root,
             const char *how) {
     check(!s.paused && !overlay.menu()->is_visible(), std::string(how) + " resumes");
     check(focus(root) == nullptr, std::string(how) + " drops the menu's focus");
+    capture(s);
 }
 
 // The left mouse button at the button's centre as laid out now.
@@ -221,17 +285,24 @@ bool Frozen::operator==(const Frozen &other) const {
 bool Boot::tick(const sim::Session &s, const View &view, const Overlay &overlay,
                 const godot::Node3D &root) {
     check(++ticks_ <= last_tick, "the input run ends in time");
-    if (ticks_ == 1)
-        names(s);
     scene(s, view, root);
     hud(s, overlay);
+    capture(s);
+    sight_ray(s, view, overlay, root);
+    if (ticks_ == 1) {
+        names(s);
+        if (headless()) // the default 64 px window clamps the turn probe before it can recenter
+            root.get_window()->set_size({1280, 720});
+    }
     for (const auto &shot : s.shots)
         if (shot.by_pilot)
             fired_.insert(shot.id);
     if (ticks_ <= 4)
         thrust(s, ticks_ - 1);
-    if (ticks_ >= 4 && ticks_ <= 6)
+    if (ticks_ >= 4 && ticks_ <= 6) {
         turn(s, ticks_ - 4);
+        sight_ray(s, view, overlay, root); // the new aim and sight agree before the next tick
+    }
     const auto phase = std::find(std::begin(fire_ticks), std::end(fire_ticks), ticks_);
     if (phase != std::end(fire_ticks))
         fire(s, static_cast<int>(phase - std::begin(fire_ticks)));
@@ -267,16 +338,26 @@ void Boot::thrust(const sim::Session &s, int phase) {
 void Boot::turn(const sim::Session &s, int phase) {
     const auto facing = sim::rotation(s.pilot());
     if (phase == 0) {
-        send(s, "yaw_left", false, true);
-        send(s, "pitch_up", false, true);
+        const auto aim = s.aim_direction();
+        const auto position = sim::vec(s.pilot().position);
+        const auto camera = s.camera;
+        move_mouse({84, -84});
+        check(!s.aim_direction().is_equal_approx(aim), "mouse motion moves aim before a tick");
+        check(s.crosshair() == godot::Vector2(84, -84),
+              "mouse travel is in viewport pixels (actual " + std::to_string(s.crosshair().x) +
+                  ", " + std::to_string(s.crosshair().y) + ")");
+        check(sim::rotation(s.pilot()) == facing && sim::vec(s.pilot().position) == position,
+              "aim moves before the ship");
+        check(s.camera.rotation == camera.rotation && s.camera.position == camera.position,
+              "aim moves before the camera");
     } else if (phase == 1) {
         const auto delta = facing_.inverse() * facing;
-        check(delta.x > 0 && delta.y > 0, "pitch up and yaw left turn the nose together");
+        check(delta.x > 0 && delta.y < 0, "pitch up and yaw right turn the nose together");
         check(s.camera.rotation.is_equal_approx(facing), "the camera aims with the nose at once");
-        send(s, "yaw_left", false, false);
-        send(s, "pitch_up", false, false);
+        move_mouse({-84, 84});
     } else {
-        check(facing.is_equal_approx(facing_), "released turns stop");
+        check(facing.is_equal_approx(facing_), "centring stops the turn");
+        reverse_at_edge(s);
     }
     facing_ = facing;
 }
@@ -292,13 +373,19 @@ void Boot::fire(const sim::Session &s, int phase) {
         return;
     case 2:
         check(shots >= shots_ + 2, "held fire keeps shooting");
-        send(s, "fire", false, false);
+        second_fire_key(true);
+        deliver(keyboard(godot::KEY_SPACE, false));
+        check(godot::Input::get_singleton()->is_action_pressed("fire"), "second key holds fire");
         break;
     case 3:
+        check(shots > shots_, "releasing one fire key leaves the other firing");
+        second_fire_key(false);
+        break;
+    case 4:
         check(shots == shots_, "released fire stops shooting");
         send(s, "fire", true, true);
         break;
-    case 4:
+    case 5:
         check(shots == shots_ + 1, "the mouse button shoots");
         send(s, "fire", true, false);
         break;
@@ -376,6 +463,51 @@ void Boot::pause(const sim::Session &s, const View &view, const Overlay &overlay
     }
 }
 
+namespace {
+// Wait for the weapon to be ready before carrying a menu press into flight.
+void menu_fire(const sim::Session &s, const Overlay &overlay, int phase, std::size_t fired,
+               std::size_t &shots) {
+    const auto &root = *overlay.menu();
+    switch (phase) {
+    case 23:
+        move_mouse({0, -84});
+        break;
+    case 24: {
+        check(fired == shots, "resume click did not shoot");
+        const auto cursor = s.crosshair();
+        check(cursor != godot::Vector2{}, "the sight is off-centre before Escape");
+        open(s, overlay, root);
+        move_mouse({84, 0});
+        check(s.crosshair() == cursor, "menu motion leaves the sight frozen");
+        send(s, "fire", true, true); // the event's origin is outside the menu buttons
+        deliver(keyboard(godot::KEY_SPACE, true));
+        break;
+    }
+    case 25:
+        escape(s);
+        closed(s, overlay, root, "Escape with click down");
+        check(s.crosshair() == godot::Vector2{}, "menu motion discarded");
+        deliver(keyboard(godot::KEY_SPACE, true, true)); // a held menu key may repeat in flight
+        break;
+    case 26:
+        check(fired == shots, "menu press fired after resume");
+        deliver(keyboard(godot::KEY_SPACE, false));
+        send(s, "fire", true, false);
+        break;
+    case 27:
+        send(s, "fire", true, true);
+        break;
+    case 28:
+        check(fired == shots + 1, "fresh click fires");
+        send(s, "fire", true, false);
+        shots = fired;
+        break;
+    default:
+        break;
+    }
+}
+} // namespace
+
 // The focused button takes the accept key, then a click at its centre resumes; the accept key quits
 // once Tab has moved the focus to quit. None of these presses reaches the game.
 bool Boot::menu(const sim::Session &s, const Overlay &overlay, int phase) {
@@ -397,17 +529,13 @@ bool Boot::menu(const sim::Session &s, const Overlay &overlay, int phase) {
         closed(s, overlay, root, "the accept key");
         shots_ = fired_.size();
         break;
+    case 2:
+        move_mouse({0, -84});
+        break;
     case 3:
-    case 7:
         check(fired_.size() == shots_, "resuming does not fire");
+        check(s.crosshair() != godot::Vector2{}, "the sight is off-centre before the menu click");
         open(s, overlay, root);
-        if (phase == 7) {
-            for (std::size_t i = 0; i < overlay.buttons().size() && focus(root) != &quit; ++i) {
-                send(s, "next_target", false, true);
-                send(s, "next_target", false, false);
-            }
-            check(focus(root) == &quit && s.selected == selected_, "Tab moves the menu's focus");
-        }
         break;
     case 4:
         check(resume.get_global_rect().has_area(), "the resume button is laid out");
@@ -418,9 +546,19 @@ bool Boot::menu(const sim::Session &s, const Overlay &overlay, int phase) {
         click(resume, false);
         chosen({"resume", "resume"}, "the click");
         closed(s, overlay, root, "the click");
+        check(s.crosshair() == godot::Vector2{}, "the Resume button centres the sight");
         shots_ = fired_.size();
         break;
-    case 8:
+    case 32:
+        check(fired_.size() == shots_, "released fire stops shooting");
+        open(s, overlay, root);
+        for (std::size_t i = 0; i < overlay.buttons().size() && focus(root) != &quit; ++i) {
+            send(s, "next_target", false, true);
+            send(s, "next_target", false, false);
+        }
+        check(focus(root) == &quit && s.selected == selected_, "Tab moves the menu's focus");
+        break;
+    case 33:
         check(s.paused && focus(root) == &quit, "the focus stays where Tab moved it");
         deliver(keyboard(godot::KEY_ENTER, true));
         deliver(keyboard(godot::KEY_ENTER, false));
@@ -428,6 +566,7 @@ bool Boot::menu(const sim::Session &s, const Overlay &overlay, int phase) {
         check(s.quit, "the quit button quits");
         return true;
     default:
+        menu_fire(s, overlay, phase, fired_.size(), shots_);
         break;
     }
     return false;
