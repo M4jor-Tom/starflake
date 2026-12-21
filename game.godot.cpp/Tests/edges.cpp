@@ -156,18 +156,21 @@ void region_population() {
     }
 }
 
-// Whether both current systems hold as many asteroids and raiders, at the same places.
-bool same_layout(const sim::Session &first, const sim::Session &second) {
+// Both current systems hold as many asteroids and raiders, at the same places. A failure
+// reads `what`, then which of the two differs.
+void require_same_layout(const sim::Session &first, const sim::Session &second,
+                         const std::string &what) {
     const auto at = [](const auto &a, const auto &b) {
-        return a.position.x == b.position.x && a.position.y == b.position.y &&
-               a.position.z == b.position.z;
+        return sim::vec(a.position) == sim::vec(b.position);
     };
     const auto &a = first.system();
     const auto &b = second.system();
-    return std::equal(a.asteroids.begin(), a.asteroids.end(), b.asteroids.begin(),
-                      b.asteroids.end(), at) &&
-           std::equal(a.raider_ships.begin(), a.raider_ships.end(), b.raider_ships.begin(),
-                      b.raider_ships.end(), at);
+    require(std::equal(a.asteroids.begin(), a.asteroids.end(), b.asteroids.begin(),
+                       b.asteroids.end(), at),
+            (what + ": asteroids differ").c_str());
+    require(std::equal(a.raider_ships.begin(), a.raider_ships.end(), b.raider_ships.begin(),
+                       b.raider_ships.end(), at),
+            (what + ": raiders differ").c_str());
 }
 
 void same_seed() {
@@ -175,7 +178,7 @@ void same_seed() {
     auto documents = fixture::docs();
     auto first = fixture::start(galaxy, documents, 77);
     auto second = fixture::start(galaxy, documents, 77);
-    require(same_layout(first, second), "same-seed layout");
+    require_same_layout(first, second, "same seed");
 }
 
 // A revisit reuses the system it left and draws nothing from the session's random stream, so
@@ -191,7 +194,7 @@ void revisits_reuse_state() {
     require(direct.system().star_system.value == "barnards_star" &&
                 detour.system().star_system.value == "barnards_star",
             "a system first reached after another one gets its own state");
-    require(same_layout(direct, detour), "revisits leave later first visits unchanged");
+    require_same_layout(direct, detour, "a detour before a first visit");
 }
 
 void empty_regions_and_routes() {
