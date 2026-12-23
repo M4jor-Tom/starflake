@@ -167,25 +167,6 @@ void gone_afterwards(World &w, M) {
     }
 }
 
-void rebind(World &w, const std::string &action, json bindings) {
-    require(!w.session, "the controls changed after the session started");
-    auto controls = w.doc("controls");
-    row(controls["actions"], action)["bindings"] = std::move(bindings);
-    w.docs["controls"] = controls.dump();
-}
-
-void labelled(World &w, M m) {
-    std::string key;
-    const auto action = row(w.doc("controls").at("actions"), m[1].str());
-    for (const auto &binding : action.at("bindings"))
-        if (key.empty() && binding.contains("key"))
-            key = binding.at("key");
-    model::PhysicalKey physical{};
-    require(model::from_string(key.c_str(), physical), "no physical key to label");
-    rebind(w, m[1].str(), json::array({{{"device", "keyboard"}, {"key", key}}}));
-    w.labels[physical] = m[2].str();
-}
-
 void hud_rules(Rules &r) {
     add(r, "", "Context", "a running session", [](World &w, M) {
         auto &ship = w.game().pilot();
@@ -217,18 +198,40 @@ void hud_rules(Rules &r) {
         require(s.message_id == m[1].str() && s.message_text != w.before.value().message_text,
                 "another message is shown");
     });
-    add(r, "", "Context",
-        R"~("(\w+)" is bound to the key labelled (\S+) on the player's keyboard)~", labelled);
-    add(r, "", "Context", R"~("(\w+)" is bound to the Space key and to the left mouse button)~",
-        [](World &w, M m) {
-            rebind(w, m[1].str(),
-                   json::array({{{"device", "keyboard"}, {"key", "Space"}},
-                                {{"device", "mouse"}, {"button", "left"}}}));
+    add(r, "", "Context", "the active bindings have distinct labels", [](World &w, M) {
+        require(!w.session, "labels must be supplied before starting");
+        const auto controls = w.doc("controls");
+        for (const auto &action : controls.at("actions")) {
+            const auto id = action.at("id").get<std::string>();
+            w.labels[id] = id == "jump" ? "First" : "Active-" + id;
+        }
+        w.stage([](World &w) {
+            auto &s = w.game();
+            s.pilot().fuel.value =
+                s.catalog().system(s.pilot().current_system).jump_fuel_cost.value;
         });
-    add(r, "", "Outcome", R"~(the key placeholder of "(\w+)" reads (.+))~", [](World &w, M m) {
-        require(sim::render(w.game(), "{key:" + m[1].str() + "}", std::nullopt) == m[2].str(),
-                "key placeholder");
     });
+    add(r, "", "Context", "the active fire action has two alternative labels", [](World &w, M) {
+        require(!w.session, "labels must be supplied before starting");
+        w.labels["fire"] = "Second or Third";
+    });
+    add(r, "", "Outcome", R"~(the prompt for "(\w+)" uses its active binding)~", [](World &w, M m) {
+        const auto id = m[1].str();
+        const auto rows = sim::readouts(w.game());
+        const auto *help = shown(rows, "controls_help");
+        const auto *ready = shown(rows, "jump_route_ready");
+        const auto &label = w.labels.at(id);
+        require(help && has(help->text, label + " " + id) && ready &&
+                    has(ready->text, "READY, press " + label),
+                "active binding missing from help or ready prompt");
+    });
+    add(r, "", "Outcome", R"~(the prompt for "(\w+)" lists both active bindings)~",
+        [](World &w, M m) {
+            const auto rows = sim::readouts(w.game());
+            const auto *help = shown(rows, "controls_help");
+            require(help && has(help->text, "Second or Third " + m[1].str()),
+                    "active alternatives missing from help");
+        });
 }
 
 void crosshair_rules(Rules &r) {

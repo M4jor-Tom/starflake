@@ -42,6 +42,7 @@ class Session {
     const Catalog &catalog() const;
     const Spec &spec() const;
     const Labels &labels() const;
+    void set_labels(Labels labels);
     void point(godot::Vector2 delta, godot::Vector2 viewport, godot::Vector2 inset);
     godot::Vector2 crosshair() const;
     V aim_direction() const;

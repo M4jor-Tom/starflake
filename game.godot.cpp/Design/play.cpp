@@ -30,9 +30,9 @@ void validate_template(std::string_view text, std::string_view file, std::string
             const std::string name(token);
             if (name.find('\0') == std::string::npos && from_string(name.c_str(), field))
                 return std::string{};
-            constexpr std::string_view key = "key:";
-            if (token.substr(0, key.size()) == key && token.size() > key.size() &&
-                action(controls, token.substr(key.size())))
+            constexpr std::string_view binding = "binding:";
+            if (token.substr(0, binding.size()) == binding && token.size() > binding.size() &&
+                action(controls, token.substr(binding.size())))
                 return std::string{};
             throw std::invalid_argument("unknown placeholder '" + name + "'");
         });

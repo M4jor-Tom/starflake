@@ -81,6 +81,8 @@ const Spec &Session::spec() const { return spec_; }
 
 const Labels &Session::labels() const { return labels_; }
 
+void Session::set_labels(Labels labels) { labels_ = std::move(labels); }
+
 void Session::point(godot::Vector2 delta, godot::Vector2 viewport, godot::Vector2 inset) {
     if (quit || (paused && delta != godot::Vector2{}) || viewport.x <= 0 || viewport.y <= 0 ||
         !delta.is_finite())

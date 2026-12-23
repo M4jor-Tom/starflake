@@ -526,8 +526,8 @@ void playable_contracts(const Documents &files, const Catalog &catalog) {
              {"persistent_mouse.up"});
     bad_play(catalog, edit_play_field(files, "hud", "/readouts/0/text", "{warp}"), "hud",
              {"system", "warp"});
-    bad_play(catalog, edit_play_field(files, "hud", "/readouts/0/text", "{key:warp}"), "hud",
-             {"system", "key:warp"});
+    bad_play(catalog, edit_play_field(files, "hud", "/readouts/0/text", "{binding:warp}"), "hud",
+             {"system", "binding:warp"});
     bad_play(catalog, edit_play_field(files, "hud", "/readouts/0/id", "missing"), "hud",
              {"missing id 'system'"});
     auto hud = json::parse(files.at("hud"));

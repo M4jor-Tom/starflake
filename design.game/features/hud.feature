@@ -39,11 +39,11 @@ Feature: HUD
     Then only "jump_refused" is shown
     And it is shown for the "hud.message_duration_seconds" from that moment
 
-  Scenario: Key placeholders name the inputs bound to an action
-    Given "jump" is bound to the key labelled J on the player's keyboard
-    And "fire" is bound to the Space key and to the left mouse button
-    Then the key placeholder of "jump" reads J
-    And the key placeholder of "fire" reads Space or click
+  Scenario: Prompts use the active bindings
+    Given the active bindings have distinct labels
+    And the active fire action has two alternative labels
+    Then the prompt for "jump" uses its active binding
+    And the prompt for "fire" lists both active bindings
 
   Scenario: One flight sight moves inside the neutral zone and beyond full steering
     Given a running session

@@ -57,7 +57,7 @@ classes:
       text:
         description: >-
           What it shows. `{field}` placeholders name HudField values.
-          `{key:action}` placeholders show the inputs bound to a ControlAction,
+          `{binding:action}` placeholders show the inputs bound to a ControlAction,
           as the HUD feature states.
         required: true
 

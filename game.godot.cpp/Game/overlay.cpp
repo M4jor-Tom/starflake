@@ -87,6 +87,12 @@ void Overlay::build(godot::Node &parent, const model::MenuSet &menus) {
     }
 }
 
+godot::Vector2 Overlay::sight_inset() const {
+    const auto &cursor = sight();
+    const float border = cursor.get_theme_constant("outline_size");
+    return cursor.get_size() * 0.5f + godot::Vector2{border, border};
+}
+
 void Overlay::refresh(const sim::Session &s) {
     std::map<model::HudAnchor, std::string> texts;
     for (const auto &readout : sim::readouts(s)) {

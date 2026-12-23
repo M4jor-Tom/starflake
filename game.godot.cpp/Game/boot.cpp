@@ -1,4 +1,5 @@
 #include "Game/boot.hpp"
+#include "Game/bindings.hpp"
 #include "Game/input.hpp"
 #include <algorithm>
 #include <godot_cpp/classes/display_server.hpp>
@@ -125,7 +126,7 @@ void names(const sim::Session &s) {
         for (const auto &binding : action.bindings) {
             if (!binding.key)
                 continue;
-            const auto name = sim::us_name(*binding.key);
+            const auto name = us_name(*binding.key);
             const auto label = godot::OS::get_singleton()->get_keycode_string(key(*binding.key));
             check(label == godot::String(name.c_str()),
                   name + " is bound to Godot's " + label.utf8().get_data());
@@ -231,6 +232,11 @@ void sight_ray(const sim::Session &s, const View &view, const Overlay &overlay,
                const godot::Node3D &root) {
     const auto pixel = overlay.sight().get_global_rect().get_center();
     const auto center = root.get_viewport()->get_visible_rect().get_center();
+    const auto limit = (root.get_viewport()->get_visible_rect().size * 0.5f - overlay.sight_inset())
+                           .max(godot::Vector2{});
+    const auto offset = s.crosshair().abs();
+    check(offset.x <= limit.x + 1 && offset.y <= limit.y + 1,
+          "the sight outline stays inside the viewport");
     check(pixel.distance_to(center + s.crosshair()) <= 1, "HUD follows cursor");
     check(view.camera()->project_ray_normal(pixel).distance_to(s.aim_direction()) < 0.004f,
           "camera ray goes through sight");

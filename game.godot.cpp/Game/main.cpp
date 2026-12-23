@@ -10,10 +10,6 @@
 #include <exception>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/file_access.hpp>
-#include <godot_cpp/classes/input.hpp>
-#include <godot_cpp/classes/input_event_key.hpp>
-#include <godot_cpp/classes/input_event_mouse_button.hpp>
-#include <godot_cpp/classes/input_event_mouse_motion.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
@@ -23,7 +19,6 @@
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <optional>
 #include <random>
-#include <set>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -58,9 +53,7 @@ class StarflakeMain : public Node3D {
     game::Overlay overlay;
     std::optional<game::Boot> boot;
     bool failed = false;
-    std::optional<bool> saved_accumulation;
-    std::set<Key> fire_keys;
-    bool mouse_fire{};
+    game::FlightInput flight_input;
 
     // No exception crosses back into Godot: the first failure stops the game with exit code 1.
     template <class Run> void guard(Run &&run) {
@@ -73,49 +66,13 @@ class StarflakeMain : public Node3D {
         }
     }
 
-    void pointer(bool flight) {
-        auto *input = Input::get_singleton();
-        if (flight && !saved_accumulation) {
-            saved_accumulation = input->is_using_accumulated_input();
-            input->set_use_accumulated_input(false); // clamp each motion before the next arrives
-        } else if (!flight && saved_accumulation) {
-            input->set_use_accumulated_input(*saved_accumulation);
-            saved_accumulation.reset();
-        }
-        input->set_mouse_mode(flight ? Input::MOUSE_MODE_CAPTURED : Input::MOUSE_MODE_VISIBLE);
-        fire_keys.clear();
-        mouse_fire = false;
-    }
-
     void fail(const char *what) {
         failed = true;
-        pointer(false);
+        flight_input.capture(false);
         set_physics_process(false);
         set_process_unhandled_input(false);
         UtilityFunctions::push_error(String::utf8(what));
         get_tree()->quit(1);
-    }
-
-    void point(Vector2 delta) {
-        const auto &sight = overlay.sight();
-        const float border = sight.get_theme_constant("outline_size");
-        const auto inset = sight.get_size() * 0.5f + Vector2{border, border};
-        session->point(delta, get_viewport()->get_visible_rect().size, inset);
-    }
-
-    void fire_input(const Ref<InputEvent> &event) {
-        const bool pressed = event->is_action_pressed("fire");
-        if (!pressed && !event->is_action_released("fire"))
-            return;
-        const Ref<InputEventKey> key = event;
-        if (key.is_valid()) {
-            if (pressed)
-                fire_keys.insert(key->get_physical_keycode());
-            else
-                fire_keys.erase(key->get_physical_keycode());
-        } else if (const Ref<InputEventMouseButton> button = event; button.is_valid()) {
-            mouse_fire = pressed;
-        }
     }
 
     void start() {
@@ -136,8 +93,8 @@ class StarflakeMain : public Node3D {
                 "pressed",
                 callable_mp(this, &StarflakeMain::choose).bind(String::utf8(id.c_str())));
         overlay.refresh(*session);
-        point({});
-        pointer(true);
+        session->point({}, get_viewport()->get_visible_rect().size, overlay.sight_inset());
+        flight_input.capture(true);
         if (OS::get_singleton()->get_cmdline_user_args().has("--boot-check"))
             boot.emplace();
         set_physics_process(true);
@@ -163,10 +120,8 @@ class StarflakeMain : public Node3D {
 
     void _physics_process(double delta) override {
         guard([&] {
-            point({});
-            auto input = game::held(session->spec().controls);
-            input.fire = input.fire && (!fire_keys.empty() || mouse_fire);
-            session->step(delta, input);
+            session->point({}, get_viewport()->get_visible_rect().size, overlay.sight_inset());
+            session->step(delta, flight_input.sample(session->spec().controls));
             view.refresh(*session, session->paused || session->quit ? 0 : delta);
             overlay.refresh(*session);
             if (boot && boot->tick(*session, view, overlay, *this) && !failed)
@@ -176,21 +131,9 @@ class StarflakeMain : public Node3D {
 
     void _unhandled_input(const Ref<InputEvent> &event) override {
         guard([&] {
-            if (session->quit)
+            if (!flight_input.event(event, *session, get_viewport()->get_visible_rect().size,
+                                    overlay.sight_inset()))
                 return;
-            const bool paused = session->paused;
-            const Ref<InputEventMouseMotion> motion = event;
-            if (motion.is_valid() && !paused) {
-                point(motion->get_relative());
-                overlay.refresh(*session);
-                return;
-            }
-            if (!paused && event.is_valid())
-                fire_input(event);
-            if (!game::dispatch(event, *session))
-                return;
-            if (paused != session->paused)
-                pointer(!session->paused);
             if (!session->paused)
                 view.refresh(*session, 0);
             overlay.refresh(*session); // a pause opens or closes the menu at once
@@ -202,7 +145,7 @@ class StarflakeMain : public Node3D {
         guard([&] {
             const std::string button = id.utf8().get_data();
             session->choose(button);
-            pointer(!session->paused && !session->quit);
+            flight_input.capture(!session->paused && !session->quit);
             if (!session->paused)
                 view.refresh(*session, 0);
             overlay.refresh(*session);
@@ -216,7 +159,7 @@ class StarflakeMain : public Node3D {
     void _exit_tree() override {
         guard([this] {
             if (bound) {
-                pointer(false);
+                flight_input.capture(false);
                 game::unbind_inputs(*bound);
             }
             bound.reset();

@@ -25,7 +25,7 @@
     {
       "id": "jump_route_ready",
       "anchor": "top_left",
-      "text": "Jump to {target_name}: READY, press {key:jump}"
+      "text": "Jump to {target_name}: READY, press {binding:jump}"
     },
     {
       "id": "jump_route_fuel_short",
@@ -50,7 +50,7 @@
     {
       "id": "controls_help",
       "anchor": "bottom_center",
-      "text": "{key:thrust}/{key:reverse} thrust  ·  Mouse steer/aim  ·  {key:roll_left}/{key:roll_right} roll  ·  {key:fire} fire  ·  {key:next_target} next jump target  ·  {key:jump} jump  ·  {key:pause} pause"
+      "text": "{binding:thrust}/{binding:reverse} thrust  ·  Mouse steer/aim  ·  {binding:roll_left}/{binding:roll_right} roll  ·  {binding:fire} fire  ·  {binding:next_target} next jump target  ·  {binding:jump} jump  ·  {binding:pause} pause"
     }
   ],
   "messages": [

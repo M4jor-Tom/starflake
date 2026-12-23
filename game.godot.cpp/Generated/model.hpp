@@ -547,7 +547,7 @@ struct Hud {
 struct HudReadout {
     /// Where on the screen the readout sits.
     HudAnchor anchor;
-    /// What it shows. `{field}` placeholders name HudField values. `{key:action}` placeholders show the inputs bound to a ControlAction, as the HUD feature states.
+    /// What it shows. `{field}` placeholders name HudField values. `{binding:action}` placeholders show the inputs bound to a ControlAction, as the HUD feature states.
     std::string text;
     /// A unique identifier.
     HudReadoutId id;

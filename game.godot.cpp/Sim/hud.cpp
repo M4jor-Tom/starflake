@@ -22,27 +22,6 @@ std::string upper(std::string text) {
     return text;
 }
 
-std::string label(const model::Binding &binding, const Labels &labels) {
-    if (binding.button)
-        return "click";
-    if (!binding.key)
-        throw std::invalid_argument("controls.json: binding without key or button");
-    switch (*binding.key) {
-    case model::PhysicalKey::SPACE:
-        return "Space";
-    case model::PhysicalKey::TAB:
-        return "Tab";
-    case model::PhysicalKey::ESCAPE:
-        return "Esc";
-    default:
-        break;
-    }
-    const auto found = labels.find(*binding.key);
-    if (found != labels.end())
-        return found->second;
-    return us_name(*binding.key);
-}
-
 std::string value(const Session &s, model::HudField field,
                   const std::optional<model::StarSystemId> &target) {
     const auto &ship = s.pilot();
@@ -100,28 +79,16 @@ bool shown(const Session &s, std::string_view id) {
 }
 } // namespace
 
-std::string us_name(model::PhysicalKey key) {
-    std::string name = model::to_string(key);
-    return name.rfind("Key", 0) == 0 ? name.substr(3) : name;
-}
-
-std::string keys(const model::ControlAction &action, const Labels &labels) {
-    std::string out;
-    for (const auto &binding : action.bindings) {
-        if (!out.empty())
-            out += " or ";
-        out += label(binding, labels);
-    }
-    return out;
-}
-
 std::string render(const Session &s, std::string_view text,
                    const std::optional<model::StarSystemId> &target) {
     return render_text(text, [&](std::string_view token) {
-        constexpr std::string_view key = "key:";
-        if (token.substr(0, key.size()) == key)
-            if (const auto *found = action(s.spec().controls, token.substr(key.size())))
-                return keys(*found, s.labels());
+        constexpr std::string_view binding = "binding:";
+        if (token.substr(0, binding.size()) == binding)
+            if (const auto *found = action(s.spec().controls, token.substr(binding.size()))) {
+                const auto &id = found->id.value;
+                const auto it = s.labels().find(id);
+                return it == s.labels().end() ? id : it->second;
+            }
         model::HudField field{};
         if (model::from_string(std::string(token).c_str(), field))
             return value(s, field, target);

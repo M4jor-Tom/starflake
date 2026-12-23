@@ -35,7 +35,7 @@ def hud_fields() -> set[str]:
 
 
 def placeholders(template: str) -> set[str]:
-    """`{structure_hp}` gives "structure_hp"; `{key:jump}` gives "key:jump"."""
+    """`{structure_hp}` gives "structure_hp"; `{binding:jump}` gives "binding:jump"."""
     return {
         f"{field}:{spec}" if spec else field
         for _, field, spec, _ in Formatter().parse(template)
@@ -43,15 +43,15 @@ def placeholders(template: str) -> set[str]:
     }
 
 
-def key_placeholders() -> set[str]:
-    return {f"key:{action['id']}" for action in load("controls")["actions"]}
+def binding_placeholders() -> set[str]:
+    return {f"binding:{action['id']}" for action in load("controls")["actions"]}
 
 
 def unknown_placeholders(hud: dict) -> set[str]:
     used = set().union(
         *(placeholders(item["text"]) for item in hud["readouts"] + hud["messages"])
     )
-    return used - hud_fields() - key_placeholders()
+    return used - hud_fields() - binding_placeholders()
 
 
 def slot_values() -> dict[str, object]:
@@ -255,15 +255,15 @@ def test_hud_is_valid():
 
 def test_unknown_placeholder_is_detected():
     hud = load("hud")
-    hud["messages"][0]["text"] = "{hul} left, press {key:jmp} or {key:jump}"
-    assert unknown_placeholders(hud) == {"hul", "key:jmp"}
+    hud["messages"][0]["text"] = "{hul} {key:jump} {binding:jmp} {binding:jump}"
+    assert unknown_placeholders(hud) == {"hul", "key:jump", "binding:jmp"}
 
 
-def test_controls_help_names_every_action_by_its_key():
+def test_controls_help_names_every_action_by_its_binding():
     text = next(
         r["text"] for r in load("hud")["readouts"] if r["id"] == "controls_help"
     )
-    assert placeholders(text) == key_placeholders()
+    assert placeholders(text) == binding_placeholders()
 
 
 def test_placeholders_are_extracted():

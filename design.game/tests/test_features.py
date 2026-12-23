@@ -101,12 +101,15 @@ def test_unresolved_references_are_detected():
     When the player presses "jump"
     And the player presses "jmp"
     And the player presses "welcome"
+    Then the prompt for "jump" uses its active binding
+    And the prompt for "structure_hp" uses its active binding
     Then the HUD flashes "jumped"
     And the HUD shows "ship_destroyed"
     And the player chooses "quit"
     And the player chooses "pause_menu"
 """
     assert unresolved(text) == {
+        "structure_hp",
         "flight.ship_hit_radus",
         "resume",
         "jmp",
