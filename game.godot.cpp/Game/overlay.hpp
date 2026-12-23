@@ -16,9 +16,12 @@ class Overlay {
 
     // Adds the HUD and the hidden pause menu; the caller connects the buttons.
     void build(godot::Node &parent, const model::MenuSet &menus);
-    // Shows the session's readouts and message, and the menu while it is paused. Focuses the first
-    // button only when the menu opens and drops the focus when it closes.
+    // Shows the session's readouts and message, and the menu while it is paused. Focuses Resume
+    // only when the menu opens and drops the focus when it closes.
     void refresh(const sim::Session &s);
+
+    void move_focus(int direction);
+    void confirm_focus();
 
     // The pause menu's buttons by ID, top to bottom.
     const Buttons &buttons() const { return buttons_; }

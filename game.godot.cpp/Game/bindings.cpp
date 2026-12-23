@@ -28,12 +28,40 @@ std::string label(const model::Binding &binding, const KeyLabels &labels) {
     return us_name(*binding.key);
 }
 
-std::string keys(const model::ControlAction &action, const KeyLabels &labels) {
+std::string pad_label(const model::Binding &binding) {
+    if (binding.stick)
+        return "Right stick";
+    if (binding.trigger)
+        return binding.trigger->axis == model::TriggerAxis::LEFT ? "LT" : "RT";
+    switch (*binding.pad_button) {
+    case model::PadButton::LEFT_BUMPER:
+        return "LB";
+    case model::PadButton::RIGHT_BUMPER:
+        return "RB";
+    case model::PadButton::LEFT_PADDLE:
+        return "Left paddle";
+    case model::PadButton::RIGHT_PADDLE:
+        return "Right paddle";
+    case model::PadButton::DPAD_RIGHT:
+        return "D-pad right";
+    case model::PadButton::DPAD_UP:
+        return "D-pad up";
+    case model::PadButton::DPAD_DOWN:
+        return "D-pad down";
+    case model::PadButton::MENU:
+        return "Menu";
+    }
+    throw std::invalid_argument("controls.json: unknown pad button");
+}
+
+std::string keys(const model::ControlAction &action, const KeyLabels &labels, bool pad) {
     std::string out;
     for (const auto &binding : action.bindings) {
+        if ((binding.device == model::InputDevice::XBOX) != pad)
+            continue;
         if (!out.empty())
             out += " or ";
-        out += label(binding, labels);
+        out += pad ? pad_label(binding) : label(binding, labels);
     }
     return out;
 }
@@ -91,7 +119,15 @@ float trigger_strength(float raw, float threshold) {
 sim::Labels binding_labels(const model::ControlScheme &controls, const KeyLabels &layout) {
     sim::Labels out;
     for (const auto &action : controls.actions)
-        out.emplace(action.id.value, keys(action, layout));
+        if (const auto text = keys(action, layout, false); !text.empty())
+            out.emplace(action.id.value, text);
+    return out;
+}
+sim::Labels pad_labels(const model::ControlScheme &controls) {
+    sim::Labels out;
+    for (const auto &action : controls.actions)
+        if (const auto text = keys(action, {}, true); !text.empty())
+            out.emplace(action.id.value, text);
     return out;
 }
 } // namespace game

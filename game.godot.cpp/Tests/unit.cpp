@@ -13,7 +13,8 @@ using namespace model;
 namespace {
 const std::array<std::string_view, 5> holds = {"thrust", "reverse", "roll_left", "roll_right",
                                                "fire"};
-const std::array<std::string_view, 3> presses = {"next_target", "jump", "pause"};
+const std::array<std::string_view, 6> presses = {"next_target", "jump",      "pause",
+                                                 "menu_up",     "menu_down", "menu_confirm"};
 
 ControlScheme scheme() {
     ControlScheme result{};
@@ -42,8 +43,8 @@ ControlScheme scheme() {
     };
     for (const auto id : holds)
         add(id, ActionKind::HOLD);
-    for (const auto id : presses)
-        add(id, ActionKind::PRESS);
+    for (std::size_t i = 0; i < 3; ++i)
+        add(presses[i], ActionKind::PRESS);
     ControlAction aim{};
     aim.id.value = "steer_aim";
     aim.kind = ActionKind::POINT;
@@ -52,6 +53,33 @@ ControlScheme scheme() {
     motion.relative_vh_per_unit = 1.f / 720;
     aim.bindings.push_back(motion);
     result.actions.push_back(aim);
+    for (std::size_t i = 3; i < presses.size(); ++i) {
+        ControlAction menu{};
+        menu.id.value = presses[i];
+        menu.kind = ActionKind::PRESS;
+        result.actions.push_back(menu);
+    }
+    const std::array<PadButton, 12> buttons = {
+        PadButton::LEFT_BUMPER,  PadButton::RIGHT_BUMPER, PadButton::LEFT_PADDLE,
+        PadButton::RIGHT_PADDLE, PadButton::LEFT_BUMPER,  PadButton::DPAD_RIGHT,
+        PadButton::DPAD_UP,      PadButton::MENU,         PadButton::MENU,
+        PadButton::DPAD_UP,      PadButton::DPAD_DOWN,    PadButton::RIGHT_BUMPER};
+    for (std::size_t i = 0; i < result.actions.size(); ++i) {
+        Binding b{};
+        b.device = InputDevice::XBOX;
+        if (i < 2) {
+            b.trigger = Trigger{};
+            b.trigger->axis = i == 0 ? TriggerAxis::LEFT : TriggerAxis::RIGHT;
+            b.trigger->threshold = 0.05f;
+        } else if (i == 8) {
+            b.stick = AimStick{};
+            b.stick->axes = StickAxes::RIGHT;
+            b.stick->dead_zone = 0.15f;
+            b.stick->full_at = 0.75f;
+        } else
+            b.pad_button = buttons[i];
+        result.actions[i].bindings.push_back(b);
+    }
     return result;
 }
 void rejects(const ControlScheme &controls, std::string_view diagnostic) {
@@ -113,7 +141,31 @@ void controls() {
                              edited.actions.end());
         rejects(edited, id);
     }
+    for (std::size_t i = 0; i < valid.actions.size(); ++i) {
+        auto edited = valid;
+        edited.actions[i].bindings.pop_back();
+        rejects(edited, edited.actions[i].id.value);
+        edited = valid;
+        edited.actions[i].kind =
+            edited.actions[i].id.value == "steer_aim" ? ActionKind::HOLD : ActionKind::POINT;
+        rejects(edited, "wrong kind");
+    }
     auto edited = valid;
+    edited.actions[0].bindings.erase(edited.actions[0].bindings.begin());
+    rejects(edited, "incomplete layout");
+    edited = valid;
+    edited.actions[1].bindings[0] = edited.actions[0].bindings[0];
+    rejects(edited, "duplicate binding");
+    edited = valid;
+    edited.actions[1].bindings.back() = edited.actions[0].bindings.back();
+    rejects(edited, "duplicate binding");
+    edited = valid;
+    edited.actions[5].bindings.back() = edited.actions[0].bindings.back();
+    rejects(edited, "forbids trigger");
+    edited = valid;
+    edited.actions.back().bindings.back().pad_button = PadButton::MENU;
+    rejects(edited, "duplicate binding");
+    edited = valid;
     edited.actions[0].kind = ActionKind::PRESS;
     rejects(edited, "thrust");
     edited = valid;

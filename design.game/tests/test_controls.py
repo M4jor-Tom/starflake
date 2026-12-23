@@ -4,6 +4,7 @@ import math
 from copy import deepcopy
 
 import pytest
+from test_gamepad import xbox_error
 from test_spec import errors, load
 
 
@@ -33,6 +34,9 @@ def test_controls_are_valid():
         "jump",
         "pause",
         "steer_aim",
+        "menu_up",
+        "menu_down",
+        "menu_confirm",
     ]
     assert stick_error(controls["steering"]) is None
     assert xbox_error(controls) is None
@@ -142,7 +146,12 @@ def action_error(scheme):
     expected = dict.fromkeys(
         ("thrust", "reverse", "roll_left", "roll_right", "fire"), "hold"
     )
-    expected.update(dict.fromkeys(("next_target", "jump", "pause"), "press"))
+    expected.update(
+        dict.fromkeys(
+            ("next_target", "jump", "pause", "menu_up", "menu_down", "menu_confirm"),
+            "press",
+        )
+    )
     expected["steer_aim"] = "point"
     rows = scheme["actions"]
     if len(rows) != len(expected) or {a["id"]: a["kind"] for a in rows} != expected:
@@ -150,10 +159,10 @@ def action_error(scheme):
     for row in rows:
         for binding in row["bindings"]:
             gain = binding.get("relative_vh_per_unit")
-            if row["kind"] == "point":
+            if row["kind"] == "point" and binding["device"] != "xbox":
                 if gain is None or not math.isfinite(gain) or gain <= 0:
                     return "motion"
-            elif gain is not None:
+            elif row["kind"] != "point" and (gain is not None or "stick" in binding):
                 return "digital"
     return None
 
@@ -173,14 +182,18 @@ def test_action_contract():
         elif change == "kind":
             rows[0]["kind"] = "press"
         else:
-            rows[-1]["bindings"] = rows[0]["bindings"]
+            next(a for a in rows if a["id"] == "steer_aim")["bindings"] = rows[0][
+                "bindings"
+            ]
         assert action_error(edited)
 
 
 @pytest.mark.parametrize("gain", [0, -1, -1e-50, math.nan, math.inf, -math.inf])
 def test_motion_gain_must_be_positive_finite(gain):
     scheme = load("controls")
-    scheme["actions"][-1]["bindings"][0]["relative_vh_per_unit"] = gain
+    next(a for a in scheme["actions"] if a["id"] == "steer_aim")["bindings"][0][
+        "relative_vh_per_unit"
+    ] = gain
     assert action_error(scheme) == "motion"
 
 
@@ -198,7 +211,7 @@ def test_motion_gain_must_be_positive_finite(gain):
 )
 def test_binding_payload_shapes(binding):
     scheme = load("controls")
-    scheme["actions"][-1]["bindings"] = [binding]
+    next(a for a in scheme["actions"] if a["id"] == "steer_aim")["bindings"] = [binding]
     assert errors(scheme, "ControlScheme")
 
 
@@ -214,92 +227,3 @@ def test_binding_payload_admission(binding):
     scheme = load("controls")
     scheme["actions"][0]["bindings"] = [binding]
     assert errors(scheme, "ControlScheme") == []
-
-
-def xbox_scheme(payload):
-    scheme = load("controls")
-    row = scheme["actions"][-1 if "stick" in payload else 0]
-    row["bindings"] = [{"device": "xbox", **payload}]
-    return scheme
-
-
-def xbox_error(scheme):
-    for row in scheme["actions"]:
-        for binding in row["bindings"]:
-            if "stick" in binding:
-                d, b = (binding["stick"][k] for k in ("dead_zone", "full_at"))
-                if not (math.isfinite(d) and math.isfinite(b) and 0 <= d < b < 1):
-                    return "stick"
-            if "trigger" in binding:
-                t = binding["trigger"]["threshold"]
-                if not math.isfinite(t) or not 0 <= t < 1:
-                    return "trigger"
-    return None
-
-
-@pytest.mark.parametrize(
-    "dead, full, valid",
-    [
-        (0.15, 0.75, True),
-        (0, 0.6, True),
-        (-0.1, 0.75, False),
-        (0.75, 0.75, False),
-        (0.8, 0.75, False),
-        (0.15, 1, False),
-        (math.nan, 0.75, False),
-        (0.15, math.inf, False),
-        (math.inf, 0.75, False),
-        (0.15, math.nan, False),
-    ],
-)
-def test_xbox_stick_calibration(dead, full, valid):
-    stick = {"axes": "right", "dead_zone": dead, "full_at": full}
-    scheme = xbox_scheme({"stick": stick})
-    assert (xbox_error(scheme) is None) == valid
-    if valid:
-        assert errors(scheme, "ControlScheme") == []
-
-
-@pytest.mark.parametrize("threshold", [0, 0.05, -0.01, 1, math.nan, math.inf])
-def test_xbox_trigger_calibration(threshold):
-    scheme = xbox_scheme({"trigger": {"axis": "left", "threshold": threshold}})
-    valid = threshold in (0, 0.05)
-    assert (xbox_error(scheme) is None) == valid
-    if valid:
-        assert errors(scheme, "ControlScheme") == []
-
-
-@pytest.mark.parametrize(
-    "payload",
-    [
-        {},
-        {"pad_button": "unknown"},
-        {"key": "KeyW"},
-        {"button": "left"},
-        {"relative_vh_per_unit": 1},
-        {"stick": {}},
-        {"trigger": {}},
-        {"stick": {"axes": "left", "dead_zone": 0.15, "full_at": 0.75}},
-        {"trigger": {"axis": "middle", "threshold": 0.05}},
-        {"trigger": {"axis": "left", "threshold": "slow"}},
-    ],
-)
-def test_xbox_payload_rejection(payload):
-    assert errors(xbox_scheme(payload), "ControlScheme")
-
-
-def test_xbox_payload_exclusivity():
-    payloads = [
-        {"pad_button": "right_bumper"},
-        {"stick": {"axes": "right", "dead_zone": 0.15, "full_at": 0.75}},
-        {"trigger": {"axis": "right", "threshold": 0.05}},
-    ]
-    for payload in payloads:
-        for device in ("keyboard", "mouse", "xbox"):
-            scheme = load("controls")
-            scheme["actions"][0]["bindings"] = [{"device": device, **payload}]
-            assert bool(errors(scheme, "ControlScheme")) == (device != "xbox")
-        others = [p for p in payloads if p != payload]
-        others += [{"key": "KeyW"}, {"button": "left"}, {"relative_vh_per_unit": 1}]
-        for other in others:
-            assert errors(xbox_scheme(payload | other), "ControlScheme")

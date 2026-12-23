@@ -10,6 +10,7 @@
 #include <exception>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/input.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
@@ -53,6 +54,7 @@ class StarflakeMain : public Node3D {
     game::Overlay overlay;
     std::optional<game::Boot> boot;
     bool failed = false;
+    bool captured = false;
     game::FlightInput flight_input;
 
     // No exception crosses back into Godot: the first failure stops the game with exit code 1.
@@ -71,6 +73,7 @@ class StarflakeMain : public Node3D {
         flight_input.capture(false);
         set_physics_process(false);
         set_process_unhandled_input(false);
+        set_process_input(false);
         UtilityFunctions::push_error(String::utf8(what));
         get_tree()->quit(1);
     }
@@ -95,11 +98,36 @@ class StarflakeMain : public Node3D {
         overlay.refresh(*session);
         flight_input.resize(*session, get_viewport()->get_visible_rect().size,
                             overlay.sight_inset());
-        flight_input.capture(true);
+        refresh_input();
+        Input::get_singleton()->connect("joy_connection_changed",
+                                        callable_mp(this, &StarflakeMain::joy_connection_changed));
         if (OS::get_singleton()->get_cmdline_user_args().has("--boot-check"))
             boot.emplace();
         set_physics_process(true);
         set_process_unhandled_input(true);
+        set_process_input(true);
+    }
+
+    void refresh_input() {
+        const bool flight = !session->paused && !session->quit;
+        if (captured != flight) {
+            captured = flight;
+            flight_input.capture(flight);
+        }
+        if (!session->paused && !session->quit)
+            view.refresh(*session, 0);
+        overlay.refresh(*session);
+    }
+
+    void joy_connection_changed(int device, bool connected) {
+        if (connected || failed || !session)
+            return;
+        guard([&] {
+            flight_input.disconnected(device, *session);
+            if (!session->paused)
+                view.refresh(*session, 0);
+            overlay.refresh(*session);
+        });
     }
 
     void pass() {
@@ -115,6 +143,7 @@ class StarflakeMain : public Node3D {
     void _ready() override {
         set_physics_process(false);
         set_process_unhandled_input(false);
+        set_process_input(false);
         if (!Engine::get_singleton()->is_editor_hint())
             guard([this] { start(); });
     }
@@ -126,31 +155,41 @@ class StarflakeMain : public Node3D {
             session->step(delta, flight_input.sample(session->spec().controls));
             view.refresh(*session, session->paused || session->quit ? 0 : delta);
             overlay.refresh(*session);
-            if (boot && boot->tick(*session, view, overlay, *this) && !failed)
+            if (boot && boot->tick(*session, view, overlay, *this, flight_input) && !failed)
                 pass();
         });
     }
 
+    void _input(const Ref<InputEvent> &event) override {
+        if (failed || !session)
+            return;
+        guard([&] {
+            if (session->paused && flight_input.menu_event(event, *session, overlay)) {
+                get_viewport()->set_input_as_handled();
+                refresh_input();
+            }
+        });
+    }
+
     void _unhandled_input(const Ref<InputEvent> &event) override {
+        if (failed || !session)
+            return;
         guard([&] {
             if (!flight_input.event(event, *session, get_viewport()->get_visible_rect().size,
                                     overlay.sight_inset()))
                 return;
-            if (!session->paused)
-                view.refresh(*session, 0);
-            overlay.refresh(*session); // a pause opens or closes the menu at once
+            refresh_input(); // a pause opens or closes the menu at once
         });
     }
 
     // A pause menu button's pressed signal, bound to the button's ID.
     void choose(const String &id) {
+        if (failed || !session)
+            return;
         guard([&] {
             const std::string button = id.utf8().get_data();
             session->choose(button);
-            flight_input.capture(!session->paused && !session->quit);
-            if (!session->paused)
-                view.refresh(*session, 0);
-            overlay.refresh(*session);
+            refresh_input();
             if (boot)
                 boot->chose(button);
             else if (session->quit)
@@ -160,6 +199,10 @@ class StarflakeMain : public Node3D {
 
     void _exit_tree() override {
         guard([this] {
+            auto *input = Input::get_singleton();
+            const auto callback = callable_mp(this, &StarflakeMain::joy_connection_changed);
+            if (input->is_connected("joy_connection_changed", callback))
+                input->disconnect("joy_connection_changed", callback);
             if (bound) {
                 flight_input.capture(false);
                 game::unbind_inputs(*bound);

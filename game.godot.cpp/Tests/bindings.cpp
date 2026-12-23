@@ -199,18 +199,29 @@ void binding_checks() {
     require(labels.at("fire") == "click", "only left click fires on desktop");
     require(labels.at("jump") == "J", "headless fallback");
 
+    const auto pad = game::pad_labels(controls);
+    require(pad.at("fire") == "LB or RB", "only active fire alternatives");
+    require(pad.at("steer_aim") == "Right stick", "point binding label");
+    require(pad.at("jump") == "D-pad up", "active jump label");
+    require(pad.at("thrust") == "LT" && pad.at("reverse") == "RT" &&
+                pad.at("roll_left") == "Left paddle" && pad.at("roll_right") == "Right paddle" &&
+                pad.at("pause") == "Menu" && pad.at("next_target") == "D-pad right",
+            "all flight pad labels");
+
     auto files = fixture::docs();
     auto modified = nlohmann::json::parse(files.at("controls"));
     for (auto &action : modified["actions"])
         if (action.at("id") == "jump")
-            action["bindings"] = nlohmann::json::array({{{"device", "keyboard"}, {"key", "KeyQ"}}});
+            action["bindings"][0]["key"] = "KeyQ";
+        else if (action.at("id") == "roll_left")
+            action["bindings"][0]["key"] = "KeyJ";
     files["controls"] = modified.dump();
     const auto rebound = fixture::start(fixture::core(), files);
     const auto azerty =
         game::binding_labels(rebound.spec().controls,
                              {{model::PhysicalKey::KEY_Q, "A"}, {model::PhysicalKey::KEY_W, "Z"}});
-    require(azerty.at("jump") == "A" && azerty.at("roll_left") == "A",
-            "modified jump uses its layout label, including a shared physical key");
+    require(azerty.at("jump") == "A" && azerty.at("roll_left") == "J",
+            "rebound flight actions resolve their own layout labels");
     require(azerty.at("thrust") == "Z" && azerty.at("reverse") == "S",
             "layout letters and missing-key fallback");
     require(game::binding_labels(rebound.spec().controls, {}).at("jump") == "Q",
