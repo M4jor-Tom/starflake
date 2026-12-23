@@ -13,37 +13,7 @@ C++ model and the files in `game.godot.cpp/spec/`.
 
 ## Play
 
-| Key | Action |
-| --- | --- |
-| W / S | Thrust / reverse |
-| Mouse | Steer and request aim; centre to stop turning |
-| Q / E | Roll left / right |
-| Space or left mouse button | Fire (hold) |
-| Tab | Next jump target |
-| J | Jump |
-| Escape | Pause |
-
-The HUD shows the system, structure HP, fuel, the selected jump route, the
-counts of asteroids, raiders and fuel pods, and control hints. The `+` shows
-where you're requesting aim. The camera turns ahead of the ship, which turns
-at its own rate. Centre the `+` to stop the ship turning while the view settles
-back to the nose. Shots still travel along the nose until
-[weapon aiming (#10)](https://github.com/M4jor-Tom/starflake/issues/10).
-
-- **Earning fuel.** A destroyed asteroid or raider leaves a fuel pod. Pods
-  within tractor range drift toward you and are collected inside the scoop
-  radius. Fuel over the tank's capacity is lost; a full tank ignores pods.
-- **Costs and selection.** Tab cycles the jump targets and wraps. A jump costs
-  the fuel of the system you leave; holding exactly that is enough. The HUD
-  says READY or how much fuel is missing; short of fuel, you stay. Arrival
-  resets the selection. Revisited systems keep their state.
-- **Defeat.** Raiders close in and fire inside their aim cone. At zero
-  structure HP the ship is destroyed and comes back repaired at the arrival
-  point, keeping its fuel and selection. The system is unchanged.
-- **Pause.** Escape freezes the system, releases the mouse and opens the
-  pause menu. Resume (or Escape again) recaptures the mouse with the sight
-  centred. Menu input doesn't steer or fire; release and press fire again if
-  it was held on resume. Quit closes the game.
+[How to play and default controls](game.godot.cpp/README.md#play)
 
 ## Develop
 

@@ -22,7 +22,34 @@ namespace {
 constexpr int fire_ticks[] = {6, 7, 37, 51, 97, 98, 158};
 // The first ticks of Tab and J, of the pause with a shot in flight, and of the menu's resume and
 // quit, and the tick on which the quit button must have quit.
-constexpr int travel_tick = 160, pause_tick = 163, menu_tick = 170, last_tick = menu_tick + 33;
+enum FirePhase {
+    press_primary,
+    first_shot,
+    overlap,
+    release_second,
+    press_alternative,
+    alternative_shot,
+    released
+};
+enum MenuPhase {
+    open_menu = 0,
+    accept_resume,
+    move_sight,
+    reopen_menu,
+    press_resume,
+    release_resume,
+    aim_before_pause = 23,
+    hold_fire_in_menu,
+    resume_held,
+    release_held,
+    fresh_fire,
+    verify_fresh_fire,
+    focus_quit = 32,
+    confirm_quit
+};
+
+constexpr int travel_tick = 160, pause_tick = 163, menu_tick = 170,
+              last_tick = menu_tick + confirm_quit;
 
 void check(bool ok, const std::string &what) {
     if (!ok)
@@ -366,31 +393,31 @@ void Boot::turn(const sim::Session &s, int phase) {
 void Boot::fire(const sim::Session &s, int phase) {
     const auto shots = fired_.size();
     switch (phase) {
-    case 0:
+    case press_primary:
         send(s, "fire", false, true);
         break;
-    case 1:
+    case first_shot:
         check(shots == shots_ + 1, "the fire key shoots on the next tick");
         return;
-    case 2:
+    case overlap:
         check(shots >= shots_ + 2, "held fire keeps shooting");
         second_fire_key(true);
         deliver(keyboard(godot::KEY_SPACE, false));
         check(godot::Input::get_singleton()->is_action_pressed("fire"), "second key holds fire");
         break;
-    case 3:
+    case release_second:
         check(shots > shots_, "releasing one fire key leaves the other firing");
         second_fire_key(false);
         break;
-    case 4:
+    case press_alternative:
         check(shots == shots_, "released fire stops shooting");
         send(s, "fire", true, true);
         break;
-    case 5:
+    case alternative_shot:
         check(shots == shots_ + 1, "the mouse button shoots");
         send(s, "fire", true, false);
         break;
-    default:
+    case released:
         check(shots == shots_, "the released mouse button stops shooting");
     }
     shots_ = shots;
@@ -470,10 +497,10 @@ void menu_fire(const sim::Session &s, const Overlay &overlay, int phase, std::si
                std::size_t &shots) {
     const auto &root = *overlay.menu();
     switch (phase) {
-    case 23:
+    case aim_before_pause:
         move_mouse({0, -84});
         break;
-    case 24: {
+    case hold_fire_in_menu: {
         check(fired == shots, "resume click did not shoot");
         const auto cursor = s.crosshair();
         check(cursor != godot::Vector2{}, "the sight is off-centre before Escape");
@@ -484,21 +511,21 @@ void menu_fire(const sim::Session &s, const Overlay &overlay, int phase, std::si
         deliver(keyboard(godot::KEY_SPACE, true));
         break;
     }
-    case 25:
+    case resume_held:
         escape(s);
         closed(s, overlay, root, "Escape with click down");
         check(s.crosshair() == godot::Vector2{}, "menu motion discarded");
         deliver(keyboard(godot::KEY_SPACE, true, true)); // a held menu key may repeat in flight
         break;
-    case 26:
+    case release_held:
         check(fired == shots, "menu press fired after resume");
         deliver(keyboard(godot::KEY_SPACE, false));
         send(s, "fire", true, false);
         break;
-    case 27:
+    case fresh_fire:
         send(s, "fire", true, true);
         break;
-    case 28:
+    case verify_fresh_fire:
         check(fired == shots + 1, "fresh click fires");
         send(s, "fire", true, false);
         shots = fired;
@@ -519,38 +546,38 @@ bool Boot::menu(const sim::Session &s, const Overlay &overlay, int phase) {
         check(chosen_ == ids, std::string(how) + " reaches the button's handler");
     };
     switch (phase) {
-    case 0:
+    case open_menu:
         open(s, overlay, root);
         send(s, "fire", false, true); // Space, also an accept key
         check(s.paused, "the accept key acts on its release");
         break;
-    case 1:
+    case accept_resume:
         send(s, "fire", false, false);
         chosen({"resume"}, "the accept key");
         closed(s, overlay, root, "the accept key");
         shots_ = fired_.size();
         break;
-    case 2:
+    case move_sight:
         move_mouse({0, -84});
         break;
-    case 3:
+    case reopen_menu:
         check(fired_.size() == shots_, "resuming does not fire");
         check(s.crosshair() != godot::Vector2{}, "the sight is off-centre before the menu click");
         open(s, overlay, root);
         break;
-    case 4:
+    case press_resume:
         check(resume.get_global_rect().has_area(), "the resume button is laid out");
         click(resume, true);
         check(s.paused, "the click acts on its release");
         break;
-    case 5:
+    case release_resume:
         click(resume, false);
         chosen({"resume", "resume"}, "the click");
         closed(s, overlay, root, "the click");
         check(s.crosshair() == godot::Vector2{}, "the Resume button centres the sight");
         shots_ = fired_.size();
         break;
-    case 32:
+    case focus_quit:
         check(fired_.size() == shots_, "released fire stops shooting");
         open(s, overlay, root);
         for (std::size_t i = 0; i < overlay.buttons().size() && focus(root) != &quit; ++i) {
@@ -559,7 +586,7 @@ bool Boot::menu(const sim::Session &s, const Overlay &overlay, int phase) {
         }
         check(focus(root) == &quit && s.selected == selected_, "Tab moves the menu's focus");
         break;
-    case 33:
+    case confirm_quit:
         check(s.paused && focus(root) == &quit, "the focus stays where Tab moved it");
         deliver(keyboard(godot::KEY_ENTER, true));
         deliver(keyboard(godot::KEY_ENTER, false));
