@@ -106,7 +106,8 @@ void Overlay::refresh(const sim::Session &s) {
     auto *cursor = readouts_.at(model::HudAnchor::CENTER);
     cursor->reset_size();
     const auto screen = cursor->get_viewport()->get_visible_rect();
-    cursor->set_position(screen.get_center() + s.crosshair() - cursor->get_size() * 0.5f);
+    cursor->set_position(screen.get_center() + s.crosshair() * screen.size.y -
+                         cursor->get_size() * 0.5f);
 
     if (s.paused == menu_->is_visible())
         return;

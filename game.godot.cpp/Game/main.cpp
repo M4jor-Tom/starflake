@@ -93,7 +93,8 @@ class StarflakeMain : public Node3D {
                 "pressed",
                 callable_mp(this, &StarflakeMain::choose).bind(String::utf8(id.c_str())));
         overlay.refresh(*session);
-        session->point({}, get_viewport()->get_visible_rect().size, overlay.sight_inset());
+        flight_input.resize(*session, get_viewport()->get_visible_rect().size,
+                            overlay.sight_inset());
         flight_input.capture(true);
         if (OS::get_singleton()->get_cmdline_user_args().has("--boot-check"))
             boot.emplace();
@@ -120,7 +121,8 @@ class StarflakeMain : public Node3D {
 
     void _physics_process(double delta) override {
         guard([&] {
-            session->point({}, get_viewport()->get_visible_rect().size, overlay.sight_inset());
+            flight_input.resize(*session, get_viewport()->get_visible_rect().size,
+                                overlay.sight_inset());
             session->step(delta, flight_input.sample(session->spec().controls));
             view.refresh(*session, session->paused || session->quit ? 0 : delta);
             overlay.refresh(*session);

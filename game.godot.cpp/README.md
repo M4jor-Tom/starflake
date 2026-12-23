@@ -11,8 +11,10 @@ From the repository root, `nix run .`. In this directory inside the game shell,
 `just build` then `godot --path .`.
 
 Mouse: steer and request aim with the `+`. The camera leads the ship, which
-turns at its own rate. Centre the `+` to stop the ship turning while the view
-settles back to the nose. Shots still travel along the nose until
+turns proportionally faster beyond a small neutral zone, up to its turn limit
+at 2/9 of the viewport height. Motion retains the same aim across resolutions;
+stopping the mouse holds the sight. Centre the `+` to stop the ship turning
+while the view settles back to the nose. Shots still travel along the nose until
 [weapon aiming (#10)](https://github.com/M4jor-Tom/starflake/issues/10).
 
 Controls come from `spec/controls.json`: W/S thrust and reverse, Q/E roll,

@@ -42,7 +42,9 @@ classes:
         required: true
         minimum_value: 0
       look_rate:
-        description: Angular gap closing rate per second toward the cursor.
+        description: >-
+          Exponential angular response toward the sight in inverse seconds,
+          independent of the positional follow_rate.
         range: float
         minimum_value: 0
         required: true

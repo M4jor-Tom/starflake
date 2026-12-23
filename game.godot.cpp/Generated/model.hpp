@@ -30,9 +30,9 @@ struct AsteroidId;
 struct FuelPodId;
 struct PilotShipId;
 struct RaiderShipId;
-struct MouseStick;
-struct ControlAction;
 struct Binding;
+struct Steering;
+struct ControlAction;
 struct FlightTuning;
 struct RaiderAiTuning;
 struct Vector3D;
@@ -68,52 +68,6 @@ struct FuelPod;
 struct Ship;
 struct PilotShip;
 struct RaiderShip;
-
-/// Local axis requested by the mouse.
-enum class FlightAxis {
-    YAW,
-    PITCH
-};
-
-/// Convert FlightAxis to its string representation.
-inline const char* to_string(FlightAxis value) {
-    switch (value) {
-        case FlightAxis::YAW: return "yaw";
-        case FlightAxis::PITCH: return "pitch";
-    }
-    return "unknown";
-}
-
-/// Parse a string into FlightAxis. Returns false if the string is not a valid value.
-inline bool from_string(const char* str, FlightAxis& out) {
-    if (std::strcmp(str, "yaw") == 0) { out = FlightAxis::YAW; return true; }
-    if (std::strcmp(str, "pitch") == 0) { out = FlightAxis::PITCH; return true; }
-    return false;
-}
-
-/// How an action responds to its input.
-enum class ActionKind {
-    /// Active for as long as the input is held.
-    HOLD,
-    /// Fires once each time the input is pressed.
-    PRESS
-};
-
-/// Convert ActionKind to its string representation.
-inline const char* to_string(ActionKind value) {
-    switch (value) {
-        case ActionKind::HOLD: return "hold";
-        case ActionKind::PRESS: return "press";
-    }
-    return "unknown";
-}
-
-/// Parse a string into ActionKind. Returns false if the string is not a valid value.
-inline bool from_string(const char* str, ActionKind& out) {
-    if (std::strcmp(str, "hold") == 0) { out = ActionKind::HOLD; return true; }
-    if (std::strcmp(str, "press") == 0) { out = ActionKind::PRESS; return true; }
-    return false;
-}
 
 /// A device the player gives input with.
 enum class InputDevice {
@@ -193,6 +147,56 @@ inline const char* to_string(MouseButton value) {
 /// Parse a string into MouseButton. Returns false if the string is not a valid value.
 inline bool from_string(const char* str, MouseButton& out) {
     if (std::strcmp(str, "left") == 0) { out = MouseButton::LEFT; return true; }
+    return false;
+}
+
+/// Local axis requested by the sight.
+enum class FlightAxis {
+    YAW,
+    PITCH
+};
+
+/// Convert FlightAxis to its string representation.
+inline const char* to_string(FlightAxis value) {
+    switch (value) {
+        case FlightAxis::YAW: return "yaw";
+        case FlightAxis::PITCH: return "pitch";
+    }
+    return "unknown";
+}
+
+/// Parse a string into FlightAxis. Returns false if the string is not a valid value.
+inline bool from_string(const char* str, FlightAxis& out) {
+    if (std::strcmp(str, "yaw") == 0) { out = FlightAxis::YAW; return true; }
+    if (std::strcmp(str, "pitch") == 0) { out = FlightAxis::PITCH; return true; }
+    return false;
+}
+
+/// How an action responds to its input.
+enum class ActionKind {
+    /// Active for as long as the input is held.
+    HOLD,
+    /// Fires once each time the input is pressed.
+    PRESS,
+    /// Sets the absolute two-axis sight position.
+    POINT
+};
+
+/// Convert ActionKind to its string representation.
+inline const char* to_string(ActionKind value) {
+    switch (value) {
+        case ActionKind::HOLD: return "hold";
+        case ActionKind::PRESS: return "press";
+        case ActionKind::POINT: return "point";
+    }
+    return "unknown";
+}
+
+/// Parse a string into ActionKind. Returns false if the string is not a valid value.
+inline bool from_string(const char* str, ActionKind& out) {
+    if (std::strcmp(str, "hold") == 0) { out = ActionKind::HOLD; return true; }
+    if (std::strcmp(str, "press") == 0) { out = ActionKind::PRESS; return true; }
+    if (std::strcmp(str, "point") == 0) { out = ActionKind::POINT; return true; }
     return false;
 }
 
@@ -462,38 +466,40 @@ struct RaiderShipId {
 };
 
 
-/// Captured mouse displacement retained until moved or reset.
-struct MouseStick {
-    /// Rightward turn.
-    FlightAxis right;
-    /// Upward turn.
-    FlightAxis up;
-    /// Neutral radius in viewport pixels.
-    float neutral_px;
-    /// Radius for full steering in viewport pixels.
-    float full_px;
-};
-
-
-/// Something the player can ask the game to do.
-struct ControlAction {
-    /// Whether the action is held or pressed.
-    ActionKind kind;
-    /// The inputs that trigger the action. Any one of them is enough.
-    std::vector<Binding> bindings = {};
-    /// A unique identifier.
-    ControlActionId id;
-};
-
-
 /// One physical input on one device.
 struct Binding {
     /// The device the input is on.
     InputDevice device;
     /// The keyboard key. Set only for the keyboard.
     std::optional<PhysicalKey> key = std::nullopt;
+    /// Captured relative motion gain in viewport heights per input unit.
+    std::optional<float> relative_vh_per_unit = std::nullopt;
     /// The mouse button. Set only for the mouse.
     std::optional<MouseButton> button = std::nullopt;
+};
+
+
+/// Shared steering response independent of the input device.
+struct Steering {
+    /// Rightward turn.
+    FlightAxis right;
+    /// Upward turn.
+    FlightAxis up;
+    /// Neutral radius in viewport heights.
+    float neutral_vh;
+    /// Radius for full steering in viewport heights.
+    float full_vh;
+};
+
+
+/// Something the player can ask the game to do.
+struct ControlAction {
+    /// Whether the action is held, pressed or points the sight.
+    ActionKind kind;
+    /// The inputs that trigger the action. Any one of them is enough.
+    std::vector<Binding> bindings = {};
+    /// A unique identifier.
+    ControlActionId id;
 };
 
 
@@ -662,10 +668,10 @@ struct SessionRules {
 };
 
 
-/// The player's mouse stick and every digital action the game listens for.
+/// The shared steering response and every action the game listens for.
 struct ControlScheme {
-    /// Mouse steering retained between motion events, not saved across sessions.
-    MouseStick persistent_mouse;
+    /// Two-axis proportional steering in viewport-height units.
+    Steering steering;
     /// The input actions, each with its default bindings.
     std::vector<ControlAction> actions = {};
 };
@@ -690,7 +696,7 @@ struct CameraRig {
     Distance far_plane;
     /// Rate, per second, at which the camera closes the gap to its offset position (exponential smoothing). Greater than zero.
     float follow_rate;
-    /// Angular gap closing rate per second toward the cursor.
+    /// Exponential angular response toward the sight in inverse seconds, independent of the positional follow_rate.
     float look_rate;
 };
 

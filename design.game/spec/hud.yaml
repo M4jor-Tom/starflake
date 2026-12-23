@@ -30,7 +30,7 @@ readouts:
     text: "+"
   - id: controls_help
     anchor: bottom_center
-    text: "{binding:thrust}/{binding:reverse} thrust  ·  Mouse steer/aim  ·  \
+    text: "{binding:thrust}/{binding:reverse} thrust  ·  {binding:steer_aim} steer/aim  ·  \
       {binding:roll_left}/{binding:roll_right} roll  ·  \
       {binding:fire} fire  ·  {binding:next_target} next jump target  ·  {binding:jump} jump  ·  \
       {binding:pause} pause"

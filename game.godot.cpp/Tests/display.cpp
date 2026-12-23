@@ -60,7 +60,8 @@ void shipped_readouts() {
                              {"fire", "Space or click"},
                              {"next_target", "Tab"},
                              {"jump", "J"},
-                             {"pause", "Esc"}});
+                             {"pause", "Esc"},
+                             {"steer_aim", "Pointer"}});
     require(ids(sim::readouts(s)) == std::vector<std::string>{"system", "structure_hp", "fuel",
                                                               "jump_route_fuel_short", "counts",
                                                               "crosshair", "controls_help"},
@@ -72,7 +73,7 @@ void shipped_readouts() {
             "fuel short line");
     require(text(s, "counts") == "Asteroids 10  ·  Raiders 2  ·  Fuel pods 0", "counts line");
     require(text(s, "controls_help") ==
-                "W/S thrust  ·  Mouse steer/aim  ·  Q/E roll  ·  Space or click fire  ·  "
+                "W/S thrust  ·  Pointer steer/aim  ·  Q/E roll  ·  Space or click fire  ·  "
                 "Tab next jump target  ·  J jump  ·  Esc pause",
             "injected binding labels");
     s.pilot().fuel = model::Amount{60};
@@ -127,16 +128,17 @@ void numbers() {
 void labels_refresh() {
     auto s = fixture::start();
     s.pilot().fuel = model::Amount{60};
-    s.point({20, -10}, {1280, 720}, {});
+    s.point({20.f / 720, -10.f / 720});
     require(text(s, "jump_route_ready") == "Jump to Alpha Centauri: READY, press jump",
             "standalone prompts fall back to action names");
     const auto before = s;
     const auto rows = sim::readouts(s);
-    s.set_labels({{"jump", "First"}, {"fire", "Second or Third"}});
+    s.set_labels({{"jump", "First"}, {"fire", "Second or Third"}, {"steer_aim", "Aim-label"}});
     require(text(s, "jump_route_ready") == "Jump to Alpha Centauri: READY, press First",
             "updated route prompt");
     require(text(s, "controls_help").find("First jump") != std::string::npos &&
-                text(s, "controls_help").find("Second or Third fire") != std::string::npos,
+                text(s, "controls_help").find("Second or Third fire") != std::string::npos &&
+                text(s, "controls_help").find("Aim-label steer/aim") != std::string::npos,
             "updated help prompts");
     for (const auto &row : rows)
         if (row.id.value != "controls_help" && row.id.value != "jump_route_ready")

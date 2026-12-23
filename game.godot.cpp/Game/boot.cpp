@@ -12,6 +12,7 @@
 #include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/window.hpp>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <stdexcept>
 #include <string>
@@ -66,7 +67,7 @@ void deliver(const godot::Ref<godot::InputEvent> &event) {
 godot::Ref<godot::InputEventMouseMotion> mouse_motion(godot::Vector2 delta) {
     godot::Ref<godot::InputEventMouseMotion> event;
     event.instantiate();
-    event->set_relative(delta);
+    event->set_relative(delta * 2); // screen-relative motion must ignore content scaling
     event->set_screen_relative(delta);
     return event;
 }
@@ -76,13 +77,39 @@ void move_mouse(godot::Vector2 delta) { deliver(mouse_motion(delta)); }
 void reverse_at_edge(const sim::Session &s) {
     move_mouse({10000, 0});
     const auto edge = s.crosshair();
-    check(edge.x > 20 && edge.x < 10000, "the sight reached the right edge");
+    const auto gain =
+        action(s.spec().controls, "steer_aim")->bindings.front().relative_vh_per_unit.value();
+    check(edge.x > 20 * gain && edge.x < 10000 * gain, "the sight reached the right edge");
     auto *input = godot::Input::get_singleton();
     input->parse_input_event(mouse_motion({20, 0}));
     input->parse_input_event(mouse_motion({-20, 0}));
     input->flush_buffered_events();
-    check(s.crosshair() == edge - godot::Vector2(20, 0), "queued reversal moves in from the edge");
-    move_mouse(-s.crosshair());
+    check(s.crosshair().is_equal_approx(edge - godot::Vector2(20 * gain, 0)),
+          "queued reversal moves in from the edge");
+    move_mouse(-s.crosshair() / gain);
+}
+
+void resize_sight(const sim::Session &source) {
+    auto probe = source;
+    probe.point({0.2f, -0.3f});
+    const auto offset = probe.crosshair();
+    const auto ray = probe.aim_direction();
+    FlightInput input;
+    for (const godot::Vector2 viewport : {godot::Vector2{0, 720},
+                                          {1280, 0},
+                                          {-1, 720},
+                                          {std::numeric_limits<float>::infinity(), 720},
+                                          {1280, std::numeric_limits<float>::quiet_NaN()}}) {
+        input.resize(probe, viewport, {});
+        input.event(mouse_motion({20, 0}), probe, viewport, {});
+        check(probe.crosshair() == offset && probe.aim_direction() == ray,
+              "transient invalid viewport preserves the sight and ray");
+    }
+    probe.paused = true;
+    input.resize(probe, {800, 600}, {10, 12});
+    check(probe.crosshair() == offset, "paused resize preserves a fitting sight");
+    input.resize(probe, {20, 24}, {10, 12});
+    check(probe.crosshair() == godot::Vector2{}, "no room centres the paused sight");
 }
 
 godot::Ref<godot::InputEventKey> keyboard(godot::Key code, bool pressed, bool echo = false) {
@@ -234,10 +261,12 @@ void sight_ray(const sim::Session &s, const View &view, const Overlay &overlay,
     const auto center = root.get_viewport()->get_visible_rect().get_center();
     const auto limit = (root.get_viewport()->get_visible_rect().size * 0.5f - overlay.sight_inset())
                            .max(godot::Vector2{});
-    const auto offset = s.crosshair().abs();
+    const auto offset = s.crosshair().abs() * root.get_viewport()->get_visible_rect().size.y;
     check(offset.x <= limit.x + 1 && offset.y <= limit.y + 1,
           "the sight outline stays inside the viewport");
-    check(pixel.distance_to(center + s.crosshair()) <= 1, "HUD follows cursor");
+    check(pixel.distance_to(center +
+                            s.crosshair() * root.get_viewport()->get_visible_rect().size.y) <= 1,
+          "HUD follows cursor");
     check(view.camera()->project_ray_normal(pixel).distance_to(s.aim_direction()) < 0.004f,
           "camera ray goes through sight");
 }
@@ -324,6 +353,7 @@ bool Boot::tick(const sim::Session &s, const View &view, const Overlay &overlay,
     sight_ray(s, view, overlay, root);
     if (ticks_ == 1) {
         names(s);
+        resize_sight(s);
         if (headless()) // the default 64 px window clamps the turn probe before it can recenter
             root.get_window()->set_size({1280, 720});
     }
@@ -376,9 +406,10 @@ void Boot::turn(const sim::Session &s, int phase) {
         const auto camera = s.camera;
         move_mouse({84, -84});
         check(!s.aim_direction().is_equal_approx(aim), "mouse motion moves aim before a tick");
-        check(s.crosshair() == godot::Vector2(84, -84),
-              "mouse travel is in viewport pixels (actual " + std::to_string(s.crosshair().x) +
-                  ", " + std::to_string(s.crosshair().y) + ")");
+        const auto gain =
+            action(s.spec().controls, "steer_aim")->bindings.front().relative_vh_per_unit.value();
+        check(s.crosshair().is_equal_approx(godot::Vector2(84, -84) * gain),
+              "mouse travel uses the loaded viewport-height gain");
         check(sim::rotation(s.pilot()) == facing && sim::vec(s.pilot().position) == position,
               "aim moves before the ship");
         check(s.camera.rotation == camera.rotation && s.camera.position == camera.position,

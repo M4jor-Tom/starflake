@@ -81,11 +81,13 @@ godot::Key key(model::PhysicalKey physical) {
 sim::Labels bind_inputs(const model::ControlScheme &controls) {
     auto *map = godot::InputMap::get_singleton();
     for (const auto &action : controls.actions)
-        if (map->has_action(action_name(action)))
+        if (action.kind != model::ActionKind::POINT && map->has_action(action_name(action)))
             throw std::invalid_argument("controls.json: input action '" + action.id.value +
                                         "' already exists");
     try {
         for (const auto &action : controls.actions) {
+            if (action.kind == model::ActionKind::POINT)
+                continue;
             map->add_action(action_name(action));
             for (const auto &binding : action.bindings)
                 map->action_add_event(action_name(action), configured(binding));
@@ -100,7 +102,7 @@ sim::Labels bind_inputs(const model::ControlScheme &controls) {
 void unbind_inputs(const model::ControlScheme &controls) {
     auto *map = godot::InputMap::get_singleton();
     for (const auto &action : controls.actions)
-        if (map->has_action(action_name(action)))
+        if (action.kind != model::ActionKind::POINT && map->has_action(action_name(action)))
             map->erase_action(action_name(action));
 }
 
@@ -166,7 +168,12 @@ bool FlightInput::event(const godot::Ref<godot::InputEvent> &event, sim::Session
     const bool paused = s.paused;
     const godot::Ref<godot::InputEventMouseMotion> motion = event;
     if (motion.is_valid() && !paused) {
-        s.point(motion->get_relative(), viewport, inset);
+        if (!viewport.is_finite() || viewport.x <= 0 || viewport.y <= 0)
+            return false;
+        const auto *aim = action(s.spec().controls, "steer_aim");
+        const auto gain = aim->bindings.front().relative_vh_per_unit.value();
+        s.point(relative_sight(s.crosshair(), motion->get_screen_relative(), gain,
+                               sight_limit(viewport, inset)));
         return true;
     }
     if (!paused)
@@ -176,6 +183,11 @@ bool FlightInput::event(const godot::Ref<godot::InputEvent> &event, sim::Session
     if (paused != s.paused)
         capture(!s.paused);
     return true;
+}
+
+void FlightInput::resize(sim::Session &s, godot::Vector2 viewport, godot::Vector2 inset) {
+    if (viewport.is_finite() && viewport.x > 0 && viewport.y > 0)
+        s.fit(sight_limit(viewport, inset));
 }
 
 sim::Intent FlightInput::sample(const model::ControlScheme &controls) const {

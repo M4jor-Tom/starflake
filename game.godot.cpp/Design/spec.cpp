@@ -94,26 +94,45 @@ std::vector<T> rows(const Json &j, const std::string &key, const std::string &pa
     }
     return result;
 }
+float motion_gain(const Json &value, const std::string &path) {
+    const std::string key = "relative_vh_per_unit";
+    const auto slot = field(path, key);
+    const auto &gain = required(value, key, path);
+    if (real(gain, slot) <= 0)
+        throw std::invalid_argument(slot + ": must be positive: " + gain.dump());
+    const auto result = json_read::number(gain, slot);
+    if (result <= 0)
+        throw std::invalid_argument(slot + ": must remain positive as float");
+    return result;
+}
 Binding binding(const Json &value, const std::string &path) {
-    only(value, path, {"device", "key", "button"});
+    only(value, path, {"device", "key", "button", "relative_vh_per_unit"});
     Binding result{};
     result.device = choice<InputDevice>(value, "device", path);
-    const auto key = value.find("key"), button = value.find("button");
-    if (key != value.end() && !key->is_null())
-        result.key = enumeration<PhysicalKey>(*key, field(path, "key"));
-    if (button != value.end() && !button->is_null())
-        result.button = enumeration<MouseButton>(*button, field(path, "button"));
+    if (value.contains("key"))
+        result.key = choice<PhysicalKey>(value, "key", path);
+    if (value.contains("button"))
+        result.button = choice<MouseButton>(value, "button", path);
+    if (value.contains("relative_vh_per_unit"))
+        result.relative_vh_per_unit = motion_gain(value, path);
     if (result.device == InputDevice::KEYBOARD) {
         if (!result.key)
             throw std::invalid_argument(field(path, "key") + ": required for keyboard");
         if (result.button)
             throw std::invalid_argument(field(path, "button") + ": forbidden for keyboard");
-    } else {
-        if (!result.button)
-            throw std::invalid_argument(field(path, "button") + ": required for mouse");
-        if (result.key)
-            throw std::invalid_argument(field(path, "key") + ": forbidden for mouse");
+        if (result.relative_vh_per_unit)
+            throw std::invalid_argument(field(path, "relative_vh_per_unit") +
+                                        ": forbidden for keyboard");
+        return result;
     }
+    if (result.key)
+        throw std::invalid_argument(field(path, "key") + ": forbidden for mouse");
+    if (!result.button && !result.relative_vh_per_unit)
+        throw std::invalid_argument(field(path, "button") + " or " +
+                                    field(path, "relative_vh_per_unit") + ": required for mouse");
+    if (result.button && result.relative_vh_per_unit)
+        throw std::invalid_argument(field(path, "relative_vh_per_unit") +
+                                    ": forbidden with button");
     return result;
 }
 std::vector<Binding> bindings(const Json &j, const std::string &path) {
@@ -124,19 +143,19 @@ std::vector<Binding> bindings(const Json &j, const std::string &path) {
     return result;
 }
 ControlScheme controls(const Json &root) {
-    only(root, "", {"persistent_mouse", "actions"});
+    only(root, "", {"steering", "actions"});
     ControlScheme result{};
-    const std::string path = "persistent_mouse", root_path;
+    const std::string path = "steering", root_path;
     const auto &stick = required(root, path, root_path);
-    const std::string neutral_key = "neutral_px";
-    only(stick, path, {"right", "up", neutral_key, "full_px"});
+    const std::string neutral_key = "neutral_vh";
+    only(stick, path, {"right", "up", neutral_key, "full_vh"});
     const auto &neutral = required(stick, neutral_key, path);
     const auto neutral_path = field(path, neutral_key);
     if (real(neutral, neutral_path) < 0)
         throw std::invalid_argument(neutral_path + " must be non-negative: " + neutral.dump());
-    result.persistent_mouse = {
-        choice<FlightAxis>(stick, "right", path), choice<FlightAxis>(stick, "up", path),
-        json_read::number(neutral, neutral_path), scalar(stick, "full_px", path)};
+    result.steering = {choice<FlightAxis>(stick, "right", path),
+                       choice<FlightAxis>(stick, "up", path),
+                       json_read::number(neutral, neutral_path), scalar(stick, "full_vh", path)};
     result.actions = rows<ControlAction>(
         root, "actions", "", [](const Json &j, ControlAction &row, const std::string &path) {
             only(j, path, {"id", "kind", "bindings"});

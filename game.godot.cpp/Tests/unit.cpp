@@ -1,6 +1,7 @@
 #include "Design/play.hpp"
 #include "Sim/combat.hpp"
 #include "Tests/require.hpp"
+#include <algorithm>
 #include <array>
 #include <iostream>
 #include <limits>
@@ -16,14 +17,24 @@ const std::array<std::string_view, 3> presses = {"next_target", "jump", "pause"}
 
 ControlScheme scheme() {
     ControlScheme result{};
-    result.persistent_mouse = {FlightAxis::YAW, FlightAxis::PITCH, 8, 160};
+    result.steering.right = FlightAxis::YAW;
+    result.steering.up = FlightAxis::PITCH;
+    result.steering.neutral_vh = 1.f / 90;
+    result.steering.full_vh = 2.f / 9;
     auto add = [&](std::string_view id, ActionKind kind, PhysicalKey key) {
         ControlAction action{};
         action.id.value = id;
         action.kind = kind;
-        action.bindings.push_back(Binding{InputDevice::KEYBOARD, key, std::nullopt});
-        if (id == "fire")
-            action.bindings.push_back(Binding{InputDevice::MOUSE, std::nullopt, MouseButton::LEFT});
+        Binding binding{};
+        binding.device = InputDevice::KEYBOARD;
+        binding.key = key;
+        action.bindings.push_back(binding);
+        if (id == "fire") {
+            binding = {};
+            binding.device = InputDevice::MOUSE;
+            binding.button = MouseButton::LEFT;
+            action.bindings.push_back(binding);
+        }
         result.actions.push_back(std::move(action));
     };
     constexpr std::array<PhysicalKey, 8> keys = {
@@ -34,6 +45,14 @@ ControlScheme scheme() {
         add(id, ActionKind::HOLD, keys[index++]);
     for (const auto id : presses)
         add(id, ActionKind::PRESS, keys[index++]);
+    ControlAction aim{};
+    aim.id.value = "steer_aim";
+    aim.kind = ActionKind::POINT;
+    Binding motion{};
+    motion.device = InputDevice::MOUSE;
+    motion.relative_vh_per_unit = 1.f / 720;
+    aim.bindings.push_back(motion);
+    result.actions.push_back(aim);
     return result;
 }
 void rejects(const ControlScheme &controls, std::string_view diagnostic) {
@@ -88,36 +107,53 @@ void cooldowns() {
 void controls() {
     const auto valid = scheme();
     validate_controls(valid);
+    for (const auto *id : {"pause", "steer_aim"}) {
+        auto edited = valid;
+        edited.actions.erase(std::remove_if(edited.actions.begin(), edited.actions.end(),
+                                            [&](const auto &row) { return row.id.value == id; }),
+                             edited.actions.end());
+        rejects(edited, id);
+    }
     auto edited = valid;
-    edited.actions.pop_back();
-    rejects(edited, "pause");
-    edited = valid;
     edited.actions[0].kind = ActionKind::PRESS;
     rejects(edited, "thrust");
     edited = valid;
     edited.actions[0].bindings.clear();
     rejects(edited, "thrust");
+    edited = valid;
+    for (auto &row : edited.actions)
+        if (row.id.value == "steer_aim")
+            row.bindings = action(valid, "thrust")->bindings;
+    rejects(edited, "steer_aim");
+    edited = valid;
+    edited.actions.front().bindings = action(valid, "steer_aim")->bindings;
+    rejects(edited, "thrust");
+    edited = valid;
+    for (auto &row : edited.actions)
+        if (row.id.value == "steer_aim")
+            row.bindings.front().relative_vh_per_unit = 0;
+    rejects(edited, "steer_aim");
 }
-void mouse_stick() {
+void steering() {
     auto edited = scheme();
-    edited.persistent_mouse.neutral_px = 0;
+    edited.steering.neutral_vh = 0;
     validate_controls(edited);
     edited = scheme();
-    edited.persistent_mouse.full_px = 128;
+    edited.steering.full_vh = 128.f / 720;
     validate_controls(edited);
     edited = scheme();
-    edited.persistent_mouse.neutral_px = std::numeric_limits<float>::quiet_NaN();
-    rejects(edited, "persistent_mouse.neutral_px");
+    edited.steering.neutral_vh = std::numeric_limits<float>::quiet_NaN();
+    rejects(edited, "steering.neutral_vh");
     edited = scheme();
-    edited.persistent_mouse.full_px = std::numeric_limits<float>::infinity();
-    rejects(edited, "persistent_mouse.full_px");
+    edited.steering.full_vh = std::numeric_limits<float>::infinity();
+    rejects(edited, "steering.full_vh");
 }
 } // namespace
 
 int main() {
     cooldowns();
     controls();
-    mouse_stick();
+    steering();
     text_templates();
     std::cout << "unit: playable validation and templates passed\n";
 }

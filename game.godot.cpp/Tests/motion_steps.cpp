@@ -36,7 +36,7 @@ void hold_none(World &w, M m) {
 void turn_only(World &w, M m) {
     holdable(w, {m[1].str(), m[2].str()});
     w.act();
-    w.game().point({-120, -120}, {1280, 720}, {});
+    w.game().point({-120.f / 720, -120.f / 720});
     w.ticks(15, {});
 }
 
@@ -158,7 +158,8 @@ void flight_rules(Rules &r) {
 void cursor_rules(Rules &r) {
     add(r, "", "Action", R"(the player moves the mouse (\d+) pixels right)", [](World &w, M m) {
         w.act();
-        w.game().point({static_cast<float>(num(m[1])), 0}, {1280, 720}, {});
+        w.game().point(w.game().crosshair() +
+                       godot::Vector2{static_cast<float>(num(m[1])) / 720, 0});
     });
     add(r, "", "Action", R"(the mouse stays still for (\d+) ticks)", [](World &w, M m) {
         w.act();
@@ -166,7 +167,7 @@ void cursor_rules(Rules &r) {
     });
     add(r, "", "Action", "the player centres the crosshair", [](World &w, M) {
         w.act();
-        w.game().point(-w.game().crosshair(), {1280, 720}, {});
+        w.game().point({});
     });
     add(r, "", "Outcome", R"(the ship holds its heading for (\d+) ticks)", [](World &w, M m) {
         const auto facing = sim::rotation(w.game().pilot());
@@ -184,8 +185,8 @@ void cursor_rules(Rules &r) {
             const godot::Vector2 axis{
                 static_cast<float>(d == "right") - static_cast<float>(d == "left"),
                 static_cast<float>(d == "down") - static_cast<float>(d == "up")};
-            const auto full = static_cast<float>(w.number("controls.persistent_mouse.full_px"));
-            w.game().point(axis * full - w.game().crosshair(), {1280, 720}, {});
+            const auto full = static_cast<float>(w.number("controls.steering.full_vh"));
+            w.game().point(axis * full);
             w.ticks(60, {});
         });
 }
@@ -341,9 +342,9 @@ void camera_rules(Rules &r) {
         });
     add(r, "", "Action", "the ship moves or turns", [](World &w, M) {
         w.act();
-        w.game().point({-120, -120}, {1280, 720}, {});
+        w.game().point({-120.f / 720, -120.f / 720});
         w.ticks(30, sim::held_intent({"thrust"}));
-        w.game().point(-w.game().crosshair(), {1280, 720}, {});
+        w.game().point({});
         w.ticks(30, sim::held_intent({"reverse", "roll_right"}));
     });
     add(r, "", "Outcome",

@@ -43,7 +43,9 @@ class Session {
     const Spec &spec() const;
     const Labels &labels() const;
     void set_labels(Labels labels);
-    void point(godot::Vector2 delta, godot::Vector2 viewport, godot::Vector2 inset);
+    void point(godot::Vector2 offset);
+    void fit(godot::Vector2 limit);
+    // Viewport heights on both axes: x right, y down.
     godot::Vector2 crosshair() const;
     V aim_direction() const;
     void press(std::string_view action);
@@ -72,7 +74,6 @@ class Session {
     Labels labels_;
     std::map<std::pair<std::string, std::size_t>, double> cooldowns_;
     godot::Vector2 cursor_{};
-    float height_ = 1;
     Q lead_{0, 0, 0, 1};
 
     enum class Target { none, asteroid, raider, pilot };

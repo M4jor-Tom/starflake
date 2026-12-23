@@ -83,32 +83,33 @@ const Labels &Session::labels() const { return labels_; }
 
 void Session::set_labels(Labels labels) { labels_ = std::move(labels); }
 
-void Session::point(godot::Vector2 delta, godot::Vector2 viewport, godot::Vector2 inset) {
-    if (quit || (paused && delta != godot::Vector2{}) || viewport.x <= 0 || viewport.y <= 0 ||
-        !delta.is_finite())
-        return;
-    height_ = viewport.y;
-    const auto limit = (viewport * 0.5f - inset).max(godot::Vector2{});
-    cursor_ = (cursor_ + delta).clamp(-limit, limit);
+void Session::point(godot::Vector2 offset) {
+    if (!paused && !quit && offset.is_finite())
+        cursor_ = offset;
+}
+
+void Session::fit(godot::Vector2 limit) {
+    if (!quit && limit.is_finite() && limit.x >= 0 && limit.y >= 0)
+        cursor_ = cursor_.clamp(-limit, limit);
 }
 
 godot::Vector2 Session::crosshair() const { return cursor_; }
 
 V Session::local_ray() const {
     const auto radians = godot::Math::deg_to_rad(spec_.camera.fov_degrees);
-    const float scale = 2 * std::tan(radians * 0.5f) / height_;
+    const float scale = 2 * std::tan(radians * 0.5f);
     return V{cursor_.x * scale, -cursor_.y * scale, -1}.normalized();
 }
 
 V Session::aim_direction() const { return camera.rotation.xform(local_ray()); }
 
 V Session::steering() const {
-    const auto &stick = spec_.controls.persistent_mouse;
+    const auto &stick = spec_.controls.steering;
     const float radius = cursor_.length();
-    if (radius <= stick.neutral_px)
+    if (radius <= stick.neutral_vh)
         return {};
     const float amount =
-        std::min(1.0f, (radius - stick.neutral_px) / (stick.full_px - stick.neutral_px));
+        std::min(1.0f, (radius - stick.neutral_vh) / (stick.full_vh - stick.neutral_vh));
     return V{-cursor_.y, -cursor_.x, 0} * (amount / radius);
 }
 

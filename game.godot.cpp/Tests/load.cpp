@@ -451,10 +451,10 @@ void playable_numeric_contracts(const Documents &files, const Catalog &catalog) 
     using Case = std::tuple<std::string_view, std::string_view, double, std::string_view,
                             std::string_view, std::string_view>;
     const std::vector<Case> invalid = {
-        {"controls", "/persistent_mouse/neutral_px", -1, "controls", "neutral_px", "-1"},
-        {"controls", "/persistent_mouse/neutral_px", -1e-50, "controls", "neutral_px", "-1e-50"},
-        {"controls", "/persistent_mouse/full_px", 8, "controls", "full_px", "8"},
-        {"controls", "/persistent_mouse/full_px", 0, "controls", "full_px", "0"},
+        {"controls", "/steering/neutral_vh", -1, "controls", "neutral_vh", "-1"},
+        {"controls", "/steering/neutral_vh", -1e-50, "controls", "neutral_vh", "-1e-50"},
+        {"controls", "/steering/full_vh", 0.0078125, "controls", "full_vh", "0.0078125"},
+        {"controls", "/steering/full_vh", 0, "controls", "full_vh", "0"},
         {"tuning", "/flight/ship_hit_radius", -1, "tuning", "ship_hit_radius", "-1"},
         {"camera", "/fov_degrees", 200, "camera", "fov_degrees", "200"},
         {"camera", "/follow_rate", 0, "camera", "follow_rate", "0"},
@@ -481,14 +481,29 @@ void playable_numeric_contracts(const Documents &files, const Catalog &catalog) 
           {"hud", "/message_duration_seconds"}})
         validate_play(load_spec(edit_play_field(files, document, pointer, 0), catalog));
     const auto zero_neutral =
-        load_spec(edit_play_field(files, "controls", "/persistent_mouse/neutral_px", 0), catalog);
+        load_spec(edit_play_field(files, "controls", "/steering/neutral_vh", 0), catalog);
     validate_play(zero_neutral);
-    check(zero_neutral.controls.persistent_mouse.neutral_px == 0);
+    check(zero_neutral.controls.steering.neutral_vh == 0);
     const auto shorter_full =
-        load_spec(edit_play_field(files, "controls", "/persistent_mouse/full_px", 128), catalog);
+        load_spec(edit_play_field(files, "controls", "/steering/full_vh", 128.0 / 720), catalog);
     validate_play(shorter_full);
-    check(shorter_full.controls.persistent_mouse.full_px == 128);
+    check(shorter_full.controls.steering.full_vh == 128.f / 720);
 
+    auto rounded = edit_play_field(files, "controls", "/steering/neutral_vh", 0.2);
+    rounded = edit_play_field(rounded, "controls", "/steering/full_vh", 0.2000000001);
+    bad_play(catalog, rounded, "controls", {"steering.full_vh"});
+    for (const auto *pointer : {"/steering/neutral_vh", "/steering/full_vh",
+                                "/actions/8/bindings/0/relative_vh_per_unit"})
+        bad_play(catalog, edit_play_field(files, "controls", pointer, 1e39), "controls",
+                 {"float range"});
+    bad_play(catalog,
+             edit_play_field(files, "controls", "/actions/8/bindings/0",
+                             {{"device", "mouse"}, {"button", "left"}}),
+             "controls", {"steer_aim", "relative_vh_per_unit"});
+    bad_play(catalog,
+             edit_play_field(files, "controls", "/actions/0/bindings/0",
+                             {{"device", "mouse"}, {"relative_vh_per_unit", 0.001}}),
+             "controls", {"thrust", "relative_vh_per_unit"});
     auto infinite_look = load_spec(files, catalog);
     infinite_look.camera.look_rate = std::numeric_limits<float>::infinity();
     try {
@@ -520,10 +535,10 @@ void playable_contracts(const Documents &files, const Catalog &catalog) {
         check(what.find("controls.json") != what.npos && what.find("jump") != what.npos &&
               what.find("hold") != what.npos);
     }
-    bad_play(catalog, edit_play_field(files, "controls", "/persistent_mouse/right", "pitch"),
-             "controls", {"persistent_mouse.right"});
-    bad_play(catalog, edit_play_field(files, "controls", "/persistent_mouse/up", "yaw"), "controls",
-             {"persistent_mouse.up"});
+    bad_play(catalog, edit_play_field(files, "controls", "/steering/right", "pitch"), "controls",
+             {"steering.right"});
+    bad_play(catalog, edit_play_field(files, "controls", "/steering/up", "yaw"), "controls",
+             {"steering.up"});
     bad_play(catalog, edit_play_field(files, "hud", "/readouts/0/text", "{warp}"), "hud",
              {"system", "warp"});
     bad_play(catalog, edit_play_field(files, "hud", "/readouts/0/text", "{binding:warp}"), "hud",

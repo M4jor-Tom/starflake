@@ -1,8 +1,8 @@
-persistent_mouse:
+steering:
   right: yaw
   up: pitch
-  neutral_px: 8
-  full_px: 160
+  neutral_vh: 0.011111111111111112
+  full_vh: 0.2222222222222222
 actions:
   - id: thrust
     kind: hold
@@ -30,3 +30,7 @@ actions:
   - id: pause
     kind: press
     bindings: [{device: keyboard, key: Escape}]
+  - id: steer_aim
+    kind: point
+    bindings:
+      - {device: mouse, relative_vh_per_unit: 0.001388888888888889}

@@ -169,6 +169,7 @@ void gone_afterwards(World &w, M) {
 
 void hud_rules(Rules &r) {
     add(r, "", "Context", "a running session", [](World &w, M) {
+        w.labels["steer_aim"] = "Active-aim";
         auto &ship = w.game().pilot();
         ship.structure.current_hp.value = ship.structure.max_hp.value - 12.4f;
         ship.fuel.value = 12.4f;
@@ -241,7 +242,7 @@ void crosshair_rules(Rules &r) {
             require(std::count_if(rows.begin(), rows.end(),
                                   [](const auto &v) { return v.id.value == "crosshair"; }) == 1,
                     "one sight");
-            require(w.game().crosshair() == godot::Vector2(static_cast<float>(num(m[1])), 0),
+            require(w.game().crosshair() == godot::Vector2(static_cast<float>(num(m[1])) / 720, 0),
                     "sight offset");
         });
     add(r, "", "Outcome", "the crosshair is centred", [](World &w, M) {
@@ -259,8 +260,8 @@ void crosshair_rules(Rules &r) {
         [](World &w, M) {
             const auto rows = sim::readouts(w.game());
             const auto *help = shown(rows, "controls_help");
-            require(help && has(help->text, "Mouse steer/aim") && !has(help->text, "A/D") &&
-                        !has(help->text, "↑"),
+            require(help && has(help->text, w.labels.at("steer_aim") + " steer/aim") &&
+                        !has(help->text, "A/D") && !has(help->text, "↑"),
                     "incorrect turn help");
         });
 }

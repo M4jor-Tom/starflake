@@ -25,6 +25,7 @@ class FlightInput {
     void capture(bool flight);
     bool event(const godot::Ref<godot::InputEvent> &event, sim::Session &session,
                godot::Vector2 viewport, godot::Vector2 inset);
+    void resize(sim::Session &session, godot::Vector2 viewport, godot::Vector2 inset);
     sim::Intent sample(const model::ControlScheme &controls) const;
 
   private:
