@@ -16,4 +16,5 @@ godot::Vector2 stick_sight(godot::Vector2 raw, const model::AimStick &binding, f
 float trigger_strength(float raw, float threshold);
 // Resolve every action's alternatives in binding order, without engine state.
 sim::Labels binding_labels(const model::ControlScheme &controls, const KeyLabels &layout);
+sim::Labels pad_labels(const model::ControlScheme &controls);
 } // namespace game

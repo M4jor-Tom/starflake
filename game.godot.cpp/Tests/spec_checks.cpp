@@ -69,6 +69,15 @@ void design_values(const Documents &files, const Catalog &catalog) {
     const auto *aim = action(spec.controls, "steer_aim");
     check(aim && aim->kind == ActionKind::POINT);
     check(aim->bindings[0].relative_vh_per_unit == 1.f / 720);
+    check(spec.controls.actions.size() == 12);
+    check(aim->bindings[1].stick->axes == StickAxes::RIGHT);
+    check(fire.bindings.at(1).pad_button == PadButton::LEFT_BUMPER);
+    check(fire.bindings.at(2).pad_button == PadButton::RIGHT_BUMPER);
+    for (const auto *id : {"menu_up", "menu_down", "menu_confirm"}) {
+        const auto *row = action(spec.controls, id);
+        check(row && row->kind == ActionKind::PRESS && row->bindings.size() == 1);
+        check(row->bindings.front().device == InputDevice::XBOX);
+    }
     check(spec.tuning.flight.drag_fraction == 0.5f);
     check(spec.tuning.flight.arrival_distance_fraction == 0.1f);
     check(spec.tuning.flight.ship_hit_radius.value == 12);
@@ -257,6 +266,11 @@ void enum_values(const Documents &files, const Catalog &catalog) {
              {"controls", "/steering/right", "steering.right"},
              {"controls", "/steering/up", "steering.up"},
              {"controls", "/actions/1/kind", "actions[1].kind"},
+             {"controls", "/actions/9/kind", "actions[9].kind"},
+             {"controls", "/actions/4/bindings/2/pad_button", "actions[4].bindings[2].pad_button"},
+             {"controls", "/actions/8/bindings/1/stick/axes", "actions[8].bindings[1].stick.axes"},
+             {"controls", "/actions/0/bindings/1/trigger/axis",
+              "actions[0].bindings[1].trigger.axis"},
              {"controls", "/actions/4/bindings/0/device", "actions[4].bindings[0].device"},
              {"controls", "/actions/1/bindings/0/key", "actions[1].bindings[0].key"},
              {"controls", "/actions/4/bindings/0/button", "actions[4].bindings[0].button"},
@@ -406,12 +420,6 @@ void xbox_bindings(const Documents &files, const Catalog &catalog) {
         if (binding.trigger) {
             check(binding.trigger->axis == TriggerAxis::LEFT);
             check(binding.trigger->threshold == 0.05f);
-        }
-        try {
-            validate_controls(spec.controls);
-            check(false);
-        } catch (const std::invalid_argument &error) {
-            check(std::string(error.what()).find("unsupported") != std::string::npos);
         }
         recursive_node(edited, catalog, "controls", root, payload, pointer, path);
         for (const auto &other : payloads)

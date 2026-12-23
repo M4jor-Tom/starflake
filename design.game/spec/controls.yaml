@@ -6,30 +6,56 @@ steering:
 actions:
   - id: thrust
     kind: hold
-    bindings: [{device: keyboard, key: KeyW}]
+    bindings:
+      - {device: keyboard, key: KeyW}
+      - {device: xbox, trigger: {axis: left, threshold: 0.05}}
   - id: reverse
     kind: hold
-    bindings: [{device: keyboard, key: KeyS}]
+    bindings:
+      - {device: keyboard, key: KeyS}
+      - {device: xbox, trigger: {axis: right, threshold: 0.05}}
   - id: roll_left
     kind: hold
-    bindings: [{device: keyboard, key: KeyQ}]
+    bindings:
+      - {device: keyboard, key: KeyQ}
+      - {device: xbox, pad_button: left_paddle}
   - id: roll_right
     kind: hold
-    bindings: [{device: keyboard, key: KeyE}]
+    bindings:
+      - {device: keyboard, key: KeyE}
+      - {device: xbox, pad_button: right_paddle}
   - id: fire
     kind: hold
     bindings:
       - {device: mouse, button: left}
+      - {device: xbox, pad_button: left_bumper}
+      - {device: xbox, pad_button: right_bumper}
   - id: next_target
     kind: press
-    bindings: [{device: keyboard, key: Tab}]
+    bindings:
+      - {device: keyboard, key: Tab}
+      - {device: xbox, pad_button: dpad_right}
   - id: jump
     kind: press
-    bindings: [{device: keyboard, key: KeyJ}]
+    bindings:
+      - {device: keyboard, key: KeyJ}
+      - {device: xbox, pad_button: dpad_up}
   - id: pause
     kind: press
-    bindings: [{device: keyboard, key: Escape}]
+    bindings:
+      - {device: keyboard, key: Escape}
+      - {device: xbox, pad_button: menu}
   - id: steer_aim
     kind: point
     bindings:
       - {device: mouse, relative_vh_per_unit: 0.001388888888888889}
+      - {device: xbox, stick: {axes: right, dead_zone: 0.15, full_at: 0.75}}
+  - id: menu_up
+    kind: press
+    bindings: [{device: xbox, pad_button: dpad_up}]
+  - id: menu_down
+    kind: press
+    bindings: [{device: xbox, pad_button: dpad_down}]
+  - id: menu_confirm
+    kind: press
+    bindings: [{device: xbox, pad_button: right_bumper}]
