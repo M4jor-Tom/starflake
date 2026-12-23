@@ -30,7 +30,8 @@ struct AsteroidId;
 struct FuelPodId;
 struct PilotShipId;
 struct RaiderShipId;
-struct Binding;
+struct AimStick;
+struct Trigger;
 struct Steering;
 struct ControlAction;
 struct FlightTuning;
@@ -48,6 +49,7 @@ struct DamageableComponent;
 struct GalaxyState;
 struct StarSystemState;
 struct SessionRules;
+struct Binding;
 struct ControlScheme;
 struct Tuning;
 struct CameraRig;
@@ -69,10 +71,92 @@ struct Ship;
 struct PilotShip;
 struct RaiderShip;
 
+/// Sticks used for absolute aim.
+enum class StickAxes {
+    RIGHT
+};
+
+/// Convert StickAxes to its string representation.
+inline const char* to_string(StickAxes value) {
+    switch (value) {
+        case StickAxes::RIGHT: return "right";
+    }
+    return "unknown";
+}
+
+/// Parse a string into StickAxes. Returns false if the string is not a valid value.
+inline bool from_string(const char* str, StickAxes& out) {
+    if (std::strcmp(str, "right") == 0) { out = StickAxes::RIGHT; return true; }
+    return false;
+}
+
+/// Triggers used for speed.
+enum class TriggerAxis {
+    LEFT,
+    RIGHT
+};
+
+/// Convert TriggerAxis to its string representation.
+inline const char* to_string(TriggerAxis value) {
+    switch (value) {
+        case TriggerAxis::LEFT: return "left";
+        case TriggerAxis::RIGHT: return "right";
+    }
+    return "unknown";
+}
+
+/// Parse a string into TriggerAxis. Returns false if the string is not a valid value.
+inline bool from_string(const char* str, TriggerAxis& out) {
+    if (std::strcmp(str, "left") == 0) { out = TriggerAxis::LEFT; return true; }
+    if (std::strcmp(str, "right") == 0) { out = TriggerAxis::RIGHT; return true; }
+    return false;
+}
+
+/// Distinct Xbox buttons used by flight or menus.
+enum class PadButton {
+    LEFT_BUMPER,
+    RIGHT_BUMPER,
+    LEFT_PADDLE,
+    RIGHT_PADDLE,
+    DPAD_RIGHT,
+    DPAD_UP,
+    DPAD_DOWN,
+    MENU
+};
+
+/// Convert PadButton to its string representation.
+inline const char* to_string(PadButton value) {
+    switch (value) {
+        case PadButton::LEFT_BUMPER: return "left_bumper";
+        case PadButton::RIGHT_BUMPER: return "right_bumper";
+        case PadButton::LEFT_PADDLE: return "left_paddle";
+        case PadButton::RIGHT_PADDLE: return "right_paddle";
+        case PadButton::DPAD_RIGHT: return "dpad_right";
+        case PadButton::DPAD_UP: return "dpad_up";
+        case PadButton::DPAD_DOWN: return "dpad_down";
+        case PadButton::MENU: return "menu";
+    }
+    return "unknown";
+}
+
+/// Parse a string into PadButton. Returns false if the string is not a valid value.
+inline bool from_string(const char* str, PadButton& out) {
+    if (std::strcmp(str, "left_bumper") == 0) { out = PadButton::LEFT_BUMPER; return true; }
+    if (std::strcmp(str, "right_bumper") == 0) { out = PadButton::RIGHT_BUMPER; return true; }
+    if (std::strcmp(str, "left_paddle") == 0) { out = PadButton::LEFT_PADDLE; return true; }
+    if (std::strcmp(str, "right_paddle") == 0) { out = PadButton::RIGHT_PADDLE; return true; }
+    if (std::strcmp(str, "dpad_right") == 0) { out = PadButton::DPAD_RIGHT; return true; }
+    if (std::strcmp(str, "dpad_up") == 0) { out = PadButton::DPAD_UP; return true; }
+    if (std::strcmp(str, "dpad_down") == 0) { out = PadButton::DPAD_DOWN; return true; }
+    if (std::strcmp(str, "menu") == 0) { out = PadButton::MENU; return true; }
+    return false;
+}
+
 /// A device the player gives input with.
 enum class InputDevice {
     KEYBOARD,
-    MOUSE
+    MOUSE,
+    XBOX
 };
 
 /// Convert InputDevice to its string representation.
@@ -80,6 +164,7 @@ inline const char* to_string(InputDevice value) {
     switch (value) {
         case InputDevice::KEYBOARD: return "keyboard";
         case InputDevice::MOUSE: return "mouse";
+        case InputDevice::XBOX: return "xbox";
     }
     return "unknown";
 }
@@ -88,6 +173,7 @@ inline const char* to_string(InputDevice value) {
 inline bool from_string(const char* str, InputDevice& out) {
     if (std::strcmp(str, "keyboard") == 0) { out = InputDevice::KEYBOARD; return true; }
     if (std::strcmp(str, "mouse") == 0) { out = InputDevice::MOUSE; return true; }
+    if (std::strcmp(str, "xbox") == 0) { out = InputDevice::XBOX; return true; }
     return false;
 }
 
@@ -466,16 +552,23 @@ struct RaiderShipId {
 };
 
 
-/// One physical input on one device.
-struct Binding {
-    /// The device the input is on.
-    InputDevice device;
-    /// The keyboard key. Set only for the keyboard.
-    std::optional<PhysicalKey> key = std::nullopt;
-    /// Captured relative motion gain in viewport heights per input unit.
-    std::optional<float> relative_vh_per_unit = std::nullopt;
-    /// The mouse button. Set only for the mouse.
-    std::optional<MouseButton> button = std::nullopt;
+/// Absolute sight input, calibrated in fractions of physical travel.
+struct AimStick {
+    /// The stick supplying aim.
+    StickAxes axes;
+    /// Radial drift rejection, strictly below full_at.
+    float dead_zone;
+    /// Physical travel reaching full steering, strictly below one.
+    float full_at;
+};
+
+
+/// A speed input, rescaled above its rest threshold.
+struct Trigger {
+    /// The trigger supplying the input.
+    TriggerAxis axis;
+    /// Rest threshold, strictly below one.
+    float threshold;
 };
 
 
@@ -665,6 +758,25 @@ struct SessionRules {
     ShipBlueprintId starting_ship_blueprint;
     /// The star system where new pilot ships appear. An identifier of the galaxy the game loads, which the game resolves.
     StarSystemId starting_system;
+};
+
+
+/// One physical input on one device.
+struct Binding {
+    /// The device the input is on.
+    InputDevice device;
+    /// The keyboard key. Set only for the keyboard.
+    std::optional<PhysicalKey> key = std::nullopt;
+    /// Captured relative motion gain in viewport heights per input unit.
+    std::optional<float> relative_vh_per_unit = std::nullopt;
+    /// The mouse button. Set only for the mouse.
+    std::optional<MouseButton> button = std::nullopt;
+    /// A digital Xbox control.
+    std::optional<PadButton> pad_button = std::nullopt;
+    /// Absolute right-stick aim calibration.
+    std::optional<AimStick> stick = std::nullopt;
+    /// Analogue trigger calibration.
+    std::optional<Trigger> trigger = std::nullopt;
 };
 
 

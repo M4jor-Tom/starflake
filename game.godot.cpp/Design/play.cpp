@@ -44,6 +44,9 @@ void validate_template(std::string_view text, std::string_view file, std::string
 
 void validate_motion(const ControlAction &row) {
     for (const auto &binding : row.bindings) {
+        reject(binding.device != InputDevice::XBOX && !binding.pad_button && !binding.stick &&
+                   !binding.trigger,
+               "controls", "unsupported gamepad binding for action '" + row.id.value + "'");
         const auto gain = binding.relative_vh_per_unit;
         if (row.kind == ActionKind::POINT)
             reject(binding.device == InputDevice::MOUSE && !binding.key && !binding.button &&

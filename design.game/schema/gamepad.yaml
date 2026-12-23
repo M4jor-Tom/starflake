@@ -1,0 +1,70 @@
+---
+id: https://w3id.org/M4jor-Tom/starflake-design/gamepad
+name: starflake-design-gamepad
+title: "Starflake design: gamepad"
+description: "The Xbox controls and their physical calibration."
+
+prefixes:
+  starflake_design: https://w3id.org/M4jor-Tom/starflake-design/
+  linkml: https://w3id.org/linkml/
+default_prefix: starflake_design
+default_range: string
+
+imports:
+  - linkml:types
+
+classes:
+  AimStick:
+    description: Absolute sight input, calibrated in fractions of physical travel.
+    attributes:
+      axes:
+        description: The stick supplying aim.
+        range: StickAxes
+        required: true
+      dead_zone:
+        description: Radial drift rejection, strictly below full_at.
+        range: float
+        required: true
+        minimum_value: 0
+        maximum_value: 1
+      full_at:
+        description: Physical travel reaching full steering, strictly below one.
+        range: float
+        required: true
+        minimum_value: 0
+        maximum_value: 1
+  Trigger:
+    description: A speed input, rescaled above its rest threshold.
+    attributes:
+      axis:
+        description: The trigger supplying the input.
+        range: TriggerAxis
+        required: true
+      threshold:
+        description: Rest threshold, strictly below one.
+        range: float
+        required: true
+        minimum_value: 0
+        maximum_value: 1
+
+enums:
+  StickAxes:
+    description: Sticks used for absolute aim.
+    permissible_values:
+      right:
+  TriggerAxis:
+    description: Triggers used for speed.
+    permissible_values:
+      left:
+      right:
+  PadButton:
+    description: Distinct Xbox buttons used by flight or menus.
+    permissible_values:
+      left_bumper:
+      right_bumper:
+      left_paddle:
+      right_paddle:
+      dpad_right:
+      dpad_up:
+      dpad_down:
+      menu:

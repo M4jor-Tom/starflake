@@ -1,4 +1,5 @@
 #include "Game/bindings.hpp"
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
@@ -61,6 +62,30 @@ godot::Vector2 relative_sight(godot::Vector2 from, godot::Vector2 delta, float g
         return from;
     const auto offset = from + delta * gain;
     return offset.is_finite() ? offset.clamp(-limit, limit) : from;
+}
+
+godot::Vector2 stick_sight(godot::Vector2 raw, const model::AimStick &binding, float full_vh,
+                           godot::Vector2 limit) {
+    const float d = binding.dead_zone, b = binding.full_at;
+    if (!raw.is_finite() || !limit.is_finite() || limit.x <= 0 || limit.y <= 0 ||
+        !std::isfinite(full_vh) || full_vh <= 0 || !std::isfinite(d) || !std::isfinite(b) ||
+        d < 0 || d >= b || b >= 1)
+        return {};
+    const double length = std::hypot(double(raw.x), double(raw.y));
+    if (length <= d || length == 0)
+        return {};
+    const godot::Vector2 dir{float(raw.x / length), float(raw.y / length)};
+    const float r = std::min(length, 1.0);
+    const float edge = 1.f / std::max(std::abs(dir.x) / limit.x, std::abs(dir.y) / limit.y);
+    const float full = std::min(full_vh, edge);
+    const float radius =
+        r <= b ? full * (r - d) / (b - d) : full + (edge - full) * (r - b) / (1.f - b);
+    return dir * radius;
+}
+float trigger_strength(float raw, float threshold) {
+    if (!std::isfinite(raw) || !std::isfinite(threshold) || threshold < 0 || threshold >= 1)
+        return 0;
+    return std::clamp((raw - threshold) / (1.f - threshold), 0.f, 1.f);
 }
 
 sim::Labels binding_labels(const model::ControlScheme &controls, const KeyLabels &layout) {

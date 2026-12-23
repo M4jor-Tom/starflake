@@ -13,6 +13,7 @@ default_range: string
 imports:
   - linkml:types
   - ../../ontology/src/starflake_ontology
+  - gamepad
 
 classes:
 
@@ -33,50 +34,87 @@ classes:
       button:
         description: The mouse button. Set only for the mouse.
         range: MouseButton
+      pad_button:
+        description: A digital Xbox control.
+        range: PadButton
+      stick:
+        description: Absolute right-stick aim calibration.
+        range: AimStick
+        inlined: true
+      trigger:
+        description: Analogue trigger calibration.
+        range: Trigger
+        inlined: true
     rules:
-      - description: A keyboard binding names a key and no button.
-        preconditions:
+      - preconditions:
           slot_conditions:
-            device:
-              equals_string: keyboard
+            device: { equals_string: keyboard }
         postconditions:
           slot_conditions:
-            key:
-              required: true
-            button:
-              value_presence: ABSENT
-      - description: A mouse binding has no keyboard key.
-        preconditions:
+            key: { required: true }
+      - preconditions:
           slot_conditions:
-            device:
-              equals_string: mouse
+            device: { equals_string: mouse }
+        postconditions:
+          any_of:
+            - slot_conditions:
+                button: { required: true }
+            - slot_conditions:
+                relative_vh_per_unit: { required: true }
+      - preconditions:
+          slot_conditions:
+            device: { equals_string: xbox }
+        postconditions:
+          any_of:
+            - slot_conditions:
+                pad_button: { required: true }
+            - slot_conditions:
+                stick: { required: true }
+            - slot_conditions:
+                trigger: { required: true }
+      - preconditions:
+          slot_conditions:
+            key: { value_presence: PRESENT }
         postconditions:
           slot_conditions:
-            key:
-              value_presence: ABSENT
-      - description: A mouse without motion names a button.
-        preconditions:
+            device: { equals_string: keyboard }
+      - preconditions:
+          slot_conditions:
+            button: { value_presence: PRESENT }
+        postconditions:
           slot_conditions:
             device: { equals_string: mouse }
             relative_vh_per_unit: { value_presence: ABSENT }
-        postconditions:
-          slot_conditions:
-            button: { required: true }
-      - description: Motion and button payloads cannot be combined.
-        preconditions:
+      - preconditions:
           slot_conditions:
             relative_vh_per_unit: { value_presence: PRESENT }
         postconditions:
           slot_conditions:
             device: { equals_string: mouse }
             button: { value_presence: ABSENT }
-      - description: A button cannot carry relative motion.
-        preconditions:
+      - preconditions:
           slot_conditions:
-            button: { value_presence: PRESENT }
+            pad_button: { value_presence: PRESENT }
+        postconditions:
+          all_of:
+            - slot_conditions:
+                device: { equals_string: xbox }
+                stick: { value_presence: ABSENT }
+            - slot_conditions:
+                trigger: { value_presence: ABSENT }
+      - preconditions:
+          slot_conditions:
+            stick: { value_presence: PRESENT }
         postconditions:
           slot_conditions:
-            relative_vh_per_unit: { value_presence: ABSENT }
+            device: { equals_string: xbox }
+            trigger: { value_presence: ABSENT }
+      - preconditions:
+          slot_conditions:
+            trigger: { value_presence: PRESENT }
+        postconditions:
+          slot_conditions:
+            device: { equals_string: xbox }
 
 enums:
 
@@ -85,6 +123,7 @@ enums:
     permissible_values:
       keyboard:
       mouse:
+      xbox:
 
   PhysicalKey:
     description: >-
