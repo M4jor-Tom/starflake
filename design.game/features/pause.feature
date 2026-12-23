@@ -36,10 +36,10 @@ Feature: Pause
 
   Scenario: Menu motion does not reach flight
     Given a running session
-    When the player moves the mouse 84 pixels right
+    When the player places the crosshair at half steering to the right
     And the player presses "pause"
-    And the player moves the mouse 84 pixels right
-    Then the single crosshair is 84 pixels right of centre
+    And the player places the crosshair at full steering to the right
+    Then the single crosshair is at half steering to the right
     When the player chooses "resume"
     Then the crosshair is centred
-    And the ship holds its heading for 6 ticks
+    And the ship holds its heading for 0.1 seconds

@@ -41,16 +41,18 @@ Feature: HUD
 
   Scenario: Prompts use the active bindings
     Given the active bindings have distinct labels
-    And the active fire action has two alternative labels
     Then the prompt for "jump" uses its active binding
     And the prompt for "fire" lists both active bindings
+    And the prompt for "steer_aim" uses its active binding
 
-  Scenario: One flight sight moves inside the neutral zone and beyond full steering
+  Scenario: Fine aim moves the sight without starting a turn
     Given a running session
-    When the player moves the mouse 6 pixels right
-    Then the single crosshair is 6 pixels right of centre
+    When the player places the crosshair at fine aim to the right
+    Then the single crosshair is at fine aim to the right
     And the requested aim is right of the still-forward camera and nose
-    And the controls help names mouse steering and aim instead of turn keys
-    When the player moves the mouse 314 pixels right
-    And the mouse stays still for 6 ticks
-    Then the single crosshair is 320 pixels right of centre
+
+  Scenario: The sight travels beyond full steering
+    Given a running session
+    When the player places the crosshair at twice full radius to the right
+    And the crosshair stays there for 0.1 seconds
+    Then the single crosshair is at twice full radius to the right

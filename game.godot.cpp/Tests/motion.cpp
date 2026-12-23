@@ -78,6 +78,21 @@ void cursor_checks() {
     centred.step(fixture::tick, sim::held_intent({"roll_left"}));
     require(sim::rotation(centred.pilot()).z > 0, "zero neutral radius suppresses centred roll");
 
+    auto inside_neutral = fixture::empty();
+    inside_neutral.point({7.f / 720, 0});
+    const auto centred_rotation = sim::rotation(inside_neutral.pilot());
+    inside_neutral.step(tick, {});
+    require(sim::rotation(inside_neutral.pilot()).is_equal_approx(centred_rotation),
+            "sight inside neutral turns");
+    auto full = fixture::empty();
+    full.point({2.f / 9, 0});
+    full.step(tick, {});
+    auto beyond_full = fixture::empty();
+    beyond_full.point({4.f / 9, 0});
+    beyond_full.step(tick, {});
+    require(sim::rotation(full.pilot()).is_equal_approx(sim::rotation(beyond_full.pilot())),
+            "steering beyond full is not saturated");
+
     auto radial = fixture::empty();
     radial.point({7.f / 720, -7.f / 720});
     radial.step(0.1, {});

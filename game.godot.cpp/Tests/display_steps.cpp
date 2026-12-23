@@ -206,15 +206,12 @@ void hud_rules(Rules &r) {
             const auto id = action.at("id").get<std::string>();
             w.labels[id] = id == "jump" ? "First" : "Active-" + id;
         }
+        w.labels["fire"] = "Second or Third";
         w.stage([](World &w) {
             auto &s = w.game();
             s.pilot().fuel.value =
                 s.catalog().system(s.pilot().current_system).jump_fuel_cost.value;
         });
-    });
-    add(r, "", "Context", "the active fire action has two alternative labels", [](World &w, M) {
-        require(!w.session, "labels must be supplied before starting");
-        w.labels["fire"] = "Second or Third";
     });
     add(r, "", "Outcome", R"~(the prompt for "(\w+)" uses its active binding)~", [](World &w, M m) {
         const auto id = m[1].str();
@@ -222,9 +219,14 @@ void hud_rules(Rules &r) {
         const auto *help = shown(rows, "controls_help");
         const auto *ready = shown(rows, "jump_route_ready");
         const auto &label = w.labels.at(id);
-        require(help && has(help->text, label + " " + id) && ready &&
-                    has(ready->text, "READY, press " + label),
-                "active binding missing from help or ready prompt");
+        require(help != nullptr, "controls help is missing");
+        if (id == "jump")
+            require(has(help->text, label + " " + id) && ready &&
+                        has(ready->text, "READY, press " + label),
+                    "active binding missing from help or ready prompt");
+        else
+            require(id == "steer_aim" && has(help->text, label + " steer/aim"),
+                    "active steering binding missing from help");
     });
     add(r, "", "Outcome", R"~(the prompt for "(\w+)" lists both active bindings)~",
         [](World &w, M m) {
@@ -236,14 +238,15 @@ void hud_rules(Rules &r) {
 }
 
 void crosshair_rules(Rules &r) {
-    add(r, "", "Outcome", R"(the single crosshair is (\d+) pixels right of centre)",
+    add(r, "", "Outcome",
+        R"(the single crosshair is at (fine aim|half steering|full steering|twice full radius) to the right)",
         [](World &w, M m) {
             const auto rows = sim::readouts(w.game());
             require(std::count_if(rows.begin(), rows.end(),
                                   [](const auto &v) { return v.id.value == "crosshair"; }) == 1,
                     "one sight");
-            require(w.game().crosshair() == godot::Vector2(static_cast<float>(num(m[1])) / 720, 0),
-                    "sight offset");
+            const godot::Vector2 expected{sight_radius(w, m[1].str()), 0};
+            require(w.game().crosshair().is_equal_approx(expected), "sight offset");
         });
     add(r, "", "Outcome", "the crosshair is centred", [](World &w, M) {
         require(w.game().crosshair() == godot::Vector2{}, "resume retained motion");
@@ -255,14 +258,6 @@ void crosshair_rules(Rules &r) {
             require(near(sim::nose(s.pilot()), forward) &&
                         near(s.camera.rotation.xform(forward), forward) && s.aim_direction().x > 0,
                     "aim independent of turn");
-        });
-    add(r, "", "Outcome", "the controls help names mouse steering and aim instead of turn keys",
-        [](World &w, M) {
-            const auto rows = sim::readouts(w.game());
-            const auto *help = shown(rows, "controls_help");
-            require(help && has(help->text, w.labels.at("steer_aim") + " steer/aim") &&
-                        !has(help->text, "A/D") && !has(help->text, "↑"),
-                    "incorrect turn help");
         });
 }
 

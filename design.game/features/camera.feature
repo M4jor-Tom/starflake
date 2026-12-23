@@ -24,8 +24,8 @@ Feature: Camera
 
   Scenario: The view turns ahead of the ship
     Given a running session
-    When the player moves the mouse 160 pixels right
-    And the mouse stays still for 6 ticks
+    When the player places the crosshair at full steering to the right
+    And the crosshair stays there for 0.1 seconds
     Then the ship has turned right by 0.18 radians
     And the camera has turned right by 0.391 radians
     And the requested aim is right of the camera centre line

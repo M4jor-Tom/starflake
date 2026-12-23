@@ -127,6 +127,13 @@ def test_features(name):
     assert scenario_count(text) >= SCENARIOS[name]
 
 
+@pytest.mark.parametrize("name", ["camera", "flight", "hud", "pause"])
+def test_flight_examples_are_device_neutral(name):
+    text = (ROOT / "features" / f"{name}.feature").read_text()
+    physical = r"\b(mouse|keyboard|pixels?|ticks?|gamepad)\b"
+    assert not re.search(physical, text, re.I)
+
+
 def test_every_feature_file_is_checked():
     assert {path.stem for path in (ROOT / "features").glob("*.feature")} == set(
         SCENARIOS

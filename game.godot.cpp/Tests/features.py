@@ -35,7 +35,7 @@ INVENTORY = {
     "destruction.feature": (2, 8),
     "fuel_scoop.feature": (5, 38),
     "raider_ai.feature": (6, 36),
-    "hud.feature": (9, 36),
+    "hud.feature": (10, 36),
     "pause.feature": (6, 31),
 }
 ROLE_TOTALS = {"Context": 93, "Action": 92, "Outcome": 148}

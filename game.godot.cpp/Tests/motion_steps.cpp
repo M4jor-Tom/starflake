@@ -2,6 +2,7 @@
 #include "Tests/steps.hpp"
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -156,27 +157,32 @@ void flight_rules(Rules &r) {
 }
 
 void cursor_rules(Rules &r) {
-    add(r, "", "Action", R"(the player moves the mouse (\d+) pixels right)", [](World &w, M m) {
-        w.act();
-        w.game().point(w.game().crosshair() +
-                       godot::Vector2{static_cast<float>(num(m[1])) / 720, 0});
-    });
-    add(r, "", "Action", R"(the mouse stays still for (\d+) ticks)", [](World &w, M m) {
-        w.act();
-        w.ticks(static_cast<int>(num(m[1])), {});
-    });
+    add(r, "", "Action",
+        R"(the player places the crosshair at (fine aim|half steering|full steering|twice full radius) to the right)",
+        [](World &w, M m) {
+            w.act();
+            w.game().point({sight_radius(w, m[1].str()), 0});
+        });
+    add(r, "", "Action", R"(the crosshair stays there for (\d+(?:\.\d+)?) seconds?)",
+        [](World &w, M m) {
+            w.act();
+            w.ticks(static_cast<int>(std::lround(num(m[1]) / World::dt)), {});
+        });
     add(r, "", "Action", "the player centres the crosshair", [](World &w, M) {
         w.act();
         w.game().point({});
     });
-    add(r, "", "Outcome", R"(the ship holds its heading for (\d+) ticks)", [](World &w, M m) {
-        const auto facing = sim::rotation(w.game().pilot());
-        const auto count = static_cast<int>(num(m[1]));
-        for (int i = 0; i < count; ++i) {
-            w.ticks(1, {});
-            require(sim::rotation(w.game().pilot()).is_equal_approx(facing), "turn after centre");
-        }
-    });
+    add(r, "", "Outcome", R"(the ship holds its heading for (\d+(?:\.\d+)?) seconds?)",
+        [](World &w, M m) {
+            const auto count = static_cast<int>(std::lround(num(m[1]) / World::dt));
+            require(count > 0, "empty observation");
+            const auto before = sim::rotation(w.game().pilot());
+            for (int i = 0; i < count; ++i) {
+                w.ticks(1, {});
+                const auto now = sim::rotation(w.game().pilot());
+                require(now.is_equal_approx(before), "turn after centre");
+            }
+        });
     add(r, "flight.feature", "Action",
         R"(the player moves the crosshair to full steering (up|down|left|right))",
         [](World &w, M m) {
@@ -374,6 +380,20 @@ void camera_rules(Rules &r) {
         });
 }
 } // namespace
+
+float sight_radius(const World &w, std::string_view level) {
+    const float neutral = static_cast<float>(w.number("controls.steering.neutral_vh"));
+    const float full = static_cast<float>(w.number("controls.steering.full_vh"));
+    if (level == "fine aim")
+        return neutral * 0.75f;
+    if (level == "half steering")
+        return (neutral + full) / 2;
+    if (level == "full steering")
+        return full;
+    if (level == "twice full radius")
+        return full * 2;
+    throw std::invalid_argument("unknown sight level");
+}
 
 sim::Q tilted() { return {sim::V{0.3f, 1, -0.4f}.normalized(), 1.1f}; }
 

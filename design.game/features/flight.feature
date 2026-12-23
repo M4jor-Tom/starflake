@@ -56,11 +56,11 @@ Feature: Flight
 
   Scenario: Steering persists until the player centres the crosshair
     Given a pilot ship whose ship blueprint has a turn rate of 1.8 radians per second
-    When the player moves the mouse 84 pixels right
-    And the mouse stays still for 6 ticks
+    When the player places the crosshair at half steering to the right
+    And the crosshair stays there for 0.1 seconds
     Then the nose swings to the ship's right at 0.9 radians per second
-    When the player moves the mouse 236 pixels right
-    And the mouse stays still for 6 ticks
+    When the player places the crosshair at twice full radius to the right
+    And the crosshair stays there for 0.1 seconds
     Then the nose swings to the ship's right at 1.8 radians per second
     When the player centres the crosshair
-    Then the ship holds its heading for 6 ticks
+    Then the ship holds its heading for 0.1 seconds
