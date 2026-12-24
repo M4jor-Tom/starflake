@@ -87,6 +87,27 @@ void Overlay::build(godot::Node &parent, const model::MenuSet &menus) {
     }
 }
 
+void Overlay::move_focus(int direction) {
+    const auto &rows = buttons();
+    if (rows.empty() || !menu_->is_visible())
+        return;
+    const auto current = std::find_if(rows.begin(), rows.end(),
+                                      [](const auto &row) { return row.second->has_focus(); });
+    const int size = static_cast<int>(rows.size());
+    const int index = current == rows.end() ? 0 : static_cast<int>(current - rows.begin());
+    rows[(index + (direction < 0 ? size - 1 : 1)) % size].second->grab_focus();
+}
+
+void Overlay::confirm_focus() {
+    if (!menu_->is_visible())
+        return;
+    for (const auto &[id, button] : buttons())
+        if (button->has_focus()) {
+            button->emit_signal("pressed");
+            return;
+        }
+}
+
 godot::Vector2 Overlay::sight_inset() const {
     const auto &cursor = sight();
     const float border = cursor.get_theme_constant("outline_size");
@@ -112,7 +133,9 @@ void Overlay::refresh(const sim::Session &s) {
     if (s.paused == menu_->is_visible())
         return;
     menu_->set_visible(s.paused); // hiding a focused button drops its focus
-    if (s.paused && !buttons_.empty())
-        buttons_.front().second->grab_focus();
+    if (s.paused)
+        for (const auto &[id, button] : buttons())
+            if (id == "resume")
+                button->grab_focus();
 }
 } // namespace game

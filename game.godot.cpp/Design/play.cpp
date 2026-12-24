@@ -42,17 +42,71 @@ void validate_template(std::string_view text, std::string_view file, std::string
     }
 }
 
-void validate_motion(const ControlAction &row) {
-    for (const auto &binding : row.bindings) {
-        const auto gain = binding.relative_vh_per_unit;
-        if (row.kind == ActionKind::POINT)
-            reject(binding.device == InputDevice::MOUSE && !binding.key && !binding.button &&
-                       gain && std::isfinite(*gain) && *gain > 0,
-                   "controls",
-                   "action '" + row.id.value + "' requires relative_vh_per_unit motion");
-        else
-            reject(!gain, "controls", "action '" + row.id.value + "' forbids relative_vh_per_unit");
+std::string pad_source(const ControlAction &row, const Binding &b, const std::string &id) {
+    if (row.kind == ActionKind::POINT) {
+        reject(bool(b.stick), "controls", id + " requires stick motion");
+        const auto &stick = *b.stick;
+        reject(stick.axes == StickAxes::RIGHT && std::isfinite(stick.dead_zone) &&
+                   std::isfinite(stick.full_at) && stick.dead_zone >= 0 &&
+                   stick.dead_zone < stick.full_at && stick.full_at < 1,
+               "controls", id + " invalid stick calibration");
+        return "xbox:stick:right";
     }
+    if (b.trigger) {
+        reject(row.id.value == "thrust" || row.id.value == "reverse", "controls",
+               id + " forbids trigger");
+        reject(std::isfinite(b.trigger->threshold) && b.trigger->threshold >= 0 &&
+                   b.trigger->threshold < 1,
+               "controls", id + " invalid trigger threshold");
+        return std::string("xbox:trigger:") + to_string(b.trigger->axis);
+    }
+    reject(bool(b.pad_button), "controls", id + " requires pad_button");
+    return std::string("xbox:button:") + to_string(*b.pad_button);
+}
+
+std::string binding_source(const ControlAction &row, const Binding &b) {
+    const auto id = "action '" + row.id.value + "'";
+    const bool point = row.kind == ActionKind::POINT;
+    const auto gain = b.relative_vh_per_unit;
+    const int payloads = int(bool(b.key)) + int(bool(b.button)) + int(bool(gain)) +
+                         int(bool(b.pad_button)) + int(bool(b.stick)) + int(bool(b.trigger));
+    reject(payloads == 1, "controls", id + " requires one binding payload");
+    if (point && b.device != InputDevice::XBOX)
+        reject(b.device == InputDevice::MOUSE && gain && std::isfinite(*gain) && *gain > 0,
+               "controls", id + " requires relative_vh_per_unit motion");
+    if (!point)
+        reject(!gain && !b.stick, "controls", id + " forbids relative_vh_per_unit or stick motion");
+    switch (b.device) {
+    case InputDevice::KEYBOARD:
+        reject(bool(b.key), "controls", id + " requires key");
+        return std::string("key:") + to_string(*b.key);
+    case InputDevice::MOUSE:
+        reject(bool(b.button) || bool(gain), "controls", id + " requires mouse payload");
+        return b.button ? std::string("mouse:") + to_string(*b.button) : "mouse:motion";
+    case InputDevice::XBOX:
+        return pad_source(row, b, id);
+    }
+    throw std::invalid_argument("controls.json: " + id + " unknown device");
+}
+
+void validate_layout(const ControlAction &row, std::set<std::string> &sources) {
+    const auto &id = row.id.value;
+    reject(!row.bindings.empty(), "controls", "action '" + id + "' has no bindings");
+    const bool menu = id.rfind("menu_", 0) == 0;
+    bool desktop = false, pad = false;
+    for (const auto &binding : row.bindings) {
+        const auto source = binding_source(row, binding);
+        reject(sources.insert((menu ? "menu:" : "flight:") + source).second, "controls",
+               "duplicate binding for action '" + id + "'");
+        if (id == "pause")
+            reject(sources.insert("menu:" + source).second, "controls",
+                   "duplicate binding for action '" + id + "'");
+        if (binding.device == InputDevice::XBOX)
+            pad = true;
+        else
+            desktop = true;
+    }
+    reject(pad && (menu || desktop), "controls", "incomplete layout for action '" + id + "'");
 }
 
 template <std::size_t N, class Rows>
@@ -74,7 +128,8 @@ const model::ControlAction *action(const model::ControlScheme &controls, std::st
 void validate_controls(const model::ControlScheme &controls) {
     constexpr std::array<std::string_view, 5> hold = {"thrust", "reverse", "roll_left",
                                                       "roll_right", "fire"};
-    constexpr std::array<std::string_view, 3> press = {"next_target", "jump", "pause"};
+    constexpr std::array<std::string_view, 6> press = {"next_target", "jump",      "pause",
+                                                       "menu_up",     "menu_down", "menu_confirm"};
     const auto &stick = controls.steering;
     reject(stick.right == FlightAxis::YAW, "controls", "steering.right must be yaw");
     reject(stick.up == FlightAxis::PITCH, "controls", "steering.up must be pitch");
@@ -82,7 +137,7 @@ void validate_controls(const model::ControlScheme &controls) {
            "steering.neutral_vh invalid: " + value(stick.neutral_vh));
     reject(std::isfinite(stick.full_vh) && stick.full_vh > stick.neutral_vh, "controls",
            "steering.full_vh invalid: " + value(stick.full_vh));
-    std::set<std::string> seen;
+    std::set<std::string> seen, sources;
     for (const auto &row : controls.actions) {
         const auto id = row.id.value;
         reject(seen.insert(id).second, "controls", "duplicate action '" + id + "'");
@@ -95,8 +150,7 @@ void validate_controls(const model::ControlScheme &controls) {
                                                    : ActionKind::PRESS;
         reject(row.kind == expected, "controls",
                "action '" + id + "' has wrong kind '" + to_string(row.kind) + "'");
-        reject(!row.bindings.empty(), "controls", "action '" + id + "' has no bindings");
-        validate_motion(row);
+        validate_layout(row, sources);
     }
     reject(seen.count("steer_aim") != 0, "controls", "missing action 'steer_aim'");
     for (const auto id : hold)

@@ -14,22 +14,26 @@ for i in "${!args[@]}"; do
 done
 if [[ $keep_home == false ]]; then export HOME="$tmp/home"; fi
 mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
-log="$tmp/log"
-status=0
-timeout 120 "$@" -- --boot-check 2>&1 | tee "$log" || status=$?
-if (( status != 0 )); then
-    echo "boot check: command exited with $status" >&2
-    exit "$status"
-fi
-if grep -Eq 'ERROR|SCRIPT ERROR|Failed to load' "$log"; then
-    echo "boot check: command printed an error" >&2
-    exit 1
-fi
-# Exactly these markers, once each and in this order: no duplicate, reordered or other-ID success.
-expected=$(printf '%s\n' 'Starflake input: flight fire release' \
-    'Starflake menu: focus freeze resume quit' "Starflake ready: $id")
-if [[ $(grep -aE '^Starflake (input|menu|ready):' "$log" || true) != "$expected" ]]; then
-    echo "boot check: expected exactly, in order:" >&2
-    echo "$expected" >&2
-    exit 1
-fi
+for mode in desktop pad; do
+    extra=()
+    if [[ $mode == pad ]]; then extra=(--boot-pad); fi
+    log="$tmp/log"
+    status=0
+    timeout 120 "$@" -- --boot-check "${extra[@]}" 2>&1 | tee "$log" || status=$?
+    if (( status != 0 )); then
+        echo "boot check: command exited with $status" >&2
+        exit "$status"
+    fi
+    if grep -Eq 'ERROR|SCRIPT ERROR|Failed to load' "$log"; then
+        echo "boot check: command printed an error" >&2
+        exit 1
+    fi
+    # Exactly these markers, once each and in this order: no duplicate, reordered or other-ID success.
+    expected=$(printf '%s\n' 'Starflake input: flight fire release' \
+        'Starflake menu: focus freeze resume quit' "Starflake ready: $id")
+    if [[ $(grep -aE '^Starflake (input|menu|ready):' "$log" || true) != "$expected" ]]; then
+        echo "boot check: expected exactly, in order:" >&2
+        echo "$expected" >&2
+        exit 1
+    fi
+done

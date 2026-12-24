@@ -514,6 +514,44 @@ void playable_numeric_contracts(const Documents &files, const Catalog &catalog) 
         check(what.find("camera.json: look_rate") == 0 && what.find(": inf") != what.npos);
     }
 }
+void playable_layouts(const Documents &files, const Catalog &catalog) {
+    const auto controls = json::parse(files.at("controls"));
+    for (std::size_t i = 0; i < controls["actions"].size(); ++i) {
+        const auto id = controls["actions"][i].at("id").get<std::string>();
+        for (const bool pad : {false, true}) {
+            if (!pad && id.rfind("menu_", 0) == 0)
+                continue;
+            auto edited = files;
+            auto incomplete = controls;
+            auto &bindings = incomplete["actions"][i]["bindings"];
+            bindings.erase(
+                std::remove_if(bindings.begin(), bindings.end(),
+                               [&](const auto &b) { return (b["device"] == "xbox") == pad; }),
+                bindings.end());
+            edited["controls"] = incomplete.dump();
+            bad_play(catalog, edited, "controls", {id.rfind("menu_", 0) == 0 ? "bindings" : id});
+        }
+    }
+    for (const auto *kind : {"hold", "point"})
+        bad_play(catalog, edit_play_field(files, "controls", "/actions/9/kind", kind), "controls",
+                 {"menu_up", "wrong kind"});
+    bad_play(
+        catalog,
+        edit_play_field(files, "controls", "/actions/4/bindings/2",
+                        {{"device", "xbox"}, {"trigger", {{"axis", "left"}, {"threshold", 0.05}}}}),
+        "controls", {"fire", "forbids trigger"});
+    bad_play(catalog,
+             edit_play_field(files, "controls", "/actions/8/bindings/1",
+                             {{"device", "xbox"}, {"pad_button", "left_bumper"}}),
+             "controls", {"steer_aim", "requires stick"});
+    bad_play(catalog,
+             edit_play_field(files, "controls", "/actions/7/bindings/1/pad_button", "dpad_up"),
+             "controls", {"duplicate binding"});
+    bad_play(catalog,
+             edit_play_field(files, "controls", "/actions/11/bindings/0/pad_button", "menu"),
+             "controls", {"duplicate binding"});
+}
+
 void playable_contracts(const Documents &files, const Catalog &catalog) {
     validate_play(load_spec(files, catalog));
     auto edited = files;
@@ -557,6 +595,7 @@ void playable_contracts(const Documents &files, const Catalog &catalog) {
     bad_play(catalog, edit_play_field(files, "menus", "/menus/0/buttons/1/id", "other"), "menus",
              {"quit"});
     playable_numeric_contracts(files, catalog);
+    playable_layouts(files, catalog);
 }
 int main() {
     numeric_readers();

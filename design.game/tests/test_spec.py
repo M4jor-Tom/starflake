@@ -171,7 +171,11 @@ def test_controls_help_names_every_action_by_its_binding():
     text = next(
         r["text"] for r in load("hud")["readouts"] if r["id"] == "controls_help"
     )
-    assert placeholders(text) == binding_placeholders()
+    assert placeholders(text) == binding_placeholders() - {
+        "binding:menu_up",
+        "binding:menu_down",
+        "binding:menu_confirm",
+    }
 
 
 def test_placeholders_are_extracted():

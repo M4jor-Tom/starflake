@@ -19,8 +19,17 @@ while the view settles back to the nose. Shots still travel along the nose until
 
 Controls come from `spec/controls.json`: W/S thrust and reverse, Q/E roll,
 left click to fire, Tab for the next jump target, J to jump and Escape to pause.
-Space is unbound in flight, reserved for upward strafing. The HUD shows control
-hints.
+Space is unbound in flight, reserved for upward strafing. The HUD shows hints
+for the last deliberately used device.
+
+On an Xbox controller, the right stick steers and aims. Releasing it centres
+the sight and stops turning, not velocity. Its radial dead zone is 15%; 75%
+travel reaches full steering and the outer quarter progressively extends aim to
+the visible edge. RT accelerates and LT brakes through zero into reverse.
+Both respond proportionally above 5% travel; equal trigger pressure cancels.
+LB/RB roll left/right. Press and hold either stick (LS or RS) to fire.
+Left-stick movement is reserved for strafing. D-pad right selects a target,
+D-pad up jumps and Menu pauses.
 
 - **Earning fuel:** destroyed asteroids and raiders leave fuel pods; the
   tractor pulls pods in range and the scoop collects them up to the tank's
@@ -35,7 +44,10 @@ hints.
 - **Pause:** Escape freezes the game, releases the mouse and opens Resume
   and Quit. Resume or Escape recaptures the mouse with the sight centred.
   Menu input doesn't steer or fire; release and press fire again if it was
-  held on resume.
+  held on resume. On the pad, Resume is focused first; D-pad up/down moves
+  focus, A confirms on release and Menu also resumes. A held aim stick must
+  return to neutral before steering again. Disconnect clears that pad's held
+  controls and its aim, without erasing a subsequent mouse sight.
 
 ## Use the shared root workspace
 

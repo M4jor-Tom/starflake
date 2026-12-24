@@ -105,34 +105,75 @@ float motion_gain(const Json &value, const std::string &path) {
         throw std::invalid_argument(slot + ": must remain positive as float");
     return result;
 }
+float fraction(const Json &value, const std::string &key, const std::string &path) {
+    const auto slot = field(path, key);
+    const auto &raw = required(value, key, path);
+    const auto precise = real(raw, slot);
+    if (precise < 0 || precise >= 1)
+        throw std::invalid_argument(slot + ": must be in [0,1)");
+    const auto result = json_read::number(raw, slot);
+    if (result < 0 || result >= 1)
+        throw std::invalid_argument(slot + ": must remain in [0,1) as float");
+    return result;
+}
+AimStick aim_stick(const Json &value, const std::string &path) {
+    only(value, path, {"axes", "dead_zone", "full_at"});
+    AimStick result{};
+    result.axes = choice<StickAxes>(value, "axes", path);
+    result.dead_zone = fraction(value, "dead_zone", path);
+    result.full_at = fraction(value, "full_at", path);
+    if (real(required(value, "dead_zone", path), field(path, "dead_zone")) >=
+            real(required(value, "full_at", path), field(path, "full_at")) ||
+        result.dead_zone >= result.full_at)
+        throw std::invalid_argument(path + ": dead_zone must be below full_at, including as float");
+    return result;
+}
+Trigger trigger(const Json &value, const std::string &path) {
+    only(value, path, {"axis", "threshold"});
+    return {choice<TriggerAxis>(value, "axis", path), fraction(value, "threshold", path)};
+}
+Binding xbox_binding(const Json &value, const std::string &path) {
+    Binding result{};
+    result.device = InputDevice::XBOX;
+    only(value, path, {"device", "pad_button", "stick", "trigger"});
+    if (value.contains("pad_button"))
+        result.pad_button = choice<PadButton>(value, "pad_button", path);
+    if (value.contains("stick"))
+        result.stick = aim_stick(required(value, "stick", path), field(path, "stick"));
+    if (value.contains("trigger"))
+        result.trigger = trigger(required(value, "trigger", path), field(path, "trigger"));
+    if (int(result.pad_button.has_value()) + int(result.stick.has_value()) +
+            int(result.trigger.has_value()) !=
+        1)
+        throw std::invalid_argument(field(path, "pad_button") + ", " + field(path, "stick") +
+                                    " or " + field(path, "trigger") + ": exactly one required");
+    return result;
+}
 Binding binding(const Json &value, const std::string &path) {
-    only(value, path, {"device", "key", "button", "relative_vh_per_unit"});
     Binding result{};
     result.device = choice<InputDevice>(value, "device", path);
-    if (value.contains("key"))
+    switch (result.device) {
+    case InputDevice::KEYBOARD:
         result.key = choice<PhysicalKey>(value, "key", path);
-    if (value.contains("button"))
-        result.button = choice<MouseButton>(value, "button", path);
-    if (value.contains("relative_vh_per_unit"))
-        result.relative_vh_per_unit = motion_gain(value, path);
-    if (result.device == InputDevice::KEYBOARD) {
-        if (!result.key)
-            throw std::invalid_argument(field(path, "key") + ": required for keyboard");
-        if (result.button)
-            throw std::invalid_argument(field(path, "button") + ": forbidden for keyboard");
-        if (result.relative_vh_per_unit)
+        only(value, path, {"device", "key"});
+        break;
+    case InputDevice::MOUSE:
+        only(value, path, {"device", "button", "relative_vh_per_unit"});
+        if (value.contains("button"))
+            result.button = choice<MouseButton>(value, "button", path);
+        if (value.contains("relative_vh_per_unit"))
+            result.relative_vh_per_unit = motion_gain(value, path);
+        if (!result.button && !result.relative_vh_per_unit)
+            throw std::invalid_argument(field(path, "button") + " or " +
+                                        field(path, "relative_vh_per_unit") +
+                                        ": required for mouse");
+        if (result.button && result.relative_vh_per_unit)
             throw std::invalid_argument(field(path, "relative_vh_per_unit") +
-                                        ": forbidden for keyboard");
-        return result;
+                                        ": forbidden with button");
+        break;
+    case InputDevice::XBOX:
+        return xbox_binding(value, path);
     }
-    if (result.key)
-        throw std::invalid_argument(field(path, "key") + ": forbidden for mouse");
-    if (!result.button && !result.relative_vh_per_unit)
-        throw std::invalid_argument(field(path, "button") + " or " +
-                                    field(path, "relative_vh_per_unit") + ": required for mouse");
-    if (result.button && result.relative_vh_per_unit)
-        throw std::invalid_argument(field(path, "relative_vh_per_unit") +
-                                    ": forbidden with button");
     return result;
 }
 std::vector<Binding> bindings(const Json &j, const std::string &path) {

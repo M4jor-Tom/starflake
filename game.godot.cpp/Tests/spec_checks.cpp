@@ -69,6 +69,15 @@ void design_values(const Documents &files, const Catalog &catalog) {
     const auto *aim = action(spec.controls, "steer_aim");
     check(aim && aim->kind == ActionKind::POINT);
     check(aim->bindings[0].relative_vh_per_unit == 1.f / 720);
+    check(spec.controls.actions.size() == 12);
+    check(aim->bindings[1].stick->axes == StickAxes::RIGHT);
+    check(fire.bindings.at(1).pad_button == PadButton::LEFT_STICK_CLICK);
+    check(fire.bindings.at(2).pad_button == PadButton::RIGHT_STICK_CLICK);
+    for (const auto *id : {"menu_up", "menu_down", "menu_confirm"}) {
+        const auto *row = action(spec.controls, id);
+        check(row && row->kind == ActionKind::PRESS && row->bindings.size() == 1);
+        check(row->bindings.front().device == InputDevice::XBOX);
+    }
     check(spec.tuning.flight.drag_fraction == 0.5f);
     check(spec.tuning.flight.arrival_distance_fraction == 0.1f);
     check(spec.tuning.flight.ship_hit_radius.value == 12);
@@ -257,6 +266,11 @@ void enum_values(const Documents &files, const Catalog &catalog) {
              {"controls", "/steering/right", "steering.right"},
              {"controls", "/steering/up", "steering.up"},
              {"controls", "/actions/1/kind", "actions[1].kind"},
+             {"controls", "/actions/9/kind", "actions[9].kind"},
+             {"controls", "/actions/4/bindings/2/pad_button", "actions[4].bindings[2].pad_button"},
+             {"controls", "/actions/8/bindings/1/stick/axes", "actions[8].bindings[1].stick.axes"},
+             {"controls", "/actions/0/bindings/1/trigger/axis",
+              "actions[0].bindings[1].trigger.axis"},
              {"controls", "/actions/4/bindings/0/device", "actions[4].bindings[0].device"},
              {"controls", "/actions/1/bindings/0/key", "actions[1].bindings[0].key"},
              {"controls", "/actions/4/bindings/0/button", "actions[4].bindings[0].button"},
@@ -380,6 +394,106 @@ void bindings(const Documents &files, const Catalog &catalog) {
     }
 }
 
+void xbox_bindings(const Documents &files, const Catalog &catalog) {
+    const std::string pointer = "/actions/1/bindings/0", path = "actions[1].bindings[0]";
+    const std::vector<json> payloads = {
+        {{"device", "xbox"}, {"pad_button", "right_bumper"}},
+        {{"device", "xbox"},
+         {"stick", {{"axes", "right"}, {"dead_zone", 0.15}, {"full_at", 0.75}}}},
+        {{"device", "xbox"}, {"trigger", {{"axis", "left"}, {"threshold", 0.05}}}}};
+    for (const auto &payload : payloads) {
+        auto edited = files;
+        auto root = json::parse(files.at("controls"));
+        root[json::json_pointer(pointer)] = payload;
+        edited["controls"] = root.dump();
+        const auto spec = load_spec(edited, catalog);
+        const auto &binding = spec.controls.actions[1].bindings[0];
+        check(binding.device == InputDevice::XBOX);
+        check(binding.pad_button.has_value() == payload.contains("pad_button"));
+        check(binding.stick.has_value() == payload.contains("stick"));
+        check(binding.trigger.has_value() == payload.contains("trigger"));
+        if (binding.stick) {
+            check(binding.stick->axes == StickAxes::RIGHT);
+            check(binding.stick->dead_zone == 0.15f);
+            check(binding.stick->full_at == 0.75f);
+        }
+        if (binding.trigger) {
+            check(binding.trigger->axis == TriggerAxis::LEFT);
+            check(binding.trigger->threshold == 0.05f);
+        }
+        recursive_node(edited, catalog, "controls", root, payload, pointer, path);
+        for (const auto &other : payloads)
+            if (other != payload) {
+                root[json::json_pointer(pointer)].update(other);
+                edited["controls"] = root.dump();
+                bad_spec(edited, catalog, "controls", {path});
+                root[json::json_pointer(pointer)] = payload;
+            }
+        for (const auto *foreign :
+             {R"({"key":"KeyW"})", R"({"button":"left"})", R"({"relative_vh_per_unit":0.01})"}) {
+            root[json::json_pointer(pointer)].update(json::parse(foreign));
+            edited["controls"] = root.dump();
+            bad_spec(edited, catalog, "controls", {path});
+            root[json::json_pointer(pointer)] = payload;
+        }
+    }
+    for (const auto *button :
+         {"left_bumper", "right_bumper", "left_stick_click", "right_stick_click", "face_a",
+          "dpad_right", "dpad_up", "dpad_down", "menu"}) {
+        auto edited = files;
+        auto root = json::parse(files.at("controls"));
+        root[json::json_pointer(pointer)] = {{"device", "xbox"}, {"pad_button", button}};
+        edited["controls"] = root.dump();
+        const auto b = load_spec(edited, catalog).controls.actions[1].bindings[0];
+        check(std::string(to_string(*b.pad_button)) == button);
+    }
+}
+
+void xbox_calibration(const Documents &files, const Catalog &catalog) {
+    for (const auto *payload : {R"({"stick":{"axes":"right","dead_zone":0,"full_at":0.6}})",
+                                R"({"trigger":{"axis":"right","threshold":0}})"}) {
+        auto edited = files;
+        auto root = json::parse(files.at("controls"));
+        auto binding = json::parse(payload);
+        binding["device"] = "xbox";
+        root["actions"][1]["bindings"][0] = binding;
+        edited["controls"] = root.dump();
+        (void)load_spec(edited, catalog);
+    }
+    for (const auto *payload :
+         {R"({"stick":{"axes":"left","dead_zone":0.15,"full_at":0.75}})",
+          R"({"stick":{"axes":"right","dead_zone":-0.1,"full_at":0.75}})",
+          R"({"stick":{"axes":"right","dead_zone":-1e-50,"full_at":0.75}})",
+          R"({"stick":{"axes":"right","dead_zone":0.75,"full_at":0.75}})",
+          R"({"stick":{"axes":"right","dead_zone":0.8,"full_at":0.75}})",
+          R"({"stick":{"axes":"right","dead_zone":0.15,"full_at":1}})",
+          R"({"stick":{"axes":"right","dead_zone":0.15,"full_at":0.999999999}})",
+          R"({"stick":{"axes":"right","dead_zone":0.75,"full_at":0.750000001}})",
+          R"({"stick":{"axes":"right","dead_zone":0,"full_at":1e-50}})",
+          R"({"trigger":{"axis":"middle","threshold":0.05}})",
+          R"({"trigger":{"axis":"left","threshold":-0.01}})",
+          R"({"trigger":{"axis":"left","threshold":-1e-50}})",
+          R"({"trigger":{"axis":"left","threshold":1}})",
+          R"({"trigger":{"axis":"left","threshold":0.999999999}})",
+          R"({"trigger":{"axis":"left","threshold":1e39}})", R"({"pad_button":"unknown"})",
+          R"({})"}) {
+        auto edited = files;
+        auto root = json::parse(files.at("controls"));
+        auto binding = json::parse(payload);
+        binding["device"] = "xbox";
+        root["actions"][1]["bindings"][0] = binding;
+        edited["controls"] = root.dump();
+        bad_spec(edited, catalog, "controls", {"actions[1].bindings[0]"});
+    }
+    for (const auto *payload :
+         {R"({"stick":{"axes":"right","dead_zone":0.15,"dead_zone":0.2,"full_at":0.75}})",
+          R"({"trigger":{"axis":"left","threshold":0.05,"threshold":0.1}})"}) {
+        auto edited = files;
+        edited["controls"] = std::string(R"({"actions":[{"bindings":[)") + payload + "]}]}";
+        bad_spec(edited, catalog, "controls", {"duplicate", "actions[0].bindings[0]"});
+    }
+}
+
 } // namespace
 
 void spec_checks(const Documents &files, const Catalog &catalog, int &rejected) {
@@ -391,6 +505,8 @@ void spec_checks(const Documents &files, const Catalog &catalog, int &rejected) 
     enum_values(files, catalog);
     design_numbers(files, catalog);
     bindings(files, catalog);
+    xbox_bindings(files, catalog);
+    xbox_calibration(files, catalog);
     std::cout << "spec: six generated roots, required-list matrix, all design levels, bindings, "
                  "duplicates, references, integers and paths passed; "
               << spec_rejected << " invalid fixtures rejected\n";

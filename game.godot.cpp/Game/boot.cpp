@@ -19,7 +19,7 @@
 #include <vector>
 
 namespace game {
-namespace {
+namespace boot_check {
 // Exercise overlapping test keys, then the shipped mouse binding.
 constexpr int fire_ticks[] = {6, 7, 37, 51, 97, 98, 158};
 // The first ticks of Tab and J, of the pause with a shot in flight, and of the menu's resume and
@@ -335,7 +335,14 @@ Frozen freeze(const sim::Session &s, const View &view) {
     out.selected = s.selected;
     return out;
 }
-} // namespace
+void first_tick(const sim::Session &s, const godot::Node3D &root) {
+    names(s);
+    resize_sight(s);
+    if (headless()) // the default 64 px window clamps the turn probe before it can recenter
+        root.get_window()->set_size({1280, 720});
+}
+} // namespace boot_check
+using namespace boot_check;
 
 bool Frozen::operator==(const Frozen &other) const {
     return ship == other.ship && camera == other.camera && spin == other.spin &&
@@ -344,21 +351,21 @@ bool Frozen::operator==(const Frozen &other) const {
 }
 
 bool Boot::tick(const sim::Session &s, const View &view, const Overlay &overlay,
-                const godot::Node3D &root) {
+                const godot::Node3D &root, const FlightInput &input) {
     check(++ticks_ <= last_tick, "the input run ends in time");
     scene(s, view, root);
     hud(s, overlay);
     capture(s);
     sight_ray(s, view, overlay, root);
-    if (ticks_ == 1) {
-        names(s);
-        resize_sight(s);
-        if (headless()) // the default 64 px window clamps the turn probe before it can recenter
-            root.get_window()->set_size({1280, 720});
-    }
+    if (ticks_ == 1)
+        first_tick(s, root);
     for (const auto &shot : s.shots)
         if (shot.by_pilot)
             fired_.insert(shot.id);
+    if (godot::OS::get_singleton()->get_cmdline_user_args().has("--boot-pad"))
+        return pad_menu(s, view, overlay, input);
+    pad_flight(s, overlay, input, ticks_);
+    pad_resize(s, overlay, root);
     if (ticks_ <= 4)
         thrust(s, ticks_ - 1);
     if (ticks_ >= 4 && ticks_ <= 6) {

@@ -4,6 +4,7 @@ import math
 from copy import deepcopy
 
 import pytest
+from test_gamepad import xbox_error
 from test_spec import errors, load
 
 
@@ -33,8 +34,12 @@ def test_controls_are_valid():
         "jump",
         "pause",
         "steer_aim",
+        "menu_up",
+        "menu_down",
+        "menu_confirm",
     ]
     assert stick_error(controls["steering"]) is None
+    assert xbox_error(controls) is None
 
 
 @pytest.mark.parametrize(
@@ -141,7 +146,12 @@ def action_error(scheme):
     expected = dict.fromkeys(
         ("thrust", "reverse", "roll_left", "roll_right", "fire"), "hold"
     )
-    expected.update(dict.fromkeys(("next_target", "jump", "pause"), "press"))
+    expected.update(
+        dict.fromkeys(
+            ("next_target", "jump", "pause", "menu_up", "menu_down", "menu_confirm"),
+            "press",
+        )
+    )
     expected["steer_aim"] = "point"
     rows = scheme["actions"]
     if len(rows) != len(expected) or {a["id"]: a["kind"] for a in rows} != expected:
@@ -149,10 +159,10 @@ def action_error(scheme):
     for row in rows:
         for binding in row["bindings"]:
             gain = binding.get("relative_vh_per_unit")
-            if row["kind"] == "point":
+            if row["kind"] == "point" and binding["device"] != "xbox":
                 if gain is None or not math.isfinite(gain) or gain <= 0:
                     return "motion"
-            elif gain is not None:
+            elif row["kind"] != "point" and (gain is not None or "stick" in binding):
                 return "digital"
     return None
 
@@ -172,14 +182,18 @@ def test_action_contract():
         elif change == "kind":
             rows[0]["kind"] = "press"
         else:
-            rows[-1]["bindings"] = rows[0]["bindings"]
+            next(a for a in rows if a["id"] == "steer_aim")["bindings"] = rows[0][
+                "bindings"
+            ]
         assert action_error(edited)
 
 
 @pytest.mark.parametrize("gain", [0, -1, -1e-50, math.nan, math.inf, -math.inf])
 def test_motion_gain_must_be_positive_finite(gain):
     scheme = load("controls")
-    scheme["actions"][-1]["bindings"][0]["relative_vh_per_unit"] = gain
+    next(a for a in scheme["actions"] if a["id"] == "steer_aim")["bindings"][0][
+        "relative_vh_per_unit"
+    ] = gain
     assert action_error(scheme) == "motion"
 
 
@@ -197,7 +211,7 @@ def test_motion_gain_must_be_positive_finite(gain):
 )
 def test_binding_payload_shapes(binding):
     scheme = load("controls")
-    scheme["actions"][-1]["bindings"] = [binding]
+    next(a for a in scheme["actions"] if a["id"] == "steer_aim")["bindings"] = [binding]
     assert errors(scheme, "ControlScheme")
 
 

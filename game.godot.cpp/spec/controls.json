@@ -13,6 +13,13 @@
         {
           "device": "keyboard",
           "key": "KeyW"
+        },
+        {
+          "device": "xbox",
+          "trigger": {
+            "axis": "right",
+            "threshold": 0.05
+          }
         }
       ]
     },
@@ -23,6 +30,13 @@
         {
           "device": "keyboard",
           "key": "KeyS"
+        },
+        {
+          "device": "xbox",
+          "trigger": {
+            "axis": "left",
+            "threshold": 0.05
+          }
         }
       ]
     },
@@ -33,6 +47,10 @@
         {
           "device": "keyboard",
           "key": "KeyQ"
+        },
+        {
+          "device": "xbox",
+          "pad_button": "left_bumper"
         }
       ]
     },
@@ -43,6 +61,10 @@
         {
           "device": "keyboard",
           "key": "KeyE"
+        },
+        {
+          "device": "xbox",
+          "pad_button": "right_bumper"
         }
       ]
     },
@@ -53,6 +75,14 @@
         {
           "device": "mouse",
           "button": "left"
+        },
+        {
+          "device": "xbox",
+          "pad_button": "left_stick_click"
+        },
+        {
+          "device": "xbox",
+          "pad_button": "right_stick_click"
         }
       ]
     },
@@ -63,6 +93,10 @@
         {
           "device": "keyboard",
           "key": "Tab"
+        },
+        {
+          "device": "xbox",
+          "pad_button": "dpad_right"
         }
       ]
     },
@@ -73,6 +107,10 @@
         {
           "device": "keyboard",
           "key": "KeyJ"
+        },
+        {
+          "device": "xbox",
+          "pad_button": "dpad_up"
         }
       ]
     },
@@ -83,6 +121,10 @@
         {
           "device": "keyboard",
           "key": "Escape"
+        },
+        {
+          "device": "xbox",
+          "pad_button": "menu"
         }
       ]
     },
@@ -93,6 +135,44 @@
         {
           "device": "mouse",
           "relative_vh_per_unit": 0.001388888888888889
+        },
+        {
+          "device": "xbox",
+          "stick": {
+            "axes": "right",
+            "dead_zone": 0.15,
+            "full_at": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "menu_up",
+      "kind": "press",
+      "bindings": [
+        {
+          "device": "xbox",
+          "pad_button": "dpad_up"
+        }
+      ]
+    },
+    {
+      "id": "menu_down",
+      "kind": "press",
+      "bindings": [
+        {
+          "device": "xbox",
+          "pad_button": "dpad_down"
+        }
+      ]
+    },
+    {
+      "id": "menu_confirm",
+      "kind": "press",
+      "bindings": [
+        {
+          "device": "xbox",
+          "pad_button": "face_a"
         }
       ]
     }
