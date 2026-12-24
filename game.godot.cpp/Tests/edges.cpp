@@ -15,6 +15,7 @@ void combat_checks();
 void encounter_checks();
 void trip_check();
 void display_checks();
+void binding_checks();
 
 namespace {
 using nlohmann::json;
@@ -350,6 +351,7 @@ int main() {
         run("combat_checks", combat_checks);
         run("trip_check", trip_check);
         run("display_checks", display_checks);
+        run("binding_checks", binding_checks);
         run("camera_checks", camera_checks);
         run("motion_checks", motion_checks);
         run("bounds_and_pause_checks", bounds_and_pause_checks);

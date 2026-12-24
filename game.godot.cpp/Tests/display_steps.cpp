@@ -167,27 +167,9 @@ void gone_afterwards(World &w, M) {
     }
 }
 
-void rebind(World &w, const std::string &action, json bindings) {
-    require(!w.session, "the controls changed after the session started");
-    auto controls = w.doc("controls");
-    row(controls["actions"], action)["bindings"] = std::move(bindings);
-    w.docs["controls"] = controls.dump();
-}
-
-void labelled(World &w, M m) {
-    std::string key;
-    const auto action = row(w.doc("controls").at("actions"), m[1].str());
-    for (const auto &binding : action.at("bindings"))
-        if (key.empty() && binding.contains("key"))
-            key = binding.at("key");
-    model::PhysicalKey physical{};
-    require(model::from_string(key.c_str(), physical), "no physical key to label");
-    rebind(w, m[1].str(), json::array({{{"device", "keyboard"}, {"key", key}}}));
-    w.labels[physical] = m[2].str();
-}
-
 void hud_rules(Rules &r) {
     add(r, "", "Context", "a running session", [](World &w, M) {
+        w.labels["steer_aim"] = "Active-aim";
         auto &ship = w.game().pilot();
         ship.structure.current_hp.value = ship.structure.max_hp.value - 12.4f;
         ship.fuel.value = 12.4f;
@@ -217,21 +199,66 @@ void hud_rules(Rules &r) {
         require(s.message_id == m[1].str() && s.message_text != w.before.value().message_text,
                 "another message is shown");
     });
-    add(r, "", "Context",
-        R"~("(\w+)" is bound to the key labelled (\S+) on the player's keyboard)~", labelled);
-    add(r, "", "Context", R"~("(\w+)" is bound to the up arrow key)~", [](World &w, M m) {
-        rebind(w, m[1].str(), json::array({{{"device", "keyboard"}, {"key", "ArrowUp"}}}));
-    });
-    add(r, "", "Context", R"~("(\w+)" is bound to the Space key and to the left mouse button)~",
-        [](World &w, M m) {
-            rebind(w, m[1].str(),
-                   json::array({{{"device", "keyboard"}, {"key", "Space"}},
-                                {{"device", "mouse"}, {"button", "left"}}}));
+    add(r, "", "Context", "the active bindings have distinct labels", [](World &w, M) {
+        require(!w.session, "labels must be supplied before starting");
+        const auto controls = w.doc("controls");
+        for (const auto &action : controls.at("actions")) {
+            const auto id = action.at("id").get<std::string>();
+            w.labels[id] = id == "jump" ? "First" : "Active-" + id;
+        }
+        w.labels["fire"] = "Second or Third";
+        w.stage([](World &w) {
+            auto &s = w.game();
+            s.pilot().fuel.value =
+                s.catalog().system(s.pilot().current_system).jump_fuel_cost.value;
         });
-    add(r, "", "Outcome", R"~(the key placeholder of "(\w+)" reads (.+))~", [](World &w, M m) {
-        require(sim::render(w.game(), "{key:" + m[1].str() + "}", std::nullopt) == m[2].str(),
-                "key placeholder");
     });
+    add(r, "", "Outcome", R"~(the prompt for "(\w+)" uses its active binding)~", [](World &w, M m) {
+        const auto id = m[1].str();
+        const auto rows = sim::readouts(w.game());
+        const auto *help = shown(rows, "controls_help");
+        const auto *ready = shown(rows, "jump_route_ready");
+        const auto &label = w.labels.at(id);
+        require(help != nullptr, "controls help is missing");
+        if (id == "jump")
+            require(has(help->text, label + " " + id) && ready &&
+                        has(ready->text, "READY, press " + label),
+                    "active binding missing from help or ready prompt");
+        else
+            require(id == "steer_aim" && has(help->text, label + " steer/aim"),
+                    "active steering binding missing from help");
+    });
+    add(r, "", "Outcome", R"~(the prompt for "(\w+)" lists both active bindings)~",
+        [](World &w, M m) {
+            const auto rows = sim::readouts(w.game());
+            const auto *help = shown(rows, "controls_help");
+            require(help && has(help->text, "Second or Third " + m[1].str()),
+                    "active alternatives missing from help");
+        });
+}
+
+void crosshair_rules(Rules &r) {
+    add(r, "", "Outcome",
+        R"(the single crosshair is at (fine aim|half steering|full steering|twice full radius) to the right)",
+        [](World &w, M m) {
+            const auto rows = sim::readouts(w.game());
+            require(std::count_if(rows.begin(), rows.end(),
+                                  [](const auto &v) { return v.id.value == "crosshair"; }) == 1,
+                    "one sight");
+            const godot::Vector2 expected{sight_radius(w, m[1].str()), 0};
+            require(w.game().crosshair().is_equal_approx(expected), "sight offset");
+        });
+    add(r, "", "Outcome", "the crosshair is centred", [](World &w, M) {
+        require(w.game().crosshair() == godot::Vector2{}, "resume retained motion");
+    });
+    add(r, "", "Outcome", "the requested aim is right of the still-forward camera and nose",
+        [](World &w, M) {
+            const auto &s = w.game();
+            const sim::V forward{0, 0, -1};
+            require(near(sim::nose(s.pilot()), forward) &&
+                        near(s.camera.rotation.xform(forward), forward) && s.aim_direction().x > 0,
+                    "aim independent of turn");
+        });
 }
 
 const sim::Intent busy = sim::held_intent({"fire", "thrust"});
@@ -388,5 +415,6 @@ void pause_rules(Rules &r) {
 
 void display_steps(Rules &rules) {
     hud_rules(rules);
+    crosshair_rules(rules);
     pause_rules(rules);
 }

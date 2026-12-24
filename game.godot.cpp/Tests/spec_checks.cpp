@@ -1,4 +1,5 @@
 #include "spec_checks.hpp"
+#include "Design/play.hpp"
 #include "Domain/json.hpp"
 #include <cassert>
 #include <cstdlib>
@@ -52,15 +53,22 @@ void bad_spec(const Documents &files, const Catalog &catalog, const std::string 
 
 void design_values(const Documents &files, const Catalog &catalog) {
     const auto spec = load_spec(files, catalog);
+    const auto &stick = spec.controls.steering;
+    check(stick.right == FlightAxis::YAW && stick.up == FlightAxis::PITCH);
+    check(stick.neutral_vh == 1.f / 90 && stick.full_vh == 2.f / 9);
     check(spec.controls.actions[0].id.value == "thrust");
     check(spec.controls.actions[0].kind == ActionKind::HOLD);
     check(spec.controls.actions[0].bindings[0].device == InputDevice::KEYBOARD);
     check(spec.controls.actions[0].bindings[0].key == PhysicalKey::KEY_W);
     check(!spec.controls.actions[0].bindings[0].button);
-    check(spec.controls.actions[8].bindings[1].device == InputDevice::MOUSE);
-    check(spec.controls.actions[8].bindings[1].button == MouseButton::LEFT);
-    check(!spec.controls.actions[8].bindings[1].key);
-    check(spec.controls.actions.back().kind == ActionKind::PRESS);
+    const auto &fire = spec.controls.actions.at(4);
+    check(fire.id.value == "fire");
+    check(fire.bindings.at(0).device == InputDevice::MOUSE);
+    check(fire.bindings[0].button == MouseButton::LEFT);
+    check(!fire.bindings[0].key);
+    const auto *aim = action(spec.controls, "steer_aim");
+    check(aim && aim->kind == ActionKind::POINT);
+    check(aim->bindings[0].relative_vh_per_unit == 1.f / 720);
     check(spec.tuning.flight.drag_fraction == 0.5f);
     check(spec.tuning.flight.arrival_distance_fraction == 0.1f);
     check(spec.tuning.flight.ship_hit_radius.value == 12);
@@ -68,7 +76,7 @@ void design_values(const Documents &files, const Catalog &catalog) {
     check(spec.tuning.raider_ai.aim_cone == 0.15f && spec.tuning.raider_ai.steering_gain == 4);
     check(spec.camera.offset.x == 0 && spec.camera.offset.y == 14 && spec.camera.offset.z == 48);
     check(spec.camera.fov_degrees == 70 && spec.camera.follow_rate == 6);
-    check(std::string(to_string(spec.camera.aim)) == "parallel_to_nose");
+    check(spec.camera.look_rate == 12);
     check(spec.hud.message_duration_seconds == 4 && spec.hud.number_decimals == 0);
     check(spec.hud.readouts[0].id.value == "system");
     check(std::string(to_string(spec.hud.readouts[0].anchor)) == "top_left");
@@ -92,6 +100,7 @@ void numeric_paths(const Documents &files) {
     check(number(files, "raider_ai.aim_cone") == 0.15);
     check(number(files, "camera.offset.y") == 14);
     check(number(files, "camera.far_plane") == 60000);
+    check(number(files, "camera.look_rate") == 12);
     check(number(files, "hud.number_decimals") == 0);
     check(number(files, "session.max_players") == 1);
     auto precise = files;
@@ -101,7 +110,7 @@ void numeric_paths(const Documents &files) {
     check(number(precise, "camera.follow_rate") == 1811.125001);
     for (const auto *path :
          {"", "flight.nope", "raider_ai.nope", "camera.nope", "camera.offset.nope",
-          "camera.offset.y.nope", "camera.aim", "camera.offset", "controls.actions.0",
+          "camera.offset.y.nope", "camera.look_rate.bad", "camera.offset", "controls.actions.0",
           "ghost.value", "flight", "camera.", ".camera", "camera..offset", "tuning"}) {
         try {
             (void)number(files, path);
@@ -245,11 +254,12 @@ void duplicate_ids(const Documents &files, const Catalog &catalog) {
 void enum_values(const Documents &files, const Catalog &catalog) {
     for (const auto &[file, pointer, path] :
          std::vector<std::tuple<std::string, std::string, std::string>>{
+             {"controls", "/steering/right", "steering.right"},
+             {"controls", "/steering/up", "steering.up"},
              {"controls", "/actions/1/kind", "actions[1].kind"},
-             {"controls", "/actions/8/bindings/1/device", "actions[8].bindings[1].device"},
+             {"controls", "/actions/4/bindings/0/device", "actions[4].bindings[0].device"},
              {"controls", "/actions/1/bindings/0/key", "actions[1].bindings[0].key"},
-             {"controls", "/actions/8/bindings/1/button", "actions[8].bindings[1].button"},
-             {"camera", "/aim", "aim"},
+             {"controls", "/actions/4/bindings/0/button", "actions[4].bindings[0].button"},
              {"hud", "/readouts/1/anchor", "readouts[1].anchor"},
              {"session", "/hosting_mode", "hosting_mode"}}) {
         for (const auto &value :
@@ -308,16 +318,29 @@ void design_numbers(const Documents &files, const Catalog &catalog) {
 
 void bindings(const Documents &files, const Catalog &catalog) {
     json edited;
-    for (const auto *binding :
-         {R"({"device":"keyboard"})", R"({"device":"mouse"})",
-          R"({"device":"keyboard","button":"left"})", R"({"device":"mouse","key":"KeyW"})",
-          R"({"device":"keyboard","key":"KeyW","button":"left"})",
-          R"({"device":"mouse","key":"KeyW","button":"left"})"}) {
+    for (const auto &[binding, slot] : std::vector<std::pair<std::string, std::string>>{
+             {R"({"device":"keyboard"})", "key"},
+             {R"({"device":"mouse"})", "relative_vh_per_unit"},
+             {R"({"device":"keyboard","button":"left"})", "key"},
+             {R"({"device":"mouse","key":"KeyW"})", "key"},
+             {R"({"device":"keyboard","key":"KeyW","button":"left"})", "button"},
+             {R"({"device":"mouse","key":"KeyW","button":"left"})", "key"},
+             {R"({"device":"keyboard","key":"KeyW","relative_vh_per_unit":1})",
+              "relative_vh_per_unit"},
+             {R"({"device":"mouse","button":"left","relative_vh_per_unit":1})",
+              "relative_vh_per_unit"},
+             {R"({"device":"mouse","relative_vh_per_unit":null})", "relative_vh_per_unit"},
+             {R"({"device":"mouse","relative_vh_per_unit":0})", "relative_vh_per_unit"},
+             {R"({"device":"mouse","relative_vh_per_unit":-1e-50})", "relative_vh_per_unit"},
+             {R"({"device":"mouse","relative_vh_per_unit":1e-50})", "relative_vh_per_unit"},
+             {R"({"device":"mouse","relative_vh_per_unit":1e39})", "relative_vh_per_unit"},
+             {R"({"device":"keyboard","key":"KeyW","button":null})", "button"},
+             {R"({"device":"mouse","button":"left","key":null})", "key"}}) {
         edited = files;
         auto root = json::parse(files.at("controls"));
         root["actions"][1]["bindings"][0] = json::parse(binding);
         edited["controls"] = root.dump();
-        bad_spec(edited, catalog, "controls", {"actions[1].bindings[0]"});
+        bad_spec(edited, catalog, "controls", {"actions[1].bindings[0]." + slot});
     }
     for (const auto &[duplicate, path] : std::vector<std::pair<std::string, std::string>>{
              {R"({"actions":[],"actions":[]})", "actions"},

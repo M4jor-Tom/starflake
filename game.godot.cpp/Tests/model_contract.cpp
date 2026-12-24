@@ -31,6 +31,8 @@ static_assert(!std::is_assignable_v<Distance &, Speed>);
 static_assert(std::is_same_v<decltype(SessionRules::starting_system), StarSystemId>);
 static_assert(std::is_same_v<decltype(SessionRules::starting_ship_blueprint), ShipBlueprintId>);
 static_assert(std::is_same_v<decltype(CameraRig::offset), Vector3D>);
+static_assert(same<decltype(ControlScheme::steering), Steering>);
+static_assert(same<decltype(Binding::relative_vh_per_unit), std::optional<float>>);
 #endif
 void assign(StarSystem &system) {
     system.id = StarSystemId{"sol"};

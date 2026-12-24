@@ -39,10 +39,20 @@ Feature: HUD
     Then only "jump_refused" is shown
     And it is shown for the "hud.message_duration_seconds" from that moment
 
-  Scenario: Key placeholders name the inputs bound to an action
-    Given "jump" is bound to the key labelled J on the player's keyboard
-    And "pitch_up" is bound to the up arrow key
-    And "fire" is bound to the Space key and to the left mouse button
-    Then the key placeholder of "jump" reads J
-    And the key placeholder of "pitch_up" reads ↑
-    And the key placeholder of "fire" reads Space or click
+  Scenario: Prompts use the active bindings
+    Given the active bindings have distinct labels
+    Then the prompt for "jump" uses its active binding
+    And the prompt for "fire" lists both active bindings
+    And the prompt for "steer_aim" uses its active binding
+
+  Scenario: Fine aim moves the sight without starting a turn
+    Given a running session
+    When the player places the crosshair at fine aim to the right
+    Then the single crosshair is at fine aim to the right
+    And the requested aim is right of the still-forward camera and nose
+
+  Scenario: The sight travels beyond full steering
+    Given a running session
+    When the player places the crosshair at twice full radius to the right
+    And the crosshair stays there for 0.1 seconds
+    Then the single crosshair is at twice full radius to the right

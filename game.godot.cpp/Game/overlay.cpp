@@ -6,6 +6,7 @@
 #include <godot_cpp/classes/panel_container.hpp>
 #include <godot_cpp/classes/text_server.hpp>
 #include <godot_cpp/classes/v_box_container.hpp>
+#include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <stdexcept>
 
@@ -57,10 +58,13 @@ void Overlay::build(godot::Node &parent, const model::MenuSet &menus) {
     readouts_[model::HudAnchor::TOP_LEFT] =
         label(*top, godot::HORIZONTAL_ALIGNMENT_LEFT, godot::VERTICAL_ALIGNMENT_TOP);
     message_ = label(*top, godot::HORIZONTAL_ALIGNMENT_CENTER, godot::VERTICAL_ALIGNMENT_TOP);
-    readouts_[model::HudAnchor::CENTER] =
-        screen(*hud, godot::HORIZONTAL_ALIGNMENT_CENTER, godot::VERTICAL_ALIGNMENT_CENTER);
     readouts_[model::HudAnchor::BOTTOM_CENTER] =
         screen(*hud, godot::HORIZONTAL_ALIGNMENT_CENTER, godot::VERTICAL_ALIGNMENT_BOTTOM);
+    // Draw the sight above the HUD text when it reaches an edge.
+    auto *cursor =
+        label(*hud, godot::HORIZONTAL_ALIGNMENT_CENTER, godot::VERTICAL_ALIGNMENT_CENTER);
+    cursor->set_autowrap_mode(godot::TextServer::AUTOWRAP_OFF);
+    readouts_[model::HudAnchor::CENTER] = cursor;
 
     const auto pause = std::find_if(menus.menus.begin(), menus.menus.end(),
                                     [](const auto &menu) { return menu.id.value == "pause_menu"; });
@@ -83,6 +87,12 @@ void Overlay::build(godot::Node &parent, const model::MenuSet &menus) {
     }
 }
 
+godot::Vector2 Overlay::sight_inset() const {
+    const auto &cursor = sight();
+    const float border = cursor.get_theme_constant("outline_size");
+    return cursor.get_size() * 0.5f + godot::Vector2{border, border};
+}
+
 void Overlay::refresh(const sim::Session &s) {
     std::map<model::HudAnchor, std::string> texts;
     for (const auto &readout : sim::readouts(s)) {
@@ -92,6 +102,12 @@ void Overlay::refresh(const sim::Session &s) {
     for (const auto &[anchor, label] : readouts_)
         show(*label, texts[anchor]);
     show(*message_, s.message_text);
+
+    auto *cursor = readouts_.at(model::HudAnchor::CENTER);
+    cursor->reset_size();
+    const auto screen = cursor->get_viewport()->get_visible_rect();
+    cursor->set_position(screen.get_center() + s.crosshair() * screen.size.y -
+                         cursor->get_size() * 0.5f);
 
     if (s.paused == menu_->is_visible())
         return;

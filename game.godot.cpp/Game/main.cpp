@@ -13,6 +13,7 @@
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
+#include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -52,6 +53,7 @@ class StarflakeMain : public Node3D {
     game::Overlay overlay;
     std::optional<game::Boot> boot;
     bool failed = false;
+    game::FlightInput flight_input;
 
     // No exception crosses back into Godot: the first failure stops the game with exit code 1.
     template <class Run> void guard(Run &&run) {
@@ -66,6 +68,7 @@ class StarflakeMain : public Node3D {
 
     void fail(const char *what) {
         failed = true;
+        flight_input.capture(false);
         set_physics_process(false);
         set_process_unhandled_input(false);
         UtilityFunctions::push_error(String::utf8(what));
@@ -90,6 +93,9 @@ class StarflakeMain : public Node3D {
                 "pressed",
                 callable_mp(this, &StarflakeMain::choose).bind(String::utf8(id.c_str())));
         overlay.refresh(*session);
+        flight_input.resize(*session, get_viewport()->get_visible_rect().size,
+                            overlay.sight_inset());
+        flight_input.capture(true);
         if (OS::get_singleton()->get_cmdline_user_args().has("--boot-check"))
             boot.emplace();
         set_physics_process(true);
@@ -115,7 +121,9 @@ class StarflakeMain : public Node3D {
 
     void _physics_process(double delta) override {
         guard([&] {
-            session->step(delta, game::held(session->spec().controls));
+            flight_input.resize(*session, get_viewport()->get_visible_rect().size,
+                                overlay.sight_inset());
+            session->step(delta, flight_input.sample(session->spec().controls));
             view.refresh(*session, session->paused || session->quit ? 0 : delta);
             overlay.refresh(*session);
             if (boot && boot->tick(*session, view, overlay, *this) && !failed)
@@ -125,8 +133,12 @@ class StarflakeMain : public Node3D {
 
     void _unhandled_input(const Ref<InputEvent> &event) override {
         guard([&] {
-            if (game::dispatch(event, *session))
-                overlay.refresh(*session); // a pause opens or closes the menu at once
+            if (!flight_input.event(event, *session, get_viewport()->get_visible_rect().size,
+                                    overlay.sight_inset()))
+                return;
+            if (!session->paused)
+                view.refresh(*session, 0);
+            overlay.refresh(*session); // a pause opens or closes the menu at once
         });
     }
 
@@ -135,6 +147,9 @@ class StarflakeMain : public Node3D {
         guard([&] {
             const std::string button = id.utf8().get_data();
             session->choose(button);
+            flight_input.capture(!session->paused && !session->quit);
+            if (!session->paused)
+                view.refresh(*session, 0);
             overlay.refresh(*session);
             if (boot)
                 boot->chose(button);
@@ -145,8 +160,10 @@ class StarflakeMain : public Node3D {
 
     void _exit_tree() override {
         guard([this] {
-            if (bound)
+            if (bound) {
+                flight_input.capture(false);
                 game::unbind_inputs(*bound);
+            }
             bound.reset();
         });
     }

@@ -1,0 +1,107 @@
+---
+id: https://w3id.org/M4jor-Tom/starflake-design/bindings
+name: starflake-design-bindings
+title: "Starflake design: bindings"
+description: "Physical inputs that supply the shared flight actions."
+
+prefixes:
+  starflake_design: https://w3id.org/M4jor-Tom/starflake-design/
+  linkml: https://w3id.org/linkml/
+default_prefix: starflake_design
+default_range: string
+
+imports:
+  - linkml:types
+  - ../../ontology/src/starflake_ontology
+
+classes:
+
+  Binding:
+    description: One physical input on one device.
+    attributes:
+      device:
+        description: The device the input is on.
+        range: InputDevice
+        required: true
+      key:
+        description: The keyboard key. Set only for the keyboard.
+        range: PhysicalKey
+      relative_vh_per_unit:
+        description: Captured relative motion gain in viewport heights per input unit.
+        range: float
+        minimum_value: 0
+      button:
+        description: The mouse button. Set only for the mouse.
+        range: MouseButton
+    rules:
+      - description: A keyboard binding names a key and no button.
+        preconditions:
+          slot_conditions:
+            device:
+              equals_string: keyboard
+        postconditions:
+          slot_conditions:
+            key:
+              required: true
+            button:
+              value_presence: ABSENT
+      - description: A mouse binding has no keyboard key.
+        preconditions:
+          slot_conditions:
+            device:
+              equals_string: mouse
+        postconditions:
+          slot_conditions:
+            key:
+              value_presence: ABSENT
+      - description: A mouse without motion names a button.
+        preconditions:
+          slot_conditions:
+            device: { equals_string: mouse }
+            relative_vh_per_unit: { value_presence: ABSENT }
+        postconditions:
+          slot_conditions:
+            button: { required: true }
+      - description: Motion and button payloads cannot be combined.
+        preconditions:
+          slot_conditions:
+            relative_vh_per_unit: { value_presence: PRESENT }
+        postconditions:
+          slot_conditions:
+            device: { equals_string: mouse }
+            button: { value_presence: ABSENT }
+      - description: A button cannot carry relative motion.
+        preconditions:
+          slot_conditions:
+            button: { value_presence: PRESENT }
+        postconditions:
+          slot_conditions:
+            relative_vh_per_unit: { value_presence: ABSENT }
+
+enums:
+
+  InputDevice:
+    description: A device the player gives input with.
+    permissible_values:
+      keyboard:
+      mouse:
+
+  PhysicalKey:
+    description: >-
+      A keyboard key by physical position, named by its W3C UI Events `code`
+      value, so the binding does not depend on the keyboard layout.
+      Space is reserved for upward strafing.
+    permissible_values:
+      KeyW:
+      KeyS:
+      KeyQ:
+      KeyE:
+      KeyJ:
+      Space:
+      Tab:
+      Escape:
+
+  MouseButton:
+    description: A mouse button. Lists only the buttons in use.
+    permissible_values:
+      left:

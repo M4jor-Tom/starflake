@@ -32,9 +32,9 @@ jq '(.actions[] | select(.id=="jump").kind)="hold"' "$e/controls" > spec/control
 reject "controls.json: action 'jump' has wrong kind 'hold'"
 cp "$e/controls" spec/controls.json
 cp spec/hud.json "$e/hud"
-jq '(.readouts[] | select(.id=="jump_route_none").text)="{key:warp}"' \
+jq '(.readouts[] | select(.id=="jump_route_none").text)="{binding:warp}"' \
   "$e/hud" > spec/hud.json
-reject "hud.json: jump_route_none: unknown placeholder 'key:warp'"
+reject "hud.json: jump_route_none: unknown placeholder 'binding:warp'"
 cp "$e/hud" spec/hud.json
 for path in content/Generated/core.json spec/*.json; do
   mv "$path" "$e/file"

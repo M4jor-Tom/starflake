@@ -41,17 +41,10 @@ classes:
         range: float
         required: true
         minimum_value: 0
-      aim:
-        description: Where the camera looks.
-        range: CameraAim
-        required: true
-
-enums:
-
-  CameraAim:
-    description: Where the camera looks.
-    permissible_values:
-      parallel_to_nose:
+      look_rate:
         description: >-
-          Parallel to the ship's nose, so that shots fly toward the screen
-          centre at any range.
+          Exponential angular response toward the sight in inverse seconds,
+          independent of the positional follow_rate.
+        range: float
+        minimum_value: 0
+        required: true

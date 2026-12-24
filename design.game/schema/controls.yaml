@@ -13,13 +13,19 @@ default_range: string
 imports:
   - linkml:types
   - ../../ontology/src/starflake_ontology
+  - bindings
 
 classes:
 
   ControlScheme:
     tree_root: true
-    description: How the player does things. Every action the game listens for.
+    description: The shared steering response and every action the game listens for.
     attributes:
+      steering:
+        description: Two-axis proportional steering in viewport-height units.
+        range: Steering
+        required: true
+        inlined: true
       actions:
         description: The input actions, each with its default bindings.
         range: ControlAction
@@ -27,12 +33,28 @@ classes:
         multivalued: true
         inlined_as_list: true
 
+  Steering:
+    description: Shared steering response independent of the input device.
+    attributes:
+      right: { range: FlightAxis, required: true, description: Rightward turn. }
+      up: { range: FlightAxis, required: true, description: Upward turn. }
+      neutral_vh:
+        range: float
+        required: true
+        minimum_value: 0
+        description: Neutral radius in viewport heights.
+      full_vh:
+        range: float
+        required: true
+        minimum_value: 0
+        description: Radius for full steering in viewport heights.
+
   ControlAction:
     description: Something the player can ask the game to do.
     slots: [id]
     attributes:
       kind:
-        description: Whether the action is held or pressed.
+        description: Whether the action is held, pressed or points the sight.
         range: ActionKind
         required: true
       bindings:
@@ -43,44 +65,13 @@ classes:
         inlined_as_list: true
         minimum_cardinality: 1
 
-  Binding:
-    description: One physical input on one device.
-    attributes:
-      device:
-        description: The device the input is on.
-        range: InputDevice
-        required: true
-      key:
-        description: The keyboard key. Set only for the keyboard.
-        range: PhysicalKey
-      button:
-        description: The mouse button. Set only for the mouse.
-        range: MouseButton
-    rules:
-      - description: A keyboard binding names a key and no button.
-        preconditions:
-          slot_conditions:
-            device:
-              equals_string: keyboard
-        postconditions:
-          slot_conditions:
-            key:
-              required: true
-            button:
-              value_presence: ABSENT
-      - description: A mouse binding names a button and no key.
-        preconditions:
-          slot_conditions:
-            device:
-              equals_string: mouse
-        postconditions:
-          slot_conditions:
-            button:
-              required: true
-            key:
-              value_presence: ABSENT
-
 enums:
+
+  FlightAxis:
+    description: Local axis requested by the sight.
+    permissible_values:
+      yaw:
+      pitch:
 
   ActionKind:
     description: How an action responds to its input.
@@ -90,32 +81,5 @@ enums:
       press:
         description: Fires once each time the input is pressed.
 
-  InputDevice:
-    description: A device the player gives input with.
-    permissible_values:
-      keyboard:
-      mouse:
-
-  PhysicalKey:
-    description: >-
-      A keyboard key by physical position, named by its W3C UI Events `code`
-      value, so the binding does not depend on the keyboard layout. Lists only
-      the keys in use.
-    permissible_values:
-      KeyW:
-      KeyS:
-      KeyA:
-      KeyD:
-      KeyQ:
-      KeyE:
-      KeyJ:
-      ArrowUp:
-      ArrowDown:
-      Space:
-      Tab:
-      Escape:
-
-  MouseButton:
-    description: A mouse button. Lists only the buttons in use.
-    permissible_values:
-      left:
+      point:
+        description: Sets the absolute two-axis sight position.

@@ -15,7 +15,7 @@ readouts:
     text: "Fuel  {fuel} / {fuel_capacity}  (full)"
   - id: jump_route_ready
     anchor: top_left
-    text: "Jump to {target_name}: READY, press {key:jump}"
+    text: "Jump to {target_name}: READY, press {binding:jump}"
   - id: jump_route_fuel_short
     anchor: top_left
     text: "Jump to {target_name}: {fuel_missing} more fuel needed"
@@ -30,10 +30,10 @@ readouts:
     text: "+"
   - id: controls_help
     anchor: bottom_center
-    text: "{key:thrust}/{key:reverse} thrust  ·  {key:yaw_left}/{key:yaw_right} yaw  ·  \
-      {key:pitch_up}/{key:pitch_down} pitch  ·  {key:roll_left}/{key:roll_right} roll  ·  \
-      {key:fire} fire  ·  {key:next_target} next jump target  ·  {key:jump} jump  ·  \
-      {key:pause} pause"
+    text: "{binding:thrust}/{binding:reverse} thrust  ·  {binding:steer_aim} steer/aim  ·  \
+      {binding:roll_left}/{binding:roll_right} roll  ·  \
+      {binding:fire} fire  ·  {binding:next_target} next jump target  ·  {binding:jump} jump  ·  \
+      {binding:pause} pause"
 messages:
   - id: welcome
     text: "Shoot asteroids and raiders, collect their fuel, then jump."

@@ -81,9 +81,56 @@ const Spec &Session::spec() const { return spec_; }
 
 const Labels &Session::labels() const { return labels_; }
 
-void Session::follow(double dt, bool snap) {
+void Session::set_labels(Labels labels) { labels_ = std::move(labels); }
+
+void Session::point(godot::Vector2 offset) {
+    if (!paused && !quit && offset.is_finite())
+        cursor_ = offset;
+}
+
+void Session::fit(godot::Vector2 limit) {
+    if (!quit && limit.is_finite() && limit.x >= 0 && limit.y >= 0)
+        cursor_ = cursor_.clamp(-limit, limit);
+}
+
+godot::Vector2 Session::crosshair() const { return cursor_; }
+
+V Session::local_ray() const {
+    const auto radians = godot::Math::deg_to_rad(spec_.camera.fov_degrees);
+    const float scale = 2 * std::tan(radians * 0.5f);
+    return V{cursor_.x * scale, -cursor_.y * scale, -1}.normalized();
+}
+
+V Session::aim_direction() const { return camera.rotation.xform(local_ray()); }
+
+V Session::steering() const {
+    const auto &stick = spec_.controls.steering;
+    const float radius = cursor_.length();
+    if (radius <= stick.neutral_vh)
+        return {};
+    const float amount =
+        std::min(1.0f, (radius - stick.neutral_vh) / (stick.full_vh - stick.neutral_vh));
+    return V{-cursor_.y, -cursor_.x, 0} * (amount / radius);
+}
+
+void Session::resume() {
+    paused = false;
+    cursor_ = {};
+    lead_ = Q{0, 0, 0, 1};
     camera.rotation = rotation(pilot());
-    const V target = vec(pilot().position) + camera.rotation.xform(vec(spec_.camera.offset));
+}
+
+void Session::follow(double dt, bool snap) {
+    const auto ship = rotation(pilot());
+    if (snap) {
+        lead_ = Q{0, 0, 0, 1};
+    } else {
+        const Q target_lead{V{0, 0, -1}, local_ray()};
+        const float weight = static_cast<float>(-std::expm1(-spec_.camera.look_rate * dt));
+        lead_ = lead_.slerp(target_lead, weight).normalized();
+    }
+    camera.rotation = (ship * lead_).normalized();
+    const V target = vec(pilot().position) + ship.xform(vec(spec_.camera.offset));
     if (snap) {
         camera.position = target;
         return;
@@ -97,7 +144,10 @@ void Session::press(std::string_view action) {
     if (paused && action != "pause")
         return;
     if (action == "pause") {
-        paused = !paused;
+        if (paused)
+            resume();
+        else
+            paused = true;
     } else if (action == "next_target") {
         const auto &routes = catalog_.system(pilot().current_system).jump_targets;
         if (!routes.empty())
@@ -134,7 +184,7 @@ void Session::choose(std::string_view button) {
     if (!paused)
         return;
     if (button == "resume")
-        paused = false;
+        resume();
     else if (button == "quit")
         quit = true;
 }
@@ -156,6 +206,7 @@ void Session::step(double dt, Intent input) {
     const auto &blueprint = catalog_.ship(ship.ship_blueprint);
     impacts.clear();
     fire(ship, blueprint, ship.id.value, true, input.fire, dt);
+    input.turn += steering();
     fly(ship, blueprint, input, spec_.tuning.flight, step_dt);
 
     const float radius = vec(ship.position).length();

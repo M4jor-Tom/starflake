@@ -25,6 +25,8 @@ class Overlay {
     const godot::CanvasLayer *menu() const { return menu_; }
     const std::map<model::HudAnchor, godot::Label *> &readouts() const { return readouts_; }
     const godot::Label *message() const { return message_; }
+    godot::Vector2 sight_inset() const;
+    const godot::Label &sight() const { return *readouts_.at(model::HudAnchor::CENTER); }
 
   private:
     std::map<model::HudAnchor, godot::Label *> readouts_;

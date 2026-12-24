@@ -1,5 +1,6 @@
 """Checks on spec/ and schema/. Part of `just test`."""
 
+import math
 from functools import cache
 from pathlib import Path
 from string import Formatter
@@ -34,7 +35,7 @@ def hud_fields() -> set[str]:
 
 
 def placeholders(template: str) -> set[str]:
-    """`{structure_hp}` gives "structure_hp"; `{key:jump}` gives "key:jump"."""
+    """`{structure_hp}` gives "structure_hp"; `{binding:jump}` gives "binding:jump"."""
     return {
         f"{field}:{spec}" if spec else field
         for _, field, spec, _ in Formatter().parse(template)
@@ -42,15 +43,15 @@ def placeholders(template: str) -> set[str]:
     }
 
 
-def key_placeholders() -> set[str]:
-    return {f"key:{action['id']}" for action in load("controls")["actions"]}
+def binding_placeholders() -> set[str]:
+    return {f"binding:{action['id']}" for action in load("controls")["actions"]}
 
 
 def unknown_placeholders(hud: dict) -> set[str]:
     used = set().union(
         *(placeholders(item["text"]) for item in hud["readouts"] + hud["messages"])
     )
-    return used - hud_fields() - key_placeholders()
+    return used - hud_fields() - binding_placeholders()
 
 
 def slot_values() -> dict[str, object]:
@@ -68,47 +69,26 @@ def slot_values() -> dict[str, object]:
 
 
 # LinkML has no exclusive minimum: the schema lets these be zero.
-POSITIVE = ["raider_ai.steering_gain", "camera.fov_degrees", "camera.follow_rate"]
+POSITIVE = [
+    "raider_ai.steering_gain",
+    "camera.fov_degrees",
+    "camera.follow_rate",
+    "camera.look_rate",
+]
 
 
 def not_positive(values: dict[str, object]) -> set[str]:
-    return {path for path in POSITIVE if values[path] <= 0}
+    return {
+        path
+        for path in POSITIVE
+        if values[path] <= 0 or not math.isfinite(values[path])
+    }
 
 
 def test_schema_imports_the_workspace_ontology():
     view = SchemaView(str(SCHEMA))
     assert "Vector3D" in view.all_classes()
     assert {"Distance", "Speed", "Amount"} <= set(view.all_types())
-
-
-def test_controls_are_valid():
-    controls = load("controls")
-    assert errors(controls, "ControlScheme") == []
-    assert len(controls["actions"]) == 12
-
-
-@pytest.mark.parametrize(
-    "binding",
-    [
-        {"device": "keyboard", "button": "left"},
-        {"device": "mouse", "key": "KeyW"},
-        {"device": "keyboard", "key": "KeyW", "button": "left"},
-        {"device": "keyboard"},
-        {"device": "keyboard", "key": "KeyZ"},
-    ],
-)
-def test_inconsistent_binding_is_rejected(binding):
-    scheme = {"actions": [{"id": "a", "kind": "hold", "bindings": [binding]}]}
-    assert errors(scheme, "ControlScheme") != []
-
-
-def test_action_without_binding_is_rejected():
-    assert (
-        errors(
-            {"actions": [{"id": "a", "kind": "hold", "bindings": []}]}, "ControlScheme"
-        )
-        != []
-    )
 
 
 def test_duplicate_ids_are_found():
@@ -169,8 +149,9 @@ def test_positive_slots_are_positive():
 
 
 @pytest.mark.parametrize("path", POSITIVE)
-def test_zero_in_a_positive_slot_is_rejected(path):
-    assert not_positive(slot_values() | {path: 0}) == {path}
+@pytest.mark.parametrize("value", [0, -1, math.inf])
+def test_invalid_positive_slot_is_rejected(path, value):
+    assert not_positive(slot_values() | {path: value}) == {path}
 
 
 def test_hud_is_valid():
@@ -182,15 +163,15 @@ def test_hud_is_valid():
 
 def test_unknown_placeholder_is_detected():
     hud = load("hud")
-    hud["messages"][0]["text"] = "{hul} left, press {key:jmp} or {key:jump}"
-    assert unknown_placeholders(hud) == {"hul", "key:jmp"}
+    hud["messages"][0]["text"] = "{hul} {key:jump} {binding:jmp} {binding:jump}"
+    assert unknown_placeholders(hud) == {"hul", "key:jump", "binding:jmp"}
 
 
-def test_controls_help_names_every_action_by_its_key():
+def test_controls_help_names_every_action_by_its_binding():
     text = next(
         r["text"] for r in load("hud")["readouts"] if r["id"] == "controls_help"
     )
-    assert placeholders(text) == key_placeholders()
+    assert placeholders(text) == binding_placeholders()
 
 
 def test_placeholders_are_extracted():

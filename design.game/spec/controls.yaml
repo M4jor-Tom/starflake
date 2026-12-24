@@ -1,3 +1,8 @@
+steering:
+  right: yaw
+  up: pitch
+  neutral_vh: 0.011111111111111112
+  full_vh: 0.2222222222222222
 actions:
   - id: thrust
     kind: hold
@@ -5,18 +10,6 @@ actions:
   - id: reverse
     kind: hold
     bindings: [{device: keyboard, key: KeyS}]
-  - id: yaw_left
-    kind: hold
-    bindings: [{device: keyboard, key: KeyA}]
-  - id: yaw_right
-    kind: hold
-    bindings: [{device: keyboard, key: KeyD}]
-  - id: pitch_up
-    kind: hold
-    bindings: [{device: keyboard, key: ArrowUp}]
-  - id: pitch_down
-    kind: hold
-    bindings: [{device: keyboard, key: ArrowDown}]
   - id: roll_left
     kind: hold
     bindings: [{device: keyboard, key: KeyQ}]
@@ -26,7 +19,6 @@ actions:
   - id: fire
     kind: hold
     bindings:
-      - {device: keyboard, key: Space}
       - {device: mouse, button: left}
   - id: next_target
     kind: press
@@ -37,3 +29,7 @@ actions:
   - id: pause
     kind: press
     bindings: [{device: keyboard, key: Escape}]
+  - id: steer_aim
+    kind: point
+    bindings:
+      - {device: mouse, relative_vh_per_unit: 0.001388888888888889}
