@@ -112,6 +112,15 @@ def test_action_without_binding_is_rejected():
     assert errors(scheme, "ControlScheme") != []
 
 
+def test_space_is_reserved_and_left_click_fires():
+    actions = load("controls")["actions"]
+    for action in actions:
+        for binding in action["bindings"]:
+            assert binding.get("key") != "Space"
+    fire = next(a for a in actions if a["id"] == "fire")
+    assert {"device": "mouse", "button": "left"} in fire["bindings"]
+
+
 def test_point_is_an_action():
     scheme = load("controls")
     actions = {a["id"]: a for a in scheme["actions"]}

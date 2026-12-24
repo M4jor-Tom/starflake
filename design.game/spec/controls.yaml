@@ -19,7 +19,6 @@ actions:
   - id: fire
     kind: hold
     bindings:
-      - {device: keyboard, key: Space}
       - {device: mouse, button: left}
   - id: next_target
     kind: press

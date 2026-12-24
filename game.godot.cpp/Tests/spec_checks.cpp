@@ -63,9 +63,9 @@ void design_values(const Documents &files, const Catalog &catalog) {
     check(!spec.controls.actions[0].bindings[0].button);
     const auto &fire = spec.controls.actions.at(4);
     check(fire.id.value == "fire");
-    check(fire.bindings.at(1).device == InputDevice::MOUSE);
-    check(fire.bindings[1].button == MouseButton::LEFT);
-    check(!fire.bindings[1].key);
+    check(fire.bindings.at(0).device == InputDevice::MOUSE);
+    check(fire.bindings[0].button == MouseButton::LEFT);
+    check(!fire.bindings[0].key);
     const auto *aim = action(spec.controls, "steer_aim");
     check(aim && aim->kind == ActionKind::POINT);
     check(aim->bindings[0].relative_vh_per_unit == 1.f / 720);
@@ -257,9 +257,9 @@ void enum_values(const Documents &files, const Catalog &catalog) {
              {"controls", "/steering/right", "steering.right"},
              {"controls", "/steering/up", "steering.up"},
              {"controls", "/actions/1/kind", "actions[1].kind"},
-             {"controls", "/actions/4/bindings/1/device", "actions[4].bindings[1].device"},
+             {"controls", "/actions/4/bindings/0/device", "actions[4].bindings[0].device"},
              {"controls", "/actions/1/bindings/0/key", "actions[1].bindings[0].key"},
-             {"controls", "/actions/4/bindings/1/button", "actions[4].bindings[1].button"},
+             {"controls", "/actions/4/bindings/0/button", "actions[4].bindings[0].button"},
              {"hud", "/readouts/1/anchor", "readouts[1].anchor"},
              {"session", "/hosting_mode", "hosting_mode"}}) {
         for (const auto &value :

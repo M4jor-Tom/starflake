@@ -18,8 +18,9 @@ while the view settles back to the nose. Shots still travel along the nose until
 [weapon aiming (#10)](https://github.com/M4jor-Tom/starflake/issues/10).
 
 Controls come from `spec/controls.json`: W/S thrust and reverse, Q/E roll,
-Space or the left mouse button to fire, Tab for the next jump target, J to
-jump and Escape to pause. The HUD shows control hints.
+left click to fire, Tab for the next jump target, J to jump and Escape to pause.
+Space is unbound in flight, reserved for upward strafing. The HUD shows control
+hints.
 
 - **Earning fuel:** destroyed asteroids and raiders leave fuel pods; the
   tractor pulls pods in range and the scoop collects them up to the tank's

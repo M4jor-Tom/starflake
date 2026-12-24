@@ -89,8 +89,8 @@ enums:
   PhysicalKey:
     description: >-
       A keyboard key by physical position, named by its W3C UI Events `code`
-      value, so the binding does not depend on the keyboard layout. Lists only
-      the keys in use.
+      value, so the binding does not depend on the keyboard layout.
+      Space is reserved for upward strafing.
     permissible_values:
       KeyW:
       KeyS:

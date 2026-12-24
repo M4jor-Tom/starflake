@@ -21,30 +21,29 @@ ControlScheme scheme() {
     result.steering.up = FlightAxis::PITCH;
     result.steering.neutral_vh = 1.f / 90;
     result.steering.full_vh = 2.f / 9;
-    auto add = [&](std::string_view id, ActionKind kind, PhysicalKey key) {
+    constexpr std::array<PhysicalKey, 7> keys = {
+        PhysicalKey::KEY_W, PhysicalKey::KEY_S, PhysicalKey::KEY_Q, PhysicalKey::KEY_E,
+        PhysicalKey::TAB,   PhysicalKey::KEY_J, PhysicalKey::ESCAPE};
+    std::size_t index = 0;
+    auto add = [&](std::string_view id, ActionKind kind) {
         ControlAction action{};
         action.id.value = id;
         action.kind = kind;
         Binding binding{};
-        binding.device = InputDevice::KEYBOARD;
-        binding.key = key;
-        action.bindings.push_back(binding);
         if (id == "fire") {
-            binding = {};
             binding.device = InputDevice::MOUSE;
             binding.button = MouseButton::LEFT;
-            action.bindings.push_back(binding);
+        } else {
+            binding.device = InputDevice::KEYBOARD;
+            binding.key = keys.at(index++);
         }
+        action.bindings.push_back(binding);
         result.actions.push_back(std::move(action));
     };
-    constexpr std::array<PhysicalKey, 8> keys = {
-        PhysicalKey::KEY_W, PhysicalKey::KEY_S, PhysicalKey::KEY_Q, PhysicalKey::KEY_E,
-        PhysicalKey::SPACE, PhysicalKey::TAB,   PhysicalKey::KEY_J, PhysicalKey::ESCAPE};
-    std::size_t index = 0;
     for (const auto id : holds)
-        add(id, ActionKind::HOLD, keys[index++]);
+        add(id, ActionKind::HOLD);
     for (const auto id : presses)
-        add(id, ActionKind::PRESS, keys[index++]);
+        add(id, ActionKind::PRESS);
     ControlAction aim{};
     aim.id.value = "steer_aim";
     aim.kind = ActionKind::POINT;

@@ -20,7 +20,7 @@
 
 namespace game {
 namespace {
-// Fire by key, switch between overlapping keys, release, then check the mouse button.
+// Exercise overlapping test keys, then the shipped mouse binding.
 constexpr int fire_ticks[] = {6, 7, 37, 51, 97, 98, 158};
 // The first ticks of Tab and J, of the pause with a shot in flight, and of the menu's resume and
 // quit, and the tick on which the quit button must have quit.
@@ -122,17 +122,16 @@ godot::Ref<godot::InputEventKey> keyboard(godot::Key code, bool pressed, bool ec
     return event;
 }
 
-// A temporary second physical fire binding, only present during the overlap probe.
-void second_fire_key(bool pressed) {
+// No keyboard Fire by default. Keep the two-key overlap probe local to this test.
+void bind_fire_keys(bool enable) {
     auto *map = godot::InputMap::get_singleton();
-    const auto binding = keyboard(godot::KEY_F, false);
-    binding->set_keycode(godot::KEY_NONE);
-    if (pressed)
-        map->action_add_event("fire", binding);
-    deliver(keyboard(godot::KEY_F, pressed));
-    if (!pressed) {
-        check(!godot::Input::get_singleton()->is_action_pressed("fire"), "fire is released");
-        map->action_erase_event("fire", binding);
+    for (const auto code : {godot::KEY_F, godot::KEY_G}) {
+        const auto binding = keyboard(code, false);
+        binding->set_keycode(godot::KEY_NONE);
+        if (enable)
+            map->action_add_event("fire", binding);
+        else
+            map->action_erase_event("fire", binding);
     }
 }
 
@@ -431,20 +430,26 @@ void Boot::fire(const sim::Session &s, int phase) {
     const auto shots = fired_.size();
     switch (phase) {
     case press_primary:
-        send(s, "fire", false, true);
+        deliver(keyboard(godot::KEY_SPACE, true));
+        check(!godot::Input::get_singleton()->is_action_pressed("fire"), "Space cannot fire");
+        deliver(keyboard(godot::KEY_SPACE, false));
+        bind_fire_keys(true);
+        deliver(keyboard(godot::KEY_F, true));
         break;
     case first_shot:
         check(shots == shots_ + 1, "the fire key shoots on the next tick");
         return;
     case overlap:
         check(shots >= shots_ + 2, "held fire keeps shooting");
-        second_fire_key(true);
-        deliver(keyboard(godot::KEY_SPACE, false));
+        deliver(keyboard(godot::KEY_G, true));
+        deliver(keyboard(godot::KEY_F, false));
         check(godot::Input::get_singleton()->is_action_pressed("fire"), "second key holds fire");
         break;
     case release_second:
         check(shots > shots_, "releasing one fire key leaves the other firing");
-        second_fire_key(false);
+        deliver(keyboard(godot::KEY_G, false));
+        check(!godot::Input::get_singleton()->is_action_pressed("fire"), "fire is released");
+        bind_fire_keys(false);
         break;
     case press_alternative:
         check(shots == shots_, "released fire stops shooting");
@@ -502,7 +507,7 @@ void Boot::travel(const sim::Session &s, int phase) {
 void Boot::pause(const sim::Session &s, const View &view, const Overlay &overlay, int phase) {
     const auto &root = *overlay.menu();
     if (phase == 0) {
-        send(s, "fire", false, true);
+        send(s, "fire", true, true);
     } else if (phase == 2) {
         check(std::any_of(s.shots.begin(), s.shots.end(), [](auto &shot) { return shot.by_pilot; }),
               "a pilot shot is in flight");
@@ -517,7 +522,7 @@ void Boot::pause(const sim::Session &s, const View &view, const Overlay &overlay
             send(s, "jump", false, false);
         } else if (phase == 5) {
             send(s, "thrust", false, false);
-            send(s, "fire", false, false);
+            send(s, "fire", true, false);
             escape(s);
             closed(s, overlay, root, "Escape");
         }
@@ -585,11 +590,11 @@ bool Boot::menu(const sim::Session &s, const Overlay &overlay, int phase) {
     switch (phase) {
     case open_menu:
         open(s, overlay, root);
-        send(s, "fire", false, true); // Space, also an accept key
+        deliver(keyboard(godot::KEY_SPACE, true));
         check(s.paused, "the accept key acts on its release");
         break;
     case accept_resume:
-        send(s, "fire", false, false);
+        deliver(keyboard(godot::KEY_SPACE, false));
         chosen({"resume"}, "the accept key");
         closed(s, overlay, root, "the accept key");
         shots_ = fired_.size();

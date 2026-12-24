@@ -51,10 +51,6 @@
       "kind": "hold",
       "bindings": [
         {
-          "device": "keyboard",
-          "key": "Space"
-        },
-        {
           "device": "mouse",
           "button": "left"
         }

@@ -44,14 +44,13 @@ void binding_checks() {
     sight_checks();
     const auto s = fixture::start();
     const auto &controls = s.spec().controls;
-    const sim::Labels defaults{
-        {"thrust", "W"},     {"reverse", "S"},           {"roll_left", "Q"},
-        {"roll_right", "E"}, {"fire", "Space or click"}, {"next_target", "Tab"},
-        {"jump", "J"},       {"pause", "Esc"},           {"steer_aim", "Mouse"}};
+    const sim::Labels defaults{{"thrust", "W"},     {"reverse", "S"},  {"roll_left", "Q"},
+                               {"roll_right", "E"}, {"fire", "click"}, {"next_target", "Tab"},
+                               {"jump", "J"},       {"pause", "Esc"},  {"steer_aim", "Mouse"}};
     require(game::binding_labels(controls, {}) == defaults, "all headless defaults");
     const auto labels = game::binding_labels(controls, {{model::PhysicalKey::KEY_W, "Z"}});
     require(labels.at("thrust") == "Z", "physical layout");
-    require(labels.at("fire") == "Space or click", "all alternatives");
+    require(labels.at("fire") == "click", "only left click fires on desktop");
     require(labels.at("jump") == "J", "headless fallback");
 
     auto files = fixture::docs();
@@ -70,4 +69,9 @@ void binding_checks() {
             "layout letters and missing-key fallback");
     require(game::binding_labels(rebound.spec().controls, {}).at("jump") == "Q",
             "modified jump headless fallback");
+    auto alternate = controls;
+    for (auto &row : alternate.actions)
+        if (row.id.value == "fire")
+            row.bindings.push_back(action(controls, "thrust")->bindings.front());
+    require(game::binding_labels(alternate, {}).at("fire") == "click or W", "all alternatives");
 }

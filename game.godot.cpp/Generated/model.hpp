@@ -91,7 +91,7 @@ inline bool from_string(const char* str, InputDevice& out) {
     return false;
 }
 
-/// A keyboard key by physical position, named by its W3C UI Events `code` value, so the binding does not depend on the keyboard layout. Lists only the keys in use.
+/// A keyboard key by physical position, named by its W3C UI Events `code` value, so the binding does not depend on the keyboard layout. Space is reserved for upward strafing.
 enum class PhysicalKey {
     KEY_W,
     KEY_S,
