@@ -71,8 +71,8 @@ void design_values(const Documents &files, const Catalog &catalog) {
     check(aim->bindings[0].relative_vh_per_unit == 1.f / 720);
     check(spec.controls.actions.size() == 12);
     check(aim->bindings[1].stick->axes == StickAxes::RIGHT);
-    check(fire.bindings.at(1).pad_button == PadButton::LEFT_BUMPER);
-    check(fire.bindings.at(2).pad_button == PadButton::RIGHT_BUMPER);
+    check(fire.bindings.at(1).pad_button == PadButton::LEFT_STICK_CLICK);
+    check(fire.bindings.at(2).pad_button == PadButton::RIGHT_STICK_CLICK);
     for (const auto *id : {"menu_up", "menu_down", "menu_confirm"}) {
         const auto *row = action(spec.controls, id);
         check(row && row->kind == ActionKind::PRESS && row->bindings.size() == 1);
@@ -437,8 +437,9 @@ void xbox_bindings(const Documents &files, const Catalog &catalog) {
             root[json::json_pointer(pointer)] = payload;
         }
     }
-    for (const auto *button : {"left_bumper", "right_bumper", "left_paddle", "right_paddle",
-                               "dpad_right", "dpad_up", "dpad_down", "menu"}) {
+    for (const auto *button :
+         {"left_bumper", "right_bumper", "left_stick_click", "right_stick_click", "face_a",
+          "dpad_right", "dpad_up", "dpad_down", "menu"}) {
         auto edited = files;
         auto root = json::parse(files.at("controls"));
         root[json::json_pointer(pointer)] = {{"device", "xbox"}, {"pad_button", button}};

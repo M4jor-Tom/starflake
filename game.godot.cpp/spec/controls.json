@@ -17,7 +17,7 @@
         {
           "device": "xbox",
           "trigger": {
-            "axis": "left",
+            "axis": "right",
             "threshold": 0.05
           }
         }
@@ -34,7 +34,7 @@
         {
           "device": "xbox",
           "trigger": {
-            "axis": "right",
+            "axis": "left",
             "threshold": 0.05
           }
         }
@@ -50,7 +50,7 @@
         },
         {
           "device": "xbox",
-          "pad_button": "left_paddle"
+          "pad_button": "left_bumper"
         }
       ]
     },
@@ -64,7 +64,7 @@
         },
         {
           "device": "xbox",
-          "pad_button": "right_paddle"
+          "pad_button": "right_bumper"
         }
       ]
     },
@@ -78,11 +78,11 @@
         },
         {
           "device": "xbox",
-          "pad_button": "left_bumper"
+          "pad_button": "left_stick_click"
         },
         {
           "device": "xbox",
-          "pad_button": "right_bumper"
+          "pad_button": "right_stick_click"
         }
       ]
     },
@@ -172,7 +172,7 @@
       "bindings": [
         {
           "device": "xbox",
-          "pad_button": "right_bumper"
+          "pad_button": "face_a"
         }
       ]
     }

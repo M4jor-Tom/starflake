@@ -8,28 +8,28 @@ actions:
     kind: hold
     bindings:
       - {device: keyboard, key: KeyW}
-      - {device: xbox, trigger: {axis: left, threshold: 0.05}}
+      - {device: xbox, trigger: {axis: right, threshold: 0.05}}
   - id: reverse
     kind: hold
     bindings:
       - {device: keyboard, key: KeyS}
-      - {device: xbox, trigger: {axis: right, threshold: 0.05}}
+      - {device: xbox, trigger: {axis: left, threshold: 0.05}}
   - id: roll_left
     kind: hold
     bindings:
       - {device: keyboard, key: KeyQ}
-      - {device: xbox, pad_button: left_paddle}
+      - {device: xbox, pad_button: left_bumper}
   - id: roll_right
     kind: hold
     bindings:
       - {device: keyboard, key: KeyE}
-      - {device: xbox, pad_button: right_paddle}
+      - {device: xbox, pad_button: right_bumper}
   - id: fire
     kind: hold
     bindings:
       - {device: mouse, button: left}
-      - {device: xbox, pad_button: left_bumper}
-      - {device: xbox, pad_button: right_bumper}
+      - {device: xbox, pad_button: left_stick_click}
+      - {device: xbox, pad_button: right_stick_click}
   - id: next_target
     kind: press
     bindings:
@@ -58,4 +58,4 @@ actions:
     bindings: [{device: xbox, pad_button: dpad_down}]
   - id: menu_confirm
     kind: press
-    bindings: [{device: xbox, pad_button: right_bumper}]
+    bindings: [{device: xbox, pad_button: face_a}]

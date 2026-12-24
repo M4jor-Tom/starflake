@@ -14,7 +14,7 @@ constexpr int pad_device = 41, other_pad = 42;
 enum PadMenuPhase {
     aim_for_menu = 1,
     open_pad_menu,
-    resume_with_bumper,
+    resume_with_a,
     reject_held_input,
     rearm_pad = 70,
     resume_with_menu,
@@ -47,7 +47,10 @@ void pad_tap(godot::JoyButton source) {
 
 void prompt(const Overlay &overlay, bool pad) {
     const auto text = overlay.readouts().at(model::HudAnchor::BOTTOM_CENTER)->get_text();
-    check(text.contains(pad ? "LB or RB fire" : "click fire") && !text.contains("Space") &&
+    check(!text.contains("Space") &&
+              text.contains(pad ? "LS click or RS click fire" : "click fire") &&
+              text.contains(pad ? "RT/LT thrust" : "W/S thrust") &&
+              text.contains(pad ? "LB/RB roll" : "Q/E roll") &&
               text.contains(pad ? "Right stick steer/aim" : "Mouse steer/aim") &&
               text.contains(pad ? "D-pad up jump" : "J jump"),
           "displayed prompt text independently matches the active group");
@@ -82,6 +85,10 @@ void pad_aim(const sim::Session &s, const Overlay &overlay, const FlightInput &i
     pad_axis(godot::JOY_AXIS_RIGHT_X, 0);
     pad_axis(godot::JOY_AXIS_RIGHT_Y, 0, other_pad);
     pad_axis(godot::JOY_AXIS_LEFT_X, 1);
+    pad_axis(godot::JOY_AXIS_LEFT_Y, -1);
+    const auto idle = input.sample(s.spec().controls);
+    check(!idle.fire && idle.turn == sim::V{} && idle.throttle == 0,
+          "left stick axes are reserved");
     pad_axis(godot::JOY_AXIS_RIGHT_X, std::numeric_limits<float>::quiet_NaN());
     check(s.crosshair() == mouse, "idle, unknown and nonfinite pad axes preserve mouse aim");
     prompt(overlay, false);
@@ -98,35 +105,36 @@ void pad_aim(const sim::Session &s, const Overlay &overlay, const FlightInput &i
 
 void pad_holds(const sim::Session &s, const Overlay &overlay, const FlightInput &input) {
     const auto sample = [&] { return input.sample(s.spec().controls); };
-    pad_button(godot::JOY_BUTTON_LEFT_SHOULDER, true);
+    pad_button(godot::JOY_BUTTON_LEFT_STICK, true);
     prompt(overlay, true);
-    check(sample().fire, "left bumper fires through live adapter");
-    pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, true);
-    pad_button(godot::JOY_BUTTON_LEFT_SHOULDER, false);
-    check(sample().fire, "right bumper survives left release");
-    pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, true, other_pad);
-    pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, false);
+    check(sample().fire, "left stick click fires through live adapter");
+    pad_button(godot::JOY_BUTTON_RIGHT_STICK, true);
+    pad_button(godot::JOY_BUTTON_LEFT_STICK, false);
+    check(sample().fire, "right stick click survives left release");
+    pad_button(godot::JOY_BUTTON_RIGHT_STICK, true, other_pad);
+    pad_button(godot::JOY_BUTTON_RIGHT_STICK, false);
     check(sample().fire, "another device fire survives release");
-    pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, false, other_pad);
-    check(!sample().fire, "all bumper sources released");
-    // Pinned SDL primary paddles: LEFT_PADDLE1=17, RIGHT_PADDLE1=16.
-    pad_button(godot::JOY_BUTTON_PADDLE2, true);
-    check(sample().turn.z == 1, "left primary paddle rolls left");
-    pad_button(godot::JOY_BUTTON_PADDLE1, true);
-    check(sample().turn.z == 0, "independent paddles cancel");
-    pad_button(godot::JOY_BUTTON_PADDLE2, false);
-    check(sample().turn.z == -1, "right primary paddle rolls right");
-    pad_button(godot::JOY_BUTTON_PADDLE1, false);
-    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 0.525f);
-    check(std::abs(sample().throttle - 0.5f) < 1e-5f, "left trigger rescaled midpoint");
-    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 1);
-    check(sample().throttle == 1, "left trigger full thrust");
-    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 0.525f);
+    pad_button(godot::JOY_BUTTON_RIGHT_STICK, false, other_pad);
+    check(!sample().fire, "all stick clicks released");
+    pad_button(godot::JOY_BUTTON_LEFT_SHOULDER, true);
+    check(sample().turn.z == 1, "LB rolls left");
+    check(!sample().fire, "LB does not fire");
+    pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, true);
+    check(sample().turn.z == 0, "opposing bumpers cancel");
+    pad_button(godot::JOY_BUTTON_LEFT_SHOULDER, false);
+    check(sample().turn.z == -1, "RB rolls right");
+    check(!sample().fire, "RB does not fire");
+    pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, false);
     pad_axis(godot::JOY_AXIS_TRIGGER_RIGHT, 0.525f);
-    check(sample().throttle == 0, "equal triggers cancel");
-    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 0);
+    check(std::abs(sample().throttle - 0.5f) < 1e-5f, "right trigger rescaled midpoint");
     pad_axis(godot::JOY_AXIS_TRIGGER_RIGHT, 1);
-    check(sample().throttle == -1, "right trigger full reverse");
+    check(sample().throttle == 1, "right trigger full thrust");
+    pad_axis(godot::JOY_AXIS_TRIGGER_RIGHT, 0.525f);
+    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 0.525f);
+    check(sample().throttle == 0, "equal triggers cancel");
+    pad_axis(godot::JOY_AXIS_TRIGGER_RIGHT, 0);
+    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 1);
+    check(sample().throttle == -1, "left trigger full reverse");
     auto moving = s;
     moving.point({});
     moving.pilot().orientation.reset();
@@ -148,12 +156,12 @@ void pad_holds(const sim::Session &s, const Overlay &overlay, const FlightInput 
                                             ? model::TriggerAxis::RIGHT
                                             : model::TriggerAxis::LEFT;
     check(input.sample(swapped).throttle == 1, "authored trigger source, not hardcoded side");
-    pad_axis(godot::JOY_AXIS_TRIGGER_RIGHT, 0);
+    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 0);
     prompt(overlay, true);
     move_mouse({1, 0});
     move_mouse(-s.crosshair() * 720);
-    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 0.02f);
-    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 0);
+    pad_axis(godot::JOY_AXIS_TRIGGER_RIGHT, 0.02f);
+    pad_axis(godot::JOY_AXIS_TRIGGER_RIGHT, 0);
     prompt(overlay, false);
     check(sample().turn.z == 0 && sample().throttle == 0, "resting pad leaves no throttle");
 }
@@ -161,20 +169,20 @@ void pad_holds(const sim::Session &s, const Overlay &overlay, const FlightInput 
 void pad_sources(const sim::Session &s, const Overlay &overlay, const FlightInput &input) {
     const auto sample = [&] { return input.sample(s.spec().controls); };
     send(s, "thrust", false, true, false);
-    pad_axis(godot::JOY_AXIS_TRIGGER_RIGHT, 0.525f);
+    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 0.525f);
     check(std::abs(sample().throttle - 0.5f) < 1e-5f, "keyboard and analogue throttle combine");
-    pad_axis(godot::JOY_AXIS_TRIGGER_RIGHT, 1);
+    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 1);
     check(sample().throttle == 0, "full reverse cancels keyboard thrust");
-    pad_axis(godot::JOY_AXIS_TRIGGER_RIGHT, 0);
+    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 0);
     check(sample().throttle == 1, "resting controller never clears W");
     send(s, "thrust", false, false, false);
     send(s, "fire", true, true, false);
-    pad_button(godot::JOY_BUTTON_LEFT_SHOULDER, true);
+    pad_button(godot::JOY_BUTTON_LEFT_STICK, true);
     send(s, "fire", true, false, false);
     check(sample().fire, "pad survives desktop Fire release");
     prompt(overlay, true);
     send(s, "fire", true, true, false);
-    pad_button(godot::JOY_BUTTON_LEFT_SHOULDER, false);
+    pad_button(godot::JOY_BUTTON_LEFT_STICK, false);
     check(sample().fire, "desktop survives pad Fire release");
     prompt(overlay, false);
     send(s, "fire", true, false, false);
@@ -187,8 +195,9 @@ void pad_sources(const sim::Session &s, const Overlay &overlay, const FlightInpu
     pad_button(godot::JOY_BUTTON_DPAD_RIGHT, false);
     check(s.selected == next, "pad repeats and release do not dispatch");
     pad_button(godot::JOY_BUTTON_A, true);
+    check(s.selected == next && !s.paused && !sample().fire && sample().turn.z == 0,
+          "A has no flight action");
     pad_button(godot::JOY_BUTTON_A, false);
-    check(s.selected == next, "unbound face button ignored");
     move_mouse({1, 0});
     move_mouse(-s.crosshair() * 720);
 }
@@ -198,7 +207,7 @@ void pad_disconnect(const sim::Session &s, const Overlay &overlay, const FlightI
     auto *engine_input = godot::Input::get_singleton();
     pad_axis(godot::JOY_AXIS_RIGHT_X, 0.75f);
     const auto sight = s.crosshair();
-    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 0.525f, other_pad);
+    pad_axis(godot::JOY_AXIS_TRIGGER_RIGHT, 0.525f, other_pad);
     engine_input->emit_signal("joy_connection_changed", other_pad, false);
     check(s.crosshair() == sight && sample().throttle == 0,
           "prompt owner disconnect releases its trigger but preserves another pad aim");
@@ -209,9 +218,9 @@ void pad_disconnect(const sim::Session &s, const Overlay &overlay, const FlightI
     check(s.crosshair() == mouse, "unchanged polled stick cannot steal mouse aim");
     prompt(overlay, false);
     pad_axis(godot::JOY_AXIS_RIGHT_X, 0.8f);
-    pad_button(godot::JOY_BUTTON_LEFT_SHOULDER, true);
-    pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, true, other_pad);
-    pad_axis(godot::JOY_AXIS_TRIGGER_RIGHT, 1, other_pad);
+    pad_button(godot::JOY_BUTTON_LEFT_STICK, true);
+    pad_button(godot::JOY_BUTTON_RIGHT_STICK, true, other_pad);
+    pad_axis(godot::JOY_AXIS_TRIGGER_LEFT, 1, other_pad);
     engine_input->emit_signal("joy_connection_changed", pad_device, false);
     check(s.crosshair() == godot::Vector2{} && sample().fire && sample().throttle == -1,
           "aim owner removal centres and preserves other device held sources");
@@ -274,7 +283,10 @@ void Boot::pad_resume(const sim::Session &s, const View &view, const Overlay &ov
     switch (ticks_) {
     case aim_for_menu:
         pad_axis(godot::JOY_AXIS_RIGHT_X, 0.75f);
+        pad_button(godot::JOY_BUTTON_RIGHT_STICK, true);
         pad_button(godot::JOY_BUTTON_LEFT_SHOULDER, true);
+        check(sample().fire && sample().turn.z == 1 && s.crosshair().x > 0,
+              "right stick click fires while aiming and rolling");
         break;
     case open_pad_menu:
         pad_tap(godot::JOY_BUTTON_START);
@@ -285,7 +297,7 @@ void Boot::pad_resume(const sim::Session &s, const View &view, const Overlay &ov
         selected_ = s.selected;
         shots_ = fired_.size();
         break;
-    case resume_with_bumper: {
+    case resume_with_a: {
         check(freeze(s, view) == frozen_, "pad menu freezes scene and timers");
         const auto message = s.message_id;
         pad_button(godot::JOY_BUTTON_DPAD_DOWN, true);
@@ -299,16 +311,17 @@ void Boot::pad_resume(const sim::Session &s, const View &view, const Overlay &ov
               "D-pad up focuses Resume without jump or route change");
         pad_axis(godot::JOY_AXIS_RIGHT_X, 0.9f);
         check(s.crosshair() == pad_sight_, "paused stick preserves sight");
-        pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, true);
-        check(s.paused, "RB confirm waits for release");
-        pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, false, other_pad);
+        pad_tap(godot::JOY_BUTTON_RIGHT_SHOULDER);
+        check(s.paused && chosen_.empty(), "RB cannot confirm");
+        pad_button(godot::JOY_BUTTON_A, true);
+        check(s.paused, "A confirm waits for release");
+        pad_button(godot::JOY_BUTTON_A, false, other_pad);
         check(s.paused, "another device release cannot confirm");
-        pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, false);
-        check(chosen_ == std::vector<std::string>{"resume"},
-              "RB release calls Resume handler once");
-        closed(s, overlay, root, "RB");
+        pad_button(godot::JOY_BUTTON_A, false);
+        check(chosen_ == std::vector<std::string>{"resume"}, "A release calls Resume handler once");
+        closed(s, overlay, root, "A");
         pad_button(godot::JOY_BUTTON_DPAD_UP, false);
-        pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, false);
+        pad_button(godot::JOY_BUTTON_A, false);
         check(s.selected == selected_ && s.message_id == message && chosen_.size() == 1,
               "menu releases neither jump, change route nor confirm twice");
         check(s.crosshair() == godot::Vector2{} &&
@@ -318,9 +331,10 @@ void Boot::pad_resume(const sim::Session &s, const View &view, const Overlay &ov
     }
     case reject_held_input:
         pad_axis(godot::JOY_AXIS_RIGHT_X, 0.8f);
+        pad_button(godot::JOY_BUTTON_RIGHT_STICK, true);
         pad_button(godot::JOY_BUTTON_LEFT_SHOULDER, true);
-        check(s.crosshair() == godot::Vector2{} && !sample().fire,
-              "held stick and Fire cannot leak after Resume");
+        check(s.crosshair() == godot::Vector2{} && !sample().fire && sample().turn.z == 0,
+              "held aim, Fire and roll cannot leak after Resume");
         break;
     default:
         break;
@@ -340,25 +354,26 @@ bool Boot::pad_menu(const sim::Session &s, const View &view, const Overlay &over
         pad_axis(godot::JOY_AXIS_RIGHT_X, 0.75f);
         check(s.crosshair().is_equal_approx({2.f / 9, 0}), "neutral then fresh aim rearms");
         pad_button(godot::JOY_BUTTON_LEFT_SHOULDER, false);
-        pad_button(godot::JOY_BUTTON_LEFT_SHOULDER, true);
+        pad_button(godot::JOY_BUTTON_RIGHT_STICK, false);
+        pad_button(godot::JOY_BUTTON_RIGHT_STICK, true);
         break;
     case resume_with_menu:
-        check(fired_.size() == shots_ + 1, "fresh bumper fires");
-        pad_button(godot::JOY_BUTTON_LEFT_SHOULDER, false);
+        check(fired_.size() == shots_ + 1, "fresh stick click fires");
+        pad_button(godot::JOY_BUTTON_RIGHT_STICK, false);
         pad_tap(godot::JOY_BUTTON_START);
         check(s.paused && focus(root) == &button(overlay, "resume"), "Menu reopens at Resume");
-        pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, true);
+        pad_button(godot::JOY_BUTTON_A, true);
         pad_tap(godot::JOY_BUTTON_START);
         closed(s, overlay, root, "Menu");
         check(s.crosshair() == godot::Vector2{}, "Menu resume centres held aim");
         pad_tap(godot::JOY_BUTTON_START);
-        pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, false);
-        check(s.paused && chosen_.size() == 1, "exit cancels pending RB confirmation");
+        pad_button(godot::JOY_BUTTON_A, false);
+        check(s.paused && chosen_.size() == 1, "exit cancels pending A confirmation");
         break;
     case unplug_in_menu:
-        pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, true);
+        pad_button(godot::JOY_BUTTON_A, true);
         godot::Input::get_singleton()->emit_signal("joy_connection_changed", pad_device, false);
-        pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, false);
+        pad_button(godot::JOY_BUTTON_A, false);
         check(s.paused && chosen_.size() == 1 && !sample().fire,
               "disconnect cancels confirmation and held sources");
         pad_tap(godot::JOY_BUTTON_START);
@@ -369,11 +384,11 @@ bool Boot::pad_menu(const sim::Session &s, const View &view, const Overlay &over
         pad_tap(godot::JOY_BUTTON_START);
         pad_tap(godot::JOY_BUTTON_DPAD_DOWN);
         check(focus(root) == &button(overlay, "quit"), "pad alone focuses Quit");
-        pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, true);
+        pad_button(godot::JOY_BUTTON_A, true);
         break;
     case pad_quit:
-        check(s.paused && !s.quit, "Quit waits for RB release");
-        pad_button(godot::JOY_BUTTON_RIGHT_SHOULDER, false);
+        check(s.paused && !s.quit, "Quit waits for A release");
+        pad_button(godot::JOY_BUTTON_A, false);
         check(s.quit && chosen_ == std::vector<std::string>{"resume", "quit"},
               "pad Quit uses existing handler");
         return true;
