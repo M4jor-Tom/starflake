@@ -200,12 +200,13 @@ void binding_checks() {
     require(labels.at("jump") == "J", "headless fallback");
 
     const auto pad = game::pad_labels(controls);
-    require(pad.at("fire") == "LB or RB", "only active fire alternatives");
+    require(pad.at("fire") == "LS click or RS click", "only active fire alternatives");
+    require(pad.at("menu_confirm") == "A", "active confirm label");
     require(pad.at("steer_aim") == "Right stick", "point binding label");
     require(pad.at("jump") == "D-pad up", "active jump label");
-    require(pad.at("thrust") == "LT" && pad.at("reverse") == "RT" &&
-                pad.at("roll_left") == "Left paddle" && pad.at("roll_right") == "Right paddle" &&
-                pad.at("pause") == "Menu" && pad.at("next_target") == "D-pad right",
+    require(pad.at("thrust") == "RT" && pad.at("reverse") == "LT" && pad.at("roll_left") == "LB" &&
+                pad.at("roll_right") == "RB" && pad.at("pause") == "Menu" &&
+                pad.at("next_target") == "D-pad right",
             "all flight pad labels");
 
     auto files = fixture::docs();

@@ -161,15 +161,15 @@ def test_default_xbox_layout():
         for name, a in actions.items()
     }
     buttons = {
-        "fire": ["left_bumper", "right_bumper"],
-        "roll_left": ["left_paddle"],
-        "roll_right": ["right_paddle"],
+        "fire": ["left_stick_click", "right_stick_click"],
+        "roll_left": ["left_bumper"],
+        "roll_right": ["right_bumper"],
         "next_target": ["dpad_right"],
         "jump": ["dpad_up"],
         "pause": ["menu"],
         "menu_up": ["dpad_up"],
         "menu_down": ["dpad_down"],
-        "menu_confirm": ["right_bumper"],
+        "menu_confirm": ["face_a"],
     }
     assert all(xbox.values()), "missing Xbox bindings"
     assert set(xbox) == set(buttons) | {"steer_aim", "thrust", "reverse"}
@@ -182,7 +182,7 @@ def test_default_xbox_layout():
             "stick": {"axes": "right", "dead_zone": 0.15, "full_at": 0.75},
         }
     ]
-    for name, axis in (("thrust", "left"), ("reverse", "right")):
+    for name, axis in (("thrust", "right"), ("reverse", "left")):
         assert xbox[name] == [
             {"device": "xbox", "trigger": {"axis": axis, "threshold": 0.05}}
         ]

@@ -62,8 +62,9 @@ enums:
     permissible_values:
       left_bumper:
       right_bumper:
-      left_paddle:
-      right_paddle:
+      left_stick_click:
+      right_stick_click:
+      face_a:
       dpad_right:
       dpad_up:
       dpad_down:

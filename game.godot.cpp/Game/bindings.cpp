@@ -38,10 +38,12 @@ std::string pad_label(const model::Binding &binding) {
         return "LB";
     case model::PadButton::RIGHT_BUMPER:
         return "RB";
-    case model::PadButton::LEFT_PADDLE:
-        return "Left paddle";
-    case model::PadButton::RIGHT_PADDLE:
-        return "Right paddle";
+    case model::PadButton::LEFT_STICK_CLICK:
+        return "LS click";
+    case model::PadButton::RIGHT_STICK_CLICK:
+        return "RS click";
+    case model::PadButton::FACE_A:
+        return "A";
     case model::PadButton::DPAD_RIGHT:
         return "D-pad right";
     case model::PadButton::DPAD_UP:

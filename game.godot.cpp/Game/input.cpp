@@ -29,12 +29,12 @@ godot::JoyButton pad_source(model::PadButton source) {
         return godot::JOY_BUTTON_LEFT_SHOULDER;
     case model::PadButton::RIGHT_BUMPER:
         return godot::JOY_BUTTON_RIGHT_SHOULDER;
-    // Godot 4.7.2 joypad_sdl.cpp preserves SDL indices. SDL_gamepad.h names
-    // index 17 LEFT_PADDLE1 and 16 RIGHT_PADDLE1 (primary paddles, not face buttons).
-    case model::PadButton::LEFT_PADDLE:
-        return godot::JOY_BUTTON_PADDLE2;
-    case model::PadButton::RIGHT_PADDLE:
-        return godot::JOY_BUTTON_PADDLE1;
+    case model::PadButton::LEFT_STICK_CLICK:
+        return godot::JOY_BUTTON_LEFT_STICK;
+    case model::PadButton::RIGHT_STICK_CLICK:
+        return godot::JOY_BUTTON_RIGHT_STICK;
+    case model::PadButton::FACE_A:
+        return godot::JOY_BUTTON_A;
     case model::PadButton::DPAD_RIGHT:
         return godot::JOY_BUTTON_DPAD_RIGHT;
     case model::PadButton::DPAD_UP:
@@ -447,11 +447,11 @@ float FlightInput::pad_strength(const model::ControlAction &row) const {
 
 sim::Intent FlightInput::sample(const model::ControlScheme &controls) const {
     auto input = held(controls);
-    const float left = pad_strength(*action(controls, "thrust"));
-    const float right = pad_strength(*action(controls, "reverse"));
+    const float thrust = pad_strength(*action(controls, "thrust"));
+    const float reverse = pad_strength(*action(controls, "reverse"));
     const float roll_left = pad_strength(*action(controls, "roll_left"));
     const float roll_right = pad_strength(*action(controls, "roll_right"));
-    input.throttle = std::clamp(input.throttle + left - right, -1.f, 1.f);
+    input.throttle = std::clamp(input.throttle + thrust - reverse, -1.f, 1.f);
     input.turn.z = std::clamp(input.turn.z + roll_left - roll_right, -1.f, 1.f);
     const bool desktop_fire = input.fire && (!fire_keys.empty() || !fire_buttons.empty());
     input.fire = desktop_fire || pad_strength(*action(controls, "fire")) > 0;

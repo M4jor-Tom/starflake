@@ -59,17 +59,26 @@ ControlScheme scheme() {
         menu.kind = ActionKind::PRESS;
         result.actions.push_back(menu);
     }
-    const std::array<PadButton, 12> buttons = {
-        PadButton::LEFT_BUMPER,  PadButton::RIGHT_BUMPER, PadButton::LEFT_PADDLE,
-        PadButton::RIGHT_PADDLE, PadButton::LEFT_BUMPER,  PadButton::DPAD_RIGHT,
-        PadButton::DPAD_UP,      PadButton::MENU,         PadButton::MENU,
-        PadButton::DPAD_UP,      PadButton::DPAD_DOWN,    PadButton::RIGHT_BUMPER};
+    // The trigger and stick rows have no button.
+    using B = PadButton;
+    const std::array<B, 12> buttons = {B{},
+                                       B{},
+                                       B::LEFT_BUMPER,
+                                       B::RIGHT_BUMPER,
+                                       B::LEFT_STICK_CLICK,
+                                       B::DPAD_RIGHT,
+                                       B::DPAD_UP,
+                                       B::MENU,
+                                       B{},
+                                       B::DPAD_UP,
+                                       B::DPAD_DOWN,
+                                       B::FACE_A};
     for (std::size_t i = 0; i < result.actions.size(); ++i) {
         Binding b{};
         b.device = InputDevice::XBOX;
         if (i < 2) {
             b.trigger = Trigger{};
-            b.trigger->axis = i == 0 ? TriggerAxis::LEFT : TriggerAxis::RIGHT;
+            b.trigger->axis = i == 0 ? TriggerAxis::RIGHT : TriggerAxis::LEFT;
             b.trigger->threshold = 0.05f;
         } else if (i == 8) {
             b.stick = AimStick{};

@@ -116,8 +116,9 @@ inline bool from_string(const char* str, TriggerAxis& out) {
 enum class PadButton {
     LEFT_BUMPER,
     RIGHT_BUMPER,
-    LEFT_PADDLE,
-    RIGHT_PADDLE,
+    LEFT_STICK_CLICK,
+    RIGHT_STICK_CLICK,
+    FACE_A,
     DPAD_RIGHT,
     DPAD_UP,
     DPAD_DOWN,
@@ -129,8 +130,9 @@ inline const char* to_string(PadButton value) {
     switch (value) {
         case PadButton::LEFT_BUMPER: return "left_bumper";
         case PadButton::RIGHT_BUMPER: return "right_bumper";
-        case PadButton::LEFT_PADDLE: return "left_paddle";
-        case PadButton::RIGHT_PADDLE: return "right_paddle";
+        case PadButton::LEFT_STICK_CLICK: return "left_stick_click";
+        case PadButton::RIGHT_STICK_CLICK: return "right_stick_click";
+        case PadButton::FACE_A: return "face_a";
         case PadButton::DPAD_RIGHT: return "dpad_right";
         case PadButton::DPAD_UP: return "dpad_up";
         case PadButton::DPAD_DOWN: return "dpad_down";
@@ -143,8 +145,9 @@ inline const char* to_string(PadButton value) {
 inline bool from_string(const char* str, PadButton& out) {
     if (std::strcmp(str, "left_bumper") == 0) { out = PadButton::LEFT_BUMPER; return true; }
     if (std::strcmp(str, "right_bumper") == 0) { out = PadButton::RIGHT_BUMPER; return true; }
-    if (std::strcmp(str, "left_paddle") == 0) { out = PadButton::LEFT_PADDLE; return true; }
-    if (std::strcmp(str, "right_paddle") == 0) { out = PadButton::RIGHT_PADDLE; return true; }
+    if (std::strcmp(str, "left_stick_click") == 0) { out = PadButton::LEFT_STICK_CLICK; return true; }
+    if (std::strcmp(str, "right_stick_click") == 0) { out = PadButton::RIGHT_STICK_CLICK; return true; }
+    if (std::strcmp(str, "face_a") == 0) { out = PadButton::FACE_A; return true; }
     if (std::strcmp(str, "dpad_right") == 0) { out = PadButton::DPAD_RIGHT; return true; }
     if (std::strcmp(str, "dpad_up") == 0) { out = PadButton::DPAD_UP; return true; }
     if (std::strcmp(str, "dpad_down") == 0) { out = PadButton::DPAD_DOWN; return true; }
