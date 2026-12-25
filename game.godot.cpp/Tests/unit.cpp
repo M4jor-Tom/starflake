@@ -222,6 +222,23 @@ void controls() {
             row.bindings.front().relative_vh_per_unit = 0;
     rejects(edited, "steer_aim");
 }
+void controller_calibration() {
+    auto edited = scheme();
+    auto &trigger = edited.actions.at(0).bindings.back().trigger.value();
+    trigger.threshold = 1;
+    rejects(edited, "trigger threshold");
+
+    auto &stick = edited.actions.at(8).bindings.back().stick.value();
+    trigger.threshold = 0;
+    edited.strafe_dead_zone = 0;
+    stick.dead_zone = 0;
+    validate_controls(edited);
+
+    stick.dead_zone = stick.full_at;
+    rejects(edited, "stick calibration");
+    stick.full_at = 1;
+    rejects(edited, "stick calibration");
+}
 void steering() {
     auto edited = scheme();
     edited.steering.neutral_vh = 0;
@@ -241,6 +258,7 @@ void steering() {
 int main() {
     cooldowns();
     controls();
+    controller_calibration();
     steering();
     text_templates();
     std::cout << "unit: playable validation and templates passed\n";
