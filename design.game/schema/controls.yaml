@@ -26,6 +26,12 @@ classes:
         range: Steering
         required: true
         inlined: true
+      strafe_dead_zone:
+        description: Left-stick radial dead zone, strictly below full travel.
+        range: float
+        required: true
+        minimum_value: 0
+        maximum_value: 1
       actions:
         description: The input actions, each with its default bindings.
         range: ControlAction

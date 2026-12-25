@@ -1,6 +1,7 @@
 #pragma once
 #include "Generated/model.hpp"
 #include <godot_cpp/variant/quaternion.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 #include <string_view>
 #include <vector>
@@ -21,6 +22,7 @@ struct Intent {
     V turn{};
     float throttle{};
     bool fire{};
+    godot::Vector2 strafe{}; // ship-local right and up
 };
 Intent held_intent(const std::vector<std::string_view> &held);
 void fly(model::Ship &ship, const model::ShipBlueprint &blueprint, Intent input,

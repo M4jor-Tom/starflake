@@ -43,6 +43,10 @@ void validate_template(std::string_view text, std::string_view file, std::string
 }
 
 std::string pad_source(const ControlAction &row, const Binding &b, const std::string &id) {
+    const bool strafe = row.id.value.rfind("strafe_", 0) == 0;
+    reject(strafe == bool(b.left_stick), "controls", id + " invalid left_stick binding");
+    if (b.left_stick)
+        return std::string("xbox:left_stick:") + to_string(*b.left_stick);
     if (row.kind == ActionKind::POINT) {
         reject(bool(b.stick), "controls", id + " requires stick motion");
         const auto &stick = *b.stick;
@@ -69,7 +73,8 @@ std::string binding_source(const ControlAction &row, const Binding &b) {
     const bool point = row.kind == ActionKind::POINT;
     const auto gain = b.relative_vh_per_unit;
     const int payloads = int(bool(b.key)) + int(bool(b.button)) + int(bool(gain)) +
-                         int(bool(b.pad_button)) + int(bool(b.stick)) + int(bool(b.trigger));
+                         int(bool(b.pad_button)) + int(bool(b.stick)) + int(bool(b.trigger)) +
+                         int(bool(b.left_stick));
     reject(payloads == 1, "controls", id + " requires one binding payload");
     if (point && b.device != InputDevice::XBOX)
         reject(b.device == InputDevice::MOUSE && gain && std::isfinite(*gain) && *gain > 0,
@@ -126,10 +131,13 @@ const model::ControlAction *action(const model::ControlScheme &controls, std::st
 }
 
 void validate_controls(const model::ControlScheme &controls) {
-    constexpr std::array<std::string_view, 5> hold = {"thrust", "reverse", "roll_left",
-                                                      "roll_right", "fire"};
+    constexpr std::array<std::string_view, 9> hold = {"thrust",       "reverse",   "roll_left",
+                                                      "roll_right",   "fire",      "strafe_left",
+                                                      "strafe_right", "strafe_up", "strafe_down"};
     constexpr std::array<std::string_view, 6> press = {"next_target", "jump",      "pause",
                                                        "menu_up",     "menu_down", "menu_confirm"};
+    reject(controls.strafe_dead_zone >= 0 && controls.strafe_dead_zone < 1, "controls",
+           "invalid strafe_dead_zone");
     const auto &stick = controls.steering;
     reject(stick.right == FlightAxis::YAW, "controls", "steering.right must be yaw");
     reject(stick.up == FlightAxis::PITCH, "controls", "steering.up must be pitch");

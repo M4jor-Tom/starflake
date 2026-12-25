@@ -47,7 +47,7 @@ void pad_tap(godot::JoyButton source) {
 
 void prompt(const Overlay &overlay, bool pad) {
     const auto text = overlay.readouts().at(model::HudAnchor::BOTTOM_CENTER)->get_text();
-    check(!text.contains("Space") &&
+    check(text.contains(pad ? "LS left/LS right LS up/LS down strafe" : "A/D Space/Ctrl strafe") &&
               text.contains(pad ? "LS click or RS click fire" : "click fire") &&
               text.contains(pad ? "RT/LT thrust" : "W/S thrust") &&
               text.contains(pad ? "LB/RB roll" : "Q/E roll") &&
@@ -84,11 +84,9 @@ void pad_aim(const sim::Session &s, const Overlay &overlay, const FlightInput &i
     pad_axis(godot::JOY_AXIS_RIGHT_X, 0.1f);
     pad_axis(godot::JOY_AXIS_RIGHT_X, 0);
     pad_axis(godot::JOY_AXIS_RIGHT_Y, 0, other_pad);
-    pad_axis(godot::JOY_AXIS_LEFT_X, 1);
-    pad_axis(godot::JOY_AXIS_LEFT_Y, -1);
-    const auto idle = input.sample(s.spec().controls);
-    check(!idle.fire && idle.turn == sim::V{} && idle.throttle == 0,
-          "left stick axes are reserved");
+    pad_axis(godot::JOY_AXIS_LEFT_X, 0.15f);
+    check(input.sample(s.spec().controls).strafe == godot::Vector2{}, "left stick drift ignored");
+    pad_axis(godot::JOY_AXIS_LEFT_X, 0);
     pad_axis(godot::JOY_AXIS_RIGHT_X, std::numeric_limits<float>::quiet_NaN());
     check(s.crosshair() == mouse, "idle, unknown and nonfinite pad axes preserve mouse aim");
     prompt(overlay, false);
@@ -101,6 +99,51 @@ void pad_aim(const sim::Session &s, const Overlay &overlay, const FlightInput &i
     pad_axis(godot::JOY_AXIS_RIGHT_X, 0);
     move_mouse({1, 0});
     move_mouse(-s.crosshair() * 720);
+}
+
+void strafing(const sim::Session &s, const Overlay &overlay, const FlightInput &input) {
+    const auto sample = [&] { return input.sample(s.spec().controls); };
+    for (const auto &[id, direction] : {std::pair{"strafe_left", godot::Vector2{-1, 0}},
+                                        {"strafe_right", {1, 0}},
+                                        {"strafe_up", {0, 1}},
+                                        {"strafe_down", {0, -1}}}) {
+        send(s, id, false, true, false);
+        check(sample().strafe == direction && !sample().fire, "keyboard strafe without Fire");
+        send(s, id, false, false, false);
+        check(sample().strafe == godot::Vector2{}, "released strafe key");
+    }
+    move_mouse({40, 0});
+    const auto mouse = s.crosshair();
+    pad_axis(godot::JOY_AXIS_LEFT_X, -0.575f);
+    prompt(overlay, true);
+    check(sample().strafe.is_equal_approx({-0.5f, 0}), "half left after radial dead zone");
+    pad_axis(godot::JOY_AXIS_LEFT_X, 0.12f);
+    pad_axis(godot::JOY_AXIS_LEFT_Y, -0.12f);
+    const auto diagonal = sample();
+    check(diagonal.strafe.x > 0 && diagonal.strafe.y == diagonal.strafe.x && !diagonal.fire &&
+              diagonal.turn == sim::V{} && diagonal.throttle == 0 && s.crosshair() == mouse,
+          "radial diagonal strafe keeps mouse sight and doesn't turn, thrust or fire");
+    pad_axis(godot::JOY_AXIS_LEFT_X, 0);
+    pad_axis(godot::JOY_AXIS_LEFT_Y, 1);
+    check(sample().strafe == godot::Vector2(0, -1), "physical down strafes down");
+    send(s, "strafe_up", false, true, false);
+    check(sample().strafe == godot::Vector2{}, "opposite key and stick cancel");
+    pad_axis(godot::JOY_AXIS_LEFT_Y, 0);
+    check(sample().strafe.y == 1, "centred stick preserves key");
+    send(s, "strafe_up", false, false, false);
+    move_mouse(-s.crosshair() * 720);
+    pad_axis(godot::JOY_AXIS_LEFT_X, 1);
+    pad_button(godot::JOY_BUTTON_LEFT_STICK, true);
+    check(sample().strafe.x == 1 && sample().fire, "stick movement and click are independent");
+    pad_button(godot::JOY_BUTTON_LEFT_STICK, false);
+    auto moving = s;
+    moving.pilot().velocity.reset();
+    moving.step(0.1, sample());
+    check(sim::velocity(moving.pilot())
+              .normalized()
+              .is_equal_approx(sim::rotation(s.pilot()).xform({1, 0, 0})),
+          "stick moves the ship right");
+    pad_axis(godot::JOY_AXIS_LEFT_X, 0);
 }
 
 void pad_holds(const sim::Session &s, const Overlay &overlay, const FlightInput &input) {
@@ -208,8 +251,10 @@ void pad_disconnect(const sim::Session &s, const Overlay &overlay, const FlightI
     pad_axis(godot::JOY_AXIS_RIGHT_X, 0.75f);
     const auto sight = s.crosshair();
     pad_axis(godot::JOY_AXIS_TRIGGER_RIGHT, 0.525f, other_pad);
+    pad_axis(godot::JOY_AXIS_LEFT_X, 1, other_pad);
+    check(sample().strafe.x == 1 && s.crosshair() == sight, "strafing does not steal pad aim");
     engine_input->emit_signal("joy_connection_changed", other_pad, false);
-    check(s.crosshair() == sight && sample().throttle == 0,
+    check(s.crosshair() == sight && sample().throttle == 0 && sample().strafe == godot::Vector2{},
           "prompt owner disconnect releases its trigger but preserves another pad aim");
     prompt(overlay, false);
     move_mouse({1, 0});
@@ -243,6 +288,7 @@ void pad_flight(const sim::Session &s, const Overlay &overlay, const FlightInput
     if (tick != 4)
         return;
     pad_aim(s, overlay, input);
+    strafing(s, overlay, input);
     pad_holds(s, overlay, input);
     pad_sources(s, overlay, input);
     pad_disconnect(s, overlay, input);
@@ -310,6 +356,8 @@ void Boot::pad_resume(const sim::Session &s, const View &view, const Overlay &ov
                   s.selected == selected_,
               "D-pad up focuses Resume without jump or route change");
         pad_axis(godot::JOY_AXIS_RIGHT_X, 0.9f);
+        pad_axis(godot::JOY_AXIS_LEFT_Y, -1);
+        send(s, "strafe_left", false, true, false);
         check(s.crosshair() == pad_sight_, "paused stick preserves sight");
         pad_tap(godot::JOY_BUTTON_RIGHT_SHOULDER);
         check(s.paused && chosen_.empty(), "RB cannot confirm");
@@ -333,8 +381,16 @@ void Boot::pad_resume(const sim::Session &s, const View &view, const Overlay &ov
         pad_axis(godot::JOY_AXIS_RIGHT_X, 0.8f);
         pad_button(godot::JOY_BUTTON_RIGHT_STICK, true);
         pad_button(godot::JOY_BUTTON_LEFT_SHOULDER, true);
-        check(s.crosshair() == godot::Vector2{} && !sample().fire && sample().turn.z == 0,
-              "held aim, Fire and roll cannot leak after Resume");
+        pad_axis(godot::JOY_AXIS_LEFT_Y, -0.9f);
+        send(s, "strafe_left", false, true, true);
+        check(s.crosshair() == godot::Vector2{} && !sample().fire && sample().turn.z == 0 &&
+                  sample().strafe == godot::Vector2{},
+              "held aim, Fire, roll and strafe cannot leak after Resume");
+        send(s, "strafe_left", false, false, false);
+        pad_axis(godot::JOY_AXIS_LEFT_Y, 0);
+        pad_axis(godot::JOY_AXIS_LEFT_Y, -1);
+        check(sample().strafe.y == 1, "left stick rearms independently of aim");
+        pad_axis(godot::JOY_AXIS_LEFT_Y, 0);
         break;
     default:
         break;

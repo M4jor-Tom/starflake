@@ -135,18 +135,19 @@ Trigger trigger(const Json &value, const std::string &path) {
 Binding xbox_binding(const Json &value, const std::string &path) {
     Binding result{};
     result.device = InputDevice::XBOX;
-    only(value, path, {"device", "pad_button", "stick", "trigger"});
+    only(value, path, {"device", "pad_button", "stick", "trigger", "left_stick"});
+    if (value.contains("left_stick"))
+        result.left_stick = choice<StickDirection>(value, "left_stick", path);
     if (value.contains("pad_button"))
         result.pad_button = choice<PadButton>(value, "pad_button", path);
     if (value.contains("stick"))
         result.stick = aim_stick(required(value, "stick", path), field(path, "stick"));
     if (value.contains("trigger"))
         result.trigger = trigger(required(value, "trigger", path), field(path, "trigger"));
-    if (int(result.pad_button.has_value()) + int(result.stick.has_value()) +
-            int(result.trigger.has_value()) !=
-        1)
-        throw std::invalid_argument(field(path, "pad_button") + ", " + field(path, "stick") +
-                                    " or " + field(path, "trigger") + ": exactly one required");
+    if (value.size() != 2) // device and exactly one of the allowed payloads
+        throw std::invalid_argument(field(path, "pad_button") + ", " + field(path, "stick") + ", " +
+                                    field(path, "left_stick") + " or " + field(path, "trigger") +
+                                    ": exactly one required");
     return result;
 }
 Binding binding(const Json &value, const std::string &path) {
@@ -184,7 +185,7 @@ std::vector<Binding> bindings(const Json &j, const std::string &path) {
     return result;
 }
 ControlScheme controls(const Json &root) {
-    only(root, "", {"steering", "actions"});
+    only(root, "", {"steering", "strafe_dead_zone", "actions"});
     ControlScheme result{};
     const std::string path = "steering", root_path;
     const auto &stick = required(root, path, root_path);
@@ -197,6 +198,7 @@ ControlScheme controls(const Json &root) {
     result.steering = {choice<FlightAxis>(stick, "right", path),
                        choice<FlightAxis>(stick, "up", path),
                        json_read::number(neutral, neutral_path), scalar(stick, "full_vh", path)};
+    result.strafe_dead_zone = fraction(root, "strafe_dead_zone", root_path);
     result.actions = rows<ControlAction>(
         root, "actions", "", [](const Json &j, ControlAction &row, const std::string &path) {
             only(j, path, {"id", "kind", "bindings"});
