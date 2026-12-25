@@ -532,6 +532,15 @@ void playable_layouts(const Documents &files, const Catalog &catalog) {
             bad_play(catalog, edited, "controls", {id.rfind("menu_", 0) == 0 ? "bindings" : id});
         }
     }
+    for (const double zone : {-0.1, 0.999999999, 1.0})
+        bad_play(catalog, edit_play_field(files, "controls", "/strafe_dead_zone", zone), "controls",
+                 {"strafe_dead_zone"});
+    bad_play(catalog, edit_play_field(files, "controls", "/actions/12/bindings/1/left_stick", "up"),
+             "controls", {"duplicate binding"});
+    bad_play(catalog,
+             edit_play_field(files, "controls", "/actions/12/bindings/1",
+                             {{"device", "xbox"}, {"pad_button", "face_a"}}),
+             "controls", {"strafe_left", "left_stick"});
     for (const auto *kind : {"hold", "point"})
         bad_play(catalog, edit_play_field(files, "controls", "/actions/9/kind", kind), "controls",
                  {"menu_up", "wrong kind"});

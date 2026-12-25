@@ -16,8 +16,6 @@ godot::Key key(model::PhysicalKey key);
 sim::Labels bind_inputs(const model::ControlScheme &controls);
 // Removes the actions bind_inputs added; InputMap outlives the scene.
 void unbind_inputs(const model::ControlScheme &controls);
-// The desktop hold actions down now, as the session's pilot input.
-sim::Intent held(const model::ControlScheme &controls);
 // Presses each desktop press action the event presses; releases and echoes press nothing. Returns
 // whether it pressed any.
 bool dispatch(const godot::Ref<godot::InputEvent> &event, sim::Session &session);
@@ -36,11 +34,14 @@ class FlightInput {
 
   private:
     std::optional<bool> saved_accumulation;
+    std::set<std::string> armed_strafes;
     std::set<godot::Key> fire_keys;
     std::set<godot::MouseButton> fire_buttons;
     struct PadState {
         std::map<godot::JoyAxis, float> axes;
         std::set<godot::JoyButton> buttons, flight_buttons;
+        godot::Vector2 strafe{};
+        bool strafe_blocked = false;
         bool stick_active = false, aim_blocked = false;
     };
     std::map<int, PadState> pads;
@@ -53,6 +54,8 @@ class FlightInput {
                     godot::Vector2 viewport, godot::Vector2 inset);
     bool pad_button(const godot::Ref<godot::InputEvent> &event, sim::Session &session);
     void stick_point(sim::Session &session, godot::Vector2 viewport, godot::Vector2 inset);
+    bool strafe_motion(int device, sim::Session &session, float threshold);
+    sim::Intent held(const model::ControlScheme &controls) const;
     float pad_strength(const model::ControlAction &action) const;
     void fire_input(const godot::Ref<godot::InputEvent> &event);
 };

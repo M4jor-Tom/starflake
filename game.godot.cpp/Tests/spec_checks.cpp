@@ -69,7 +69,9 @@ void design_values(const Documents &files, const Catalog &catalog) {
     const auto *aim = action(spec.controls, "steer_aim");
     check(aim && aim->kind == ActionKind::POINT);
     check(aim->bindings[0].relative_vh_per_unit == 1.f / 720);
-    check(spec.controls.actions.size() == 12);
+    check(spec.controls.actions.size() == 16);
+    check(spec.controls.strafe_dead_zone == 0.15f);
+    check(spec.controls.actions.at(12).bindings.at(1).left_stick == StickDirection::LEFT);
     check(aim->bindings[1].stick->axes == StickAxes::RIGHT);
     check(fire.bindings.at(1).pad_button == PadButton::LEFT_STICK_CLICK);
     check(fire.bindings.at(2).pad_button == PadButton::RIGHT_STICK_CLICK);
@@ -267,6 +269,8 @@ void enum_values(const Documents &files, const Catalog &catalog) {
              {"controls", "/steering/up", "steering.up"},
              {"controls", "/actions/1/kind", "actions[1].kind"},
              {"controls", "/actions/9/kind", "actions[9].kind"},
+             {"controls", "/actions/12/bindings/1/left_stick",
+              "actions[12].bindings[1].left_stick"},
              {"controls", "/actions/4/bindings/2/pad_button", "actions[4].bindings[2].pad_button"},
              {"controls", "/actions/8/bindings/1/stick/axes", "actions[8].bindings[1].stick.axes"},
              {"controls", "/actions/0/bindings/1/trigger/axis",
@@ -398,6 +402,7 @@ void xbox_bindings(const Documents &files, const Catalog &catalog) {
     const std::string pointer = "/actions/1/bindings/0", path = "actions[1].bindings[0]";
     const std::vector<json> payloads = {
         {{"device", "xbox"}, {"pad_button", "right_bumper"}},
+        {{"device", "xbox"}, {"left_stick", "up"}},
         {{"device", "xbox"},
          {"stick", {{"axes", "right"}, {"dead_zone", 0.15}, {"full_at", 0.75}}}},
         {{"device", "xbox"}, {"trigger", {{"axis", "left"}, {"threshold", 0.05}}}}};
@@ -410,6 +415,7 @@ void xbox_bindings(const Documents &files, const Catalog &catalog) {
         const auto &binding = spec.controls.actions[1].bindings[0];
         check(binding.device == InputDevice::XBOX);
         check(binding.pad_button.has_value() == payload.contains("pad_button"));
+        check(binding.left_stick.has_value() == payload.contains("left_stick"));
         check(binding.stick.has_value() == payload.contains("stick"));
         check(binding.trigger.has_value() == payload.contains("trigger"));
         if (binding.stick) {

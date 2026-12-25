@@ -3,6 +3,7 @@ steering:
   up: pitch
   neutral_vh: 0.011111111111111112
   full_vh: 0.2222222222222222
+strafe_dead_zone: 0.15
 actions:
   - id: thrust
     kind: hold
@@ -59,3 +60,23 @@ actions:
   - id: menu_confirm
     kind: press
     bindings: [{device: xbox, pad_button: face_a}]
+  - id: strafe_left
+    kind: hold
+    bindings:
+      - {device: keyboard, key: KeyA}
+      - {device: xbox, left_stick: left}
+  - id: strafe_right
+    kind: hold
+    bindings:
+      - {device: keyboard, key: KeyD}
+      - {device: xbox, left_stick: right}
+  - id: strafe_up
+    kind: hold
+    bindings:
+      - {device: keyboard, key: Space}
+      - {device: xbox, left_stick: up}
+  - id: strafe_down
+    kind: hold
+    bindings:
+      - {device: keyboard, key: Ctrl}
+      - {device: xbox, left_stick: down}

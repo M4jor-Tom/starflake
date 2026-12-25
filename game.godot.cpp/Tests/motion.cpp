@@ -256,8 +256,32 @@ void camera_checks() {
     pause_lead_checks();
 }
 
+namespace {
+void strafe_checks() {
+    auto strafe = fixture::empty();
+    const auto &ship = strafe.pilot();
+    const auto acceleration = strafe.catalog().ship(ship.ship_blueprint).acceleration.value;
+    strafe.step(1, sim::held_intent({"strafe_right", "strafe_down", "thrust"}));
+    const auto diagonal = sim::V{1, -1, -1}.normalized() * acceleration;
+    require(fixture::near(sim::velocity(ship), diagonal), "three axes share one acceleration");
+    strafe.step(1, sim::held_intent({"strafe_left"}));
+    require(fixture::near(sim::velocity(ship), diagonal - sim::V{acceleration, 0, 0}),
+            "strafing preserves existing drift without drag");
+    strafe.pilot().velocity.reset();
+    strafe.step(1, {{}, 0, false, {0, 0.5f}});
+    require(fixture::near(sim::velocity(ship), {0, acceleration / 2, 0}),
+            "partial stick travel does not accelerate at full power");
+    const auto limit = strafe.catalog().ship(ship.ship_blueprint).max_speed.value;
+    strafe.pilot().velocity = sim::xyz({0, 0, -limit});
+    strafe.step(1, sim::held_intent({"strafe_right"}));
+    require(sim::velocity(ship).x > 0 && std::abs(sim::velocity(ship).length() - limit) < 1e-3f,
+            "strafing at full speed changes direction without exceeding the cap");
+}
+} // namespace
+
 void motion_checks() {
     cursor_checks();
+    strafe_checks();
     auto galaxy = fixture::core();
     galaxy["star_systems"][0]["asteroid_fields"] = json::array();
     galaxy["star_systems"][0]["raider_packs"] = json::array();
@@ -284,9 +308,12 @@ void motion_checks() {
     cap.pilot().velocity = model::Vector3D{0, 0, -bp.max_speed.value};
     cap.step(1.0, {{}, 1, false});
     require(std::abs(sim::velocity(cap.pilot()).length() - bp.max_speed.value) < 1e-3, "speed cap");
-    const std::vector<std::string_view> opposing{"thrust", "reverse", "roll_left", "roll_right"};
+    const std::vector<std::string_view> opposing{"thrust",     "reverse",     "roll_left",
+                                                 "roll_right", "strafe_left", "strafe_right",
+                                                 "strafe_up",  "strafe_down"};
     const auto intent = sim::held_intent(opposing);
-    require(intent.throttle == 0 && intent.turn == sim::V{}, "opposing actions cancel");
+    require(intent.throttle == 0 && intent.turn == sim::V{} && intent.strafe == godot::Vector2{},
+            "opposing actions cancel");
     require(sim::signed_axis({"thrust"}, "thrust", "reverse") == 1 &&
                 sim::signed_axis({"reverse"}, "thrust", "reverse") == -1,
             "signed held axes");
@@ -304,10 +331,8 @@ void motion_checks() {
         require(std::abs(std::abs(rotated.dot(wanted)) - 1) < 1e-5, "local rotation sign and axis");
     }
 
-    auto opposing_ship = fixture::start(galaxy, fixture::docs());
-    opposing_ship.pilot().velocity = model::Vector3D{0, 0, -30};
-    opposing_ship.step(1.0 / 60, sim::held_intent(opposing));
-    require(sim::velocity(opposing_ship.pilot()).length() < 30, "opposing throttle drags");
+    cap.step(tick, intent);
+    require(sim::velocity(cap.pilot()).length() < bp.max_speed.value, "opposing throttle drags");
 
     auto turning = fixture::start(galaxy, fixture::docs());
     auto &turn_ship = turning.pilot();

@@ -48,6 +48,13 @@ classes:
         maximum_value: 1
 
 enums:
+  StickDirection:
+    description: One direction of the left stick, after radial drift rejection.
+    permissible_values:
+      left:
+      right:
+      up:
+      down:
   StickAxes:
     description: Sticks used for absolute aim.
     permissible_values:

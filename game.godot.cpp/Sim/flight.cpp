@@ -29,7 +29,9 @@ float signed_axis(const std::vector<std::string_view> &held, std::string_view po
 Intent held_intent(const std::vector<std::string_view> &held) {
     return {{0, 0, signed_axis(held, "roll_left", "roll_right")},
             signed_axis(held, "thrust", "reverse"),
-            std::find(held.begin(), held.end(), "fire") != held.end()};
+            std::find(held.begin(), held.end(), "fire") != held.end(),
+            {signed_axis(held, "strafe_right", "strafe_left"),
+             signed_axis(held, "strafe_up", "strafe_down")}};
 }
 
 void fly(model::Ship &ship, const model::ShipBlueprint &blueprint, Intent input,
@@ -43,8 +45,9 @@ void fly(model::Ship &ship, const model::ShipBlueprint &blueprint, Intent input,
 
     V v = velocity(ship);
     const float dv = blueprint.acceleration.value * dt;
-    v = input.throttle == 0 ? v.move_toward(V{}, dv * tuning.drag_fraction)
-                            : v + q.xform(V{0, 0, -1}) * (input.throttle * dv);
+    const V thrust{input.strafe.x, input.strafe.y, -input.throttle};
+    v = thrust == V{} ? v.move_toward(V{}, dv * tuning.drag_fraction)
+                      : v + q.xform(thrust.limit_length(1)) * dv;
     v = v.limit_length(blueprint.max_speed.value);
     ship.orientation = model::Attitude{q.x, q.y, q.z, q.w};
     ship.velocity = xyz(v);

@@ -2,6 +2,7 @@
 #include "Tests/steps.hpp"
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -76,6 +77,16 @@ void along_nose(World &w, M m) {
     require(near(v.normalized(), nose * sign, 1e-4f), "direction");
 }
 
+void strafed(World &w, M m) {
+    const std::map<std::string, sim::V> directions{
+        {"left", {-1, 0, 0}}, {"right", {1, 0, 0}}, {"up", {0, 1, 0}}, {"down", {0, -1, 0}}};
+    const auto facing = sim::rotation(w.before.value().pilot());
+    const auto expected = facing.xform(directions.at(m[1].str())) * static_cast<float>(num(m[2]));
+    const auto &ship = w.session->pilot();
+    require(sim::rotation(ship).is_equal_approx(facing), "strafe turned the ship");
+    require(near(sim::velocity(ship), expected, 1e-3f), "ship-relative strafe velocity");
+}
+
 void capped(World &w, M m) {
     for (const auto &sample : w.samples)
         require(sim::velocity(sample.pilot).length() <= num(m[1]) + 1e-3, "exceeded max speed");
@@ -132,6 +143,9 @@ void flight_rules(Rules &r) {
     add(r, "", "Outcome",
         R"~(the ship moves at (\d+) metres per second in the direction (of|opposite to) its nose)~",
         along_nose);
+    add(r, "strafing.feature", "Outcome",
+        R"~(the ship moves (left|right|up|down) at (\d+) metres per second without turning)~",
+        strafed);
     add(r, "", "Outcome", R"~(the ship moves at (\d+) metres per second)~", capped);
     add(r, "", "Outcome",
         R"~(the ship slows down at the "(flight\.drag_fraction)" of its ship blueprint acceleration)~",

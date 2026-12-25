@@ -71,6 +71,34 @@ struct Ship;
 struct PilotShip;
 struct RaiderShip;
 
+/// One direction of the left stick, after radial drift rejection.
+enum class StickDirection {
+    LEFT,
+    RIGHT,
+    UP,
+    DOWN
+};
+
+/// Convert StickDirection to its string representation.
+inline const char* to_string(StickDirection value) {
+    switch (value) {
+        case StickDirection::LEFT: return "left";
+        case StickDirection::RIGHT: return "right";
+        case StickDirection::UP: return "up";
+        case StickDirection::DOWN: return "down";
+    }
+    return "unknown";
+}
+
+/// Parse a string into StickDirection. Returns false if the string is not a valid value.
+inline bool from_string(const char* str, StickDirection& out) {
+    if (std::strcmp(str, "left") == 0) { out = StickDirection::LEFT; return true; }
+    if (std::strcmp(str, "right") == 0) { out = StickDirection::RIGHT; return true; }
+    if (std::strcmp(str, "up") == 0) { out = StickDirection::UP; return true; }
+    if (std::strcmp(str, "down") == 0) { out = StickDirection::DOWN; return true; }
+    return false;
+}
+
 /// Sticks used for absolute aim.
 enum class StickAxes {
     RIGHT
@@ -180,13 +208,16 @@ inline bool from_string(const char* str, InputDevice& out) {
     return false;
 }
 
-/// A keyboard key by physical position, named by its W3C UI Events `code` value, so the binding does not depend on the keyboard layout. Space is reserved for upward strafing.
+/// A physical key named by its W3C UI Events `code`, independent of the keyboard layout. Ctrl denotes either Control key.
 enum class PhysicalKey {
     KEY_W,
     KEY_S,
     KEY_Q,
     KEY_E,
     KEY_J,
+    KEY_A,
+    KEY_D,
+    CTRL,
     SPACE,
     TAB,
     ESCAPE
@@ -200,6 +231,9 @@ inline const char* to_string(PhysicalKey value) {
         case PhysicalKey::KEY_Q: return "KeyQ";
         case PhysicalKey::KEY_E: return "KeyE";
         case PhysicalKey::KEY_J: return "KeyJ";
+        case PhysicalKey::KEY_A: return "KeyA";
+        case PhysicalKey::KEY_D: return "KeyD";
+        case PhysicalKey::CTRL: return "Ctrl";
         case PhysicalKey::SPACE: return "Space";
         case PhysicalKey::TAB: return "Tab";
         case PhysicalKey::ESCAPE: return "Escape";
@@ -214,6 +248,9 @@ inline bool from_string(const char* str, PhysicalKey& out) {
     if (std::strcmp(str, "KeyQ") == 0) { out = PhysicalKey::KEY_Q; return true; }
     if (std::strcmp(str, "KeyE") == 0) { out = PhysicalKey::KEY_E; return true; }
     if (std::strcmp(str, "KeyJ") == 0) { out = PhysicalKey::KEY_J; return true; }
+    if (std::strcmp(str, "KeyA") == 0) { out = PhysicalKey::KEY_A; return true; }
+    if (std::strcmp(str, "KeyD") == 0) { out = PhysicalKey::KEY_D; return true; }
+    if (std::strcmp(str, "Ctrl") == 0) { out = PhysicalKey::CTRL; return true; }
     if (std::strcmp(str, "Space") == 0) { out = PhysicalKey::SPACE; return true; }
     if (std::strcmp(str, "Tab") == 0) { out = PhysicalKey::TAB; return true; }
     if (std::strcmp(str, "Escape") == 0) { out = PhysicalKey::ESCAPE; return true; }
@@ -601,7 +638,7 @@ struct ControlAction {
 
 /// Constants of ship flight and of a ship as a target.
 struct FlightTuning {
-    /// Deceleration of a ship without throttle, as a fraction of the acceleration specified by its ship blueprint.
+    /// Deceleration without thrust on any axis, as a fraction of the acceleration specified by its ship blueprint.
     float drag_fraction;
     /// Distance of the arrival point from the star, on the +Z axis, as a fraction of the system bounds radius.
     float arrival_distance_fraction;
@@ -776,6 +813,8 @@ struct Binding {
     std::optional<MouseButton> button = std::nullopt;
     /// A digital Xbox control.
     std::optional<PadButton> pad_button = std::nullopt;
+    /// Direction of proportional strafe input.
+    std::optional<StickDirection> left_stick = std::nullopt;
     /// Absolute right-stick aim calibration.
     std::optional<AimStick> stick = std::nullopt;
     /// Analogue trigger calibration.
@@ -787,6 +826,8 @@ struct Binding {
 struct ControlScheme {
     /// Two-axis proportional steering in viewport-height units.
     Steering steering;
+    /// Left-stick radial dead zone, strictly below full travel.
+    float strafe_dead_zone;
     /// The input actions, each with its default bindings.
     std::vector<ControlAction> actions = {};
 };

@@ -13,6 +13,8 @@ std::string label(const model::Binding &binding, const KeyLabels &labels) {
     if (!binding.key)
         throw std::invalid_argument("controls.json: binding without key or button");
     switch (*binding.key) {
+    case model::PhysicalKey::CTRL:
+        return "Ctrl";
     case model::PhysicalKey::SPACE:
         return "Space";
     case model::PhysicalKey::TAB:
@@ -31,6 +33,8 @@ std::string label(const model::Binding &binding, const KeyLabels &labels) {
 std::string pad_label(const model::Binding &binding) {
     if (binding.stick)
         return "Right stick";
+    if (binding.left_stick)
+        return std::string("LS ") + model::to_string(*binding.left_stick);
     if (binding.trigger)
         return binding.trigger->axis == model::TriggerAxis::LEFT ? "LT" : "RT";
     switch (*binding.pad_button) {

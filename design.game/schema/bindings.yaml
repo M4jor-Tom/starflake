@@ -37,6 +37,9 @@ classes:
       pad_button:
         description: A digital Xbox control.
         range: PadButton
+      left_stick:
+        description: Direction of proportional strafe input.
+        range: StickDirection
       stick:
         description: Absolute right-stick aim calibration.
         range: AimStick
@@ -65,13 +68,15 @@ classes:
           slot_conditions:
             device: { equals_string: xbox }
         postconditions:
-          any_of:
-            - slot_conditions:
-                pad_button: { required: true }
-            - slot_conditions:
-                stick: { required: true }
-            - slot_conditions:
-                trigger: { required: true }
+          exactly_one_of:
+            - slot_conditions: { pad_button: { required: true } }
+            - slot_conditions: { stick: { required: true } }
+            - slot_conditions: { trigger: { required: true } }
+            - slot_conditions: { left_stick: { required: true } }
+      - preconditions:
+          slot_conditions: { left_stick: { value_presence: PRESENT } }
+        postconditions:
+          slot_conditions: { device: { equals_string: xbox } }
       - preconditions:
           slot_conditions:
             key: { value_presence: PRESENT }
@@ -96,19 +101,14 @@ classes:
           slot_conditions:
             pad_button: { value_presence: PRESENT }
         postconditions:
-          all_of:
-            - slot_conditions:
-                device: { equals_string: xbox }
-                stick: { value_presence: ABSENT }
-            - slot_conditions:
-                trigger: { value_presence: ABSENT }
+          slot_conditions:
+            device: { equals_string: xbox }
       - preconditions:
           slot_conditions:
             stick: { value_presence: PRESENT }
         postconditions:
           slot_conditions:
             device: { equals_string: xbox }
-            trigger: { value_presence: ABSENT }
       - preconditions:
           slot_conditions:
             trigger: { value_presence: PRESENT }
@@ -127,15 +127,17 @@ enums:
 
   PhysicalKey:
     description: >-
-      A keyboard key by physical position, named by its W3C UI Events `code`
-      value, so the binding does not depend on the keyboard layout.
-      Space is reserved for upward strafing.
+      A physical key named by its W3C UI Events `code`, independent of the
+      keyboard layout. Ctrl denotes either Control key.
     permissible_values:
       KeyW:
       KeyS:
       KeyQ:
       KeyE:
       KeyJ:
+      KeyA:
+      KeyD:
+      Ctrl:
       Space:
       Tab:
       Escape:
