@@ -65,14 +65,14 @@ const model::AimStick &aim_stick(const model::ControlScheme &controls) {
 }
 
 std::optional<float> axis_threshold(const model::ControlScheme &controls, godot::JoyAxis axis) {
+    if (axis == godot::JOY_AXIS_LEFT_X || axis == godot::JOY_AXIS_LEFT_Y)
+        return controls.strafe_dead_zone;
+    if (axis == godot::JOY_AXIS_RIGHT_X || axis == godot::JOY_AXIS_RIGHT_Y)
+        return aim_stick(controls).dead_zone;
     for (const auto &row : controls.actions)
-        for (const auto &binding : row.bindings) {
-            if (binding.stick &&
-                (axis == godot::JOY_AXIS_RIGHT_X || axis == godot::JOY_AXIS_RIGHT_Y))
-                return binding.stick->dead_zone;
+        for (const auto &binding : row.bindings)
             if (binding.trigger && axis == trigger_axis(binding.trigger->axis))
                 return binding.trigger->threshold;
-        }
     return std::nullopt;
 }
 
@@ -144,6 +144,12 @@ godot::Key key(model::PhysicalKey physical) {
         return godot::KEY_E;
     case P::KEY_J:
         return godot::KEY_J;
+    case P::KEY_A:
+        return godot::KEY_A;
+    case P::KEY_D:
+        return godot::KEY_D;
+    case P::CTRL:
+        return godot::KEY_CTRL;
     case P::SPACE:
         return godot::KEY_SPACE;
     case P::TAB:
@@ -184,12 +190,15 @@ void unbind_inputs(const model::ControlScheme &controls) {
             map->erase_action(action_name(action));
 }
 
-sim::Intent held(const model::ControlScheme &controls) {
+sim::Intent FlightInput::held(const model::ControlScheme &controls) const {
     auto *input = godot::Input::get_singleton();
     std::vector<std::string_view> down;
-    for (const auto &action : controls.actions)
+    for (const auto &action : controls.actions) {
+        if (action.id.value.rfind("strafe_", 0) == 0 && !armed_strafes.count(action.id.value))
+            continue;
         if (action.kind == model::ActionKind::HOLD && input->is_action_pressed(action_name(action)))
             down.push_back(action.id.value);
+    }
     return sim::held_intent(down);
 }
 
@@ -218,11 +227,13 @@ void FlightInput::capture(bool flight) {
     input->set_mouse_mode(flight ? godot::Input::MOUSE_MODE_CAPTURED
                                  : godot::Input::MOUSE_MODE_VISIBLE);
     menu_confirm.reset();
+    armed_strafes.clear(); // Space also accepts menu selections; require a fresh flight press.
     fire_keys.clear();
     fire_buttons.clear();
     for (auto &[device, pad] : pads) {
         pad.flight_buttons.clear();
         pad.aim_blocked = pad.stick_active;
+        pad.strafe_blocked = pad.strafe != godot::Vector2{};
     }
     aim_pad.reset();
 }
@@ -262,6 +273,21 @@ void FlightInput::stick_point(sim::Session &s, godot::Vector2 viewport, godot::V
                         sight_limit(viewport, inset)));
 }
 
+bool FlightInput::strafe_motion(int device, sim::Session &s, float threshold) {
+    auto &pad = pads.at(device);
+    const godot::Vector2 raw{axis_value(pad.axes, godot::JOY_AXIS_LEFT_X),
+                             -axis_value(pad.axes, godot::JOY_AXIS_LEFT_Y)};
+    const float strength = trigger_strength(raw.length(), threshold);
+    pad.strafe = raw.normalized() * strength;
+    if (s.paused || pad.strafe_blocked) {
+        pad.strafe_blocked = strength > 0;
+        return false;
+    }
+    if (strength > 0)
+        select(device, s);
+    return strength > 0;
+}
+
 bool FlightInput::pad_motion(const godot::Ref<godot::InputEvent> &event, sim::Session &s,
                              godot::Vector2 viewport, godot::Vector2 inset) {
     const godot::Ref<godot::InputEventJoypadMotion> motion = event;
@@ -272,33 +298,36 @@ bool FlightInput::pad_motion(const godot::Ref<godot::InputEvent> &event, sim::Se
     const auto threshold = axis_threshold(s.spec().controls, axis);
     if (!threshold)
         return false;
-    const bool stick = axis == godot::JOY_AXIS_RIGHT_X || axis == godot::JOY_AXIS_RIGHT_Y;
-    auto &pad = pads[event->get_device()];
+    const auto device = event->get_device();
+    auto &pad = pads[device];
     if (axis_value(pad.axes, axis) == value)
         return false;
     pad.axes[axis] = value;
-    const godot::Vector2 raw{axis_value(pad.axes, godot::JOY_AXIS_RIGHT_X),
-                             axis_value(pad.axes, godot::JOY_AXIS_RIGHT_Y)};
-    const bool deliberate =
-        stick ? std::hypot(double(raw.x), double(raw.y)) > *threshold : value > *threshold;
-    if (stick)
-        pad.stick_active = deliberate;
-    if (s.paused)
-        return false;
-    if (stick && pad.aim_blocked) {
-        pad.aim_blocked = deliberate; // neutral rearms without stealing a later mouse sight
-        return false;
-    }
-    if (deliberate)
-        select(event->get_device(), s);
-    if (stick && (deliberate || aim_pad == event->get_device())) {
-        aim_pad = event->get_device();
-        stick_point(s, viewport, inset);
-        if (!deliberate)
-            aim_pad.reset(); // the owner's neutral return centres exactly once
+    if (axis == godot::JOY_AXIS_LEFT_X || axis == godot::JOY_AXIS_LEFT_Y)
+        return strafe_motion(device, s, *threshold);
+    if (axis != godot::JOY_AXIS_RIGHT_X && axis != godot::JOY_AXIS_RIGHT_Y) {
+        if (s.paused || value <= *threshold)
+            return false;
+        select(device, s);
         return true;
     }
-    return deliberate;
+    const auto x = axis_value(pad.axes, godot::JOY_AXIS_RIGHT_X);
+    const auto y = axis_value(pad.axes, godot::JOY_AXIS_RIGHT_Y);
+    pad.stick_active = std::hypot(double(x), double(y)) > *threshold;
+    if (s.paused || pad.aim_blocked) {
+        pad.aim_blocked = pad.stick_active;
+        return false;
+    }
+    if (pad.stick_active) {
+        select(device, s);
+        aim_pad = device;
+    }
+    if (aim_pad != device)
+        return false;
+    stick_point(s, viewport, inset);
+    if (!pad.stick_active)
+        aim_pad.reset(); // the owner's neutral return centres exactly once
+    return true;
 }
 
 bool FlightInput::pad_button(const godot::Ref<godot::InputEvent> &event, sim::Session &s) {
@@ -409,11 +438,14 @@ bool FlightInput::event(const godot::Ref<godot::InputEvent> &event, sim::Session
     if (motion.is_valid() && !paused)
         return mouse_motion(event, s, viewport, inset);
     bool selected = false;
-    for (const auto &row : s.spec().controls.actions)
-        if (desktop_action(row) && event->is_action_pressed(action_name(row))) {
-            select(std::nullopt, s);
-            selected = true;
-        }
+    for (const auto &row : s.spec().controls.actions) {
+        if (!desktop_action(row) || !event->is_action_pressed(action_name(row)))
+            continue;
+        if (!paused && row.id.value.rfind("strafe_", 0) == 0)
+            armed_strafes.insert(row.id.value);
+        select(std::nullopt, s);
+        selected = true;
+    }
     if (!paused)
         fire_input(event);
     if (!dispatch(event, s))
@@ -430,10 +462,29 @@ void FlightInput::resize(sim::Session &s, godot::Vector2 viewport, godot::Vector
     }
 }
 
+namespace {
+float component(godot::Vector2 strafe, model::StickDirection direction) {
+    using D = model::StickDirection;
+    switch (direction) {
+    case D::LEFT:
+        return -strafe.x;
+    case D::RIGHT:
+        return strafe.x;
+    case D::UP:
+        return strafe.y;
+    case D::DOWN:
+        return -strafe.y;
+    }
+    throw std::invalid_argument("controls.json: unknown left stick direction");
+}
+} // namespace
+
 float FlightInput::pad_strength(const model::ControlAction &row) const {
     float strength = 0;
     for (const auto &binding : row.bindings)
         for (const auto &[device, pad] : pads) {
+            if (binding.left_stick && !pad.strafe_blocked)
+                strength = std::max(strength, component(pad.strafe, *binding.left_stick));
             if (binding.trigger)
                 strength = std::max(
                     strength,
@@ -447,12 +498,15 @@ float FlightInput::pad_strength(const model::ControlAction &row) const {
 
 sim::Intent FlightInput::sample(const model::ControlScheme &controls) const {
     auto input = held(controls);
-    const float thrust = pad_strength(*action(controls, "thrust"));
-    const float reverse = pad_strength(*action(controls, "reverse"));
-    const float roll_left = pad_strength(*action(controls, "roll_left"));
-    const float roll_right = pad_strength(*action(controls, "roll_right"));
-    input.throttle = std::clamp(input.throttle + thrust - reverse, -1.f, 1.f);
-    input.turn.z = std::clamp(input.turn.z + roll_left - roll_right, -1.f, 1.f);
+    const auto combine = [&](float keys, std::string_view positive, std::string_view negative) {
+        const float pad =
+            pad_strength(*action(controls, positive)) - pad_strength(*action(controls, negative));
+        return std::clamp(keys + pad, -1.f, 1.f);
+    };
+    input.throttle = combine(input.throttle, "thrust", "reverse");
+    input.turn.z = combine(input.turn.z, "roll_left", "roll_right");
+    input.strafe.x = combine(input.strafe.x, "strafe_right", "strafe_left");
+    input.strafe.y = combine(input.strafe.y, "strafe_up", "strafe_down");
     const bool desktop_fire = input.fire && (!fire_keys.empty() || !fire_buttons.empty());
     input.fire = desktop_fire || pad_strength(*action(controls, "fire")) > 0;
     return input;

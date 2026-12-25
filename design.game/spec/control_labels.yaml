@@ -6,6 +6,9 @@ PhysicalKey:
   KeyQ: Q
   KeyE: E
   KeyJ: J
+  KeyA: A
+  KeyD: D
+  Ctrl: Ctrl
   Space: Space
   Tab: Tab
   Escape: Esc
@@ -13,6 +16,11 @@ MouseButton:
   left: click
 AimStickAxes:
   right: Right stick
+StickDirection:
+  left: LS left
+  right: LS right
+  up: LS up
+  down: LS down
 TriggerAxis:
   left: LT
   right: RT

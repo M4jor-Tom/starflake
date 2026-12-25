@@ -10,6 +10,7 @@ from test_spec import ROOT, duplicate_ids, load, slot_values
 SCENARIOS = {
     "session": 3,
     "flight": 4,
+    "strafing": 5,
     "system_bounds": 1,
     "combat": 5,
     "destruction": 1,
@@ -127,7 +128,7 @@ def test_features(name):
     assert scenario_count(text) >= SCENARIOS[name]
 
 
-@pytest.mark.parametrize("name", ["camera", "flight", "hud", "pause"])
+@pytest.mark.parametrize("name", ["camera", "flight", "strafing", "hud", "pause"])
 def test_flight_examples_are_device_neutral(name):
     text = (ROOT / "features" / f"{name}.feature").read_text()
     physical = r"\b(mouse|keyboard|pixels?|ticks?|gamepad)\b"

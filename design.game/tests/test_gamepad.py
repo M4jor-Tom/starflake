@@ -6,7 +6,8 @@ from copy import deepcopy
 import pytest
 from test_spec import errors, load
 
-HOLDS = ("thrust", "reverse", "roll_left", "roll_right", "fire")
+STRAFES = ("strafe_left", "strafe_right", "strafe_up", "strafe_down")
+HOLDS = ("thrust", "reverse", "roll_left", "roll_right", "fire", *STRAFES)
 PRESSES = ("next_target", "jump", "pause", "menu_up", "menu_down", "menu_confirm")
 
 
@@ -22,6 +23,8 @@ def xbox_scheme(payload):
 
 
 def xbox_error(scheme):
+    if not 0 <= scheme["strafe_dead_zone"] < 1:
+        return "strafe_dead_zone"
     for row in scheme["actions"]:
         for binding in row["bindings"]:
             if "stick" in binding:
@@ -72,6 +75,7 @@ def test_xbox_trigger_calibration(threshold):
     [
         {},
         {"pad_button": "unknown"},
+        {"left_stick": "middle"},
         {"key": "KeyW"},
         {"button": "left"},
         {"relative_vh_per_unit": 1},
@@ -89,6 +93,7 @@ def test_xbox_payload_rejection(payload):
 def test_xbox_payload_exclusivity():
     payloads = [
         {"pad_button": "right_bumper"},
+        {"left_stick": "down"},
         {"stick": {"axes": "right", "dead_zone": 0.15, "full_at": 0.75}},
         {"trigger": {"axis": "right", "threshold": 0.05}},
     ]
@@ -104,6 +109,10 @@ def test_xbox_payload_exclusivity():
 
 
 def binding_error(row, binding):
+    if binding["device"] == "xbox" and (row["id"] in STRAFES) != (
+        "left_stick" in binding
+    ):
+        return "left stick action"
     gain = binding.get("relative_vh_per_unit")
     if row["kind"] == "point":
         pad = binding["device"] == "xbox"
@@ -139,7 +148,8 @@ def layout_error(scheme):
                 binding.get("key")
                 or binding.get("pad_button")
                 or binding.get("button")
-                or binding.get("trigger", {}).get("axis", "motion"),
+                or binding.get("left_stick")
+                or ("trigger", binding.get("trigger", {}).get("axis", "motion")),
             )
             if source in seen:
                 return "duplicate binding"
@@ -172,7 +182,7 @@ def test_default_xbox_layout():
         "menu_confirm": ["face_a"],
     }
     assert all(xbox.values()), "missing Xbox bindings"
-    assert set(xbox) == set(buttons) | {"steer_aim", "thrust", "reverse"}
+    assert set(xbox) == set(buttons) | {"steer_aim", "thrust", "reverse", *STRAFES}
     for name, expected in buttons.items():
         assert [b["pad_button"] for b in xbox[name]] == expected
         assert actions[name]["kind"] == ("hold" if name in HOLDS else "press")
@@ -192,7 +202,15 @@ def test_default_xbox_layout():
         for name, a in actions.items()
     }
     for name, key in zip(
-        (*HOLDS[:-1], "next_target", "jump", "pause"),
+        (
+            "thrust",
+            "reverse",
+            "roll_left",
+            "roll_right",
+            "next_target",
+            "jump",
+            "pause",
+        ),
         ("KeyW", "KeyS", "KeyQ", "KeyE", "Tab", "KeyJ", "Escape"),
         strict=True,
     ):
@@ -206,6 +224,7 @@ def test_default_xbox_layout():
 
 def test_action_contract_mutations():
     scheme = load("controls")
+    assert layout_error(scheme) is None
     for change in (
         "duplicate",
         "missing",

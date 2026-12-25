@@ -16,7 +16,7 @@ const std::array<std::string_view, 5> holds = {"thrust", "reverse", "roll_left",
 const std::array<std::string_view, 6> presses = {"next_target", "jump",      "pause",
                                                  "menu_up",     "menu_down", "menu_confirm"};
 
-ControlScheme scheme() {
+ControlScheme base_scheme() {
     ControlScheme result{};
     result.steering.right = FlightAxis::YAW;
     result.steering.up = FlightAxis::PITCH;
@@ -88,6 +88,28 @@ ControlScheme scheme() {
         } else
             b.pad_button = buttons[i];
         result.actions[i].bindings.push_back(b);
+    }
+    return result;
+}
+
+ControlScheme scheme() {
+    auto result = base_scheme();
+    result.strafe_dead_zone = 0.15f;
+    using D = StickDirection;
+    for (const auto &[direction, key] : {std::pair{D::LEFT, PhysicalKey::KEY_A},
+                                         {D::RIGHT, PhysicalKey::KEY_D},
+                                         {D::UP, PhysicalKey::SPACE},
+                                         {D::DOWN, PhysicalKey::CTRL}}) {
+        ControlAction row{};
+        row.id.value = std::string("strafe_") + to_string(direction);
+        row.kind = ActionKind::HOLD;
+        Binding keyboard{}, pad{};
+        keyboard.device = InputDevice::KEYBOARD;
+        keyboard.key = key;
+        pad.device = InputDevice::XBOX;
+        pad.left_stick = direction;
+        row.bindings = {keyboard, pad};
+        result.actions.push_back(row);
     }
     return result;
 }
@@ -172,8 +194,14 @@ void controls() {
     edited.actions[5].bindings.back() = edited.actions[0].bindings.back();
     rejects(edited, "forbids trigger");
     edited = valid;
-    edited.actions.back().bindings.back().pad_button = PadButton::MENU;
+    edited.actions[11].bindings.back().pad_button = PadButton::MENU;
     rejects(edited, "duplicate binding");
+    edited = valid;
+    edited.actions[0].bindings.back() = edited.actions.back().bindings.back();
+    rejects(edited, "left_stick");
+    edited = valid;
+    edited.strafe_dead_zone = 1;
+    rejects(edited, "strafe_dead_zone");
     edited = valid;
     edited.actions[0].kind = ActionKind::PRESS;
     rejects(edited, "thrust");
