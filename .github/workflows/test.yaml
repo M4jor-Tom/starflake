@@ -62,7 +62,11 @@ jobs:
             --inputs-from . nixpkgs#xvfb-run)
           id=$(jq -er .starting_system game.godot.cpp/spec/session.json)
           # No audio device on hosted runners; the display is real X11.
-          bash game.godot.cpp/tools/boot-check.sh "$id" -- \
-            "$xvfb/bin/xvfb-run" -a \
-            nix run --no-update-lock-file "$PWD" -- --display-driver x11 \
-            --audio-driver Dummy
+          boot() {
+            bash game.godot.cpp/tools/boot-check.sh "$1" -- \
+              "$xvfb/bin/xvfb-run" -a \
+              nix run --no-update-lock-file "$2" -- --display-driver x11 \
+              --audio-driver Dummy
+          }
+          boot --production "$PWD"
+          boot "$id" "$PWD#game-test"

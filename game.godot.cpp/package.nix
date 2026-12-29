@@ -2,32 +2,41 @@
   pkgs,
   lib,
   toolchain,
+  bootChecks ? false,
 }:
 let
   inherit (toolchain) godot;
 in
 pkgs.stdenv.mkDerivation {
-  pname = "starflake";
+  pname = if bootChecks then "starflake-test" else "starflake";
   version = "0.1.0";
+  meta.mainProgram = "Starflake";
   src = lib.fileset.toSource {
     root = ./.;
-    fileset = lib.fileset.unions [
-      ./Game
-      ./Sim
-      ./Design
-      ./Domain
-      ./Generated/model.hpp
-      ./content/Generated/core.json
-      ./spec
-      ./CMakeLists.txt
-      ./build-profile.json
-      ./Main.tscn
-      ./starflake.gdextension
-      ./starflake.gdextension.uid
-      ./project.godot
-      ./export_presets.cfg
-      ./justfile
-    ];
+    fileset = lib.fileset.unions (
+      [
+        ./Game
+        ./Sim
+        ./Design
+        ./Domain
+        ./Generated
+        ./content/Generated/core.json
+        ./spec
+        ./CMakeLists.txt
+        ./build-profile.json
+        ./Main.tscn
+        ./starflake.gdextension
+        ./starflake.gdextension.uid
+        ./project.godot
+        ./export_presets.cfg
+        ./justfile
+      ]
+      ++ lib.optionals bootChecks [
+        ./Tests/boot.hpp
+        ./Tests/boot.cpp
+        ./Tests/boot_pad.cpp
+      ]
+    );
   };
   nativeBuildInputs = toolchain.nativeBuildInputs ++ [
     godot
@@ -35,6 +44,7 @@ pkgs.stdenv.mkDerivation {
     pkgs.makeWrapper
   ];
   inherit (toolchain) buildInputs;
+  STARFLAKE_BOOT_CHECKS = if bootChecks then "ON" else "OFF";
   GODOT_CPP = toolchain.godotCpp;
   GODOT_ARCH = toolchain.arch;
   GODOT_TEMPLATES = "${toolchain.godot.export-template}/share/godot/export_templates";

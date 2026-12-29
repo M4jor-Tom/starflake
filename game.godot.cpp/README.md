@@ -19,8 +19,17 @@ while the view settles back to the nose. Shots still travel along the nose until
 
 Controls come from `spec/controls.json`: W/S thrust and reverse, Q/E roll,
 left click to fire, Tab for the next jump target, J to jump and Escape to pause.
-Space is unbound in flight, reserved for upward strafing. The HUD shows control
-hints.
+Space is unbound in flight, reserved for upward strafing. The HUD shows hints
+for the last deliberately used device.
+
+On an Xbox controller, the right stick steers and aims. Releasing it centres
+the sight and stops turning, not velocity. Its radial dead zone is 15%; 75%
+travel reaches full steering and the outer quarter progressively extends aim to
+the visible edge. RT accelerates and LT brakes through zero into reverse.
+Both respond proportionally above 5% travel; equal trigger pressure cancels.
+LB/RB roll left/right. Press and hold either stick (LS or RS) to fire.
+Left-stick movement is reserved for strafing. D-pad right selects a target,
+D-pad up jumps and Menu pauses.
 
 - **Earning fuel:** destroyed asteroids and raiders leave fuel pods; the
   tractor pulls pods in range and the scoop collects them up to the tank's
@@ -35,7 +44,10 @@ hints.
 - **Pause:** Escape freezes the game, releases the mouse and opens Resume
   and Quit. Resume or Escape recaptures the mouse with the sight centred.
   Menu input doesn't steer or fire; release and press fire again if it was
-  held on resume.
+  held on resume. On the pad, Resume is focused first; D-pad up/down moves
+  focus, A confirms on release and Menu also resumes. A held aim stick must
+  return to neutral before steering again. Disconnect clears that pad's held
+  controls and its aim, without erasing a subsequent mouse sight.
 
 ## Use the shared root workspace
 
@@ -78,7 +90,10 @@ its groups:
   Clang and Mull's plugin, then runs the tests once per mutant.
 
 `just generate` refreshes the combined C++ snapshot from the ontology and design
-schemas. `just check-generated` is read-only. Contract tests compile each root
+schemas. It also compiles `design.game/spec/control_labels.yaml` into
+`Generated/control_labels.hpp`. Captions follow physical controls when rebound;
+Godot supplies letter keys from the active keyboard layout when available.
+`just check-generated` is read-only. Contract tests compile each root
 independently; only the combined generated model enters the app. Validation
 checks authored inputs, freshness checks compare generated outputs, and C++
 compilation checks the generated interface. The generator is pinned to reviewed
@@ -91,9 +106,11 @@ changed tests only. It invokes `--id-references --nominal-types`.
 Scenarios, edge cases and the earned Sol round trip exercise `Sim/` directly,
 without Godot. The Godot evidence is `tools/boot-check.sh`: real input events,
 sight placement, aim projection, capture and pause menu transitions, then the
-ready marker. It runs headless from source (`just boot`) and as a package
-(`nix flake check`). CI and the root README's local command run it under Xvfb
-with the X11 driver.
+ready marker. `just boot` runs both playthroughs in the debug build. The
+separate `.#game-test` package runs them headlessly in `nix flake check` and
+under Xvfb in CI. `just native release` and the default Nix package exclude
+`Tests/boot*.cpp` and their command-line hooks. The production smoke test
+uses Godot's `--quit-after 10` instead.
 
 Package verification from the root:
 

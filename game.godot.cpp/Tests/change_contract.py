@@ -1,18 +1,41 @@
 """The real pinned CLI must preserve each independent schema change."""
 
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
 import yaml
 
-from tools.sync import generate
+from tools.sync import control_labels, generate
+
+
+def check_captions(inputs: Path, root: Path):
+    labels = yaml.safe_load(
+        (inputs / "design.game/spec/control_labels.yaml").read_bytes()
+    )
+    labels["mouse_motion"] = '🎮 "cursor"'
+    labels["PadButton"]["face_a"] = "🎮 A"
+    (root / "captions.hpp").write_bytes(control_labels(labels))
+    probe = root / "captions.cpp"
+    probe.write_text(
+        """#include "captions.hpp"
+#include <string_view>
+using namespace control_labels;
+static_assert(std::string_view(mouse_motion) == R"(🎮 "cursor")");
+static_assert(std::string_view(caption(model::PadButton::FACE_A)) == "🎮 A");""",
+        encoding="utf-8",
+    )
+    subprocess.run(
+        ["c++", "-std=c++17", "-IGenerated", "-fsyntax-only", str(probe)], check=True
+    )
 
 
 def main():
     inputs = Path(__file__).resolve().parents[2]
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
+        check_captions(inputs, root)
         for directory in ("ontology/src", "design.game/schema"):
             shutil.copytree(inputs / directory, root / directory)
         path = root / "ontology/src/galaxy/star_systems.yaml"
