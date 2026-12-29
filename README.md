@@ -13,33 +13,7 @@ C++ model and the files in `game.godot.cpp/spec/`.
 
 ## Play
 
-| Key | Action |
-| --- | --- |
-| W / S | Thrust / reverse |
-| A / D | Yaw left / right |
-| Up / Down | Pitch up / down |
-| Q / E | Roll left / right |
-| Space or left mouse button | Fire (hold) |
-| Tab | Next jump target |
-| J | Jump |
-| Escape | Pause |
-
-The HUD shows the system, structure HP, fuel, the selected jump route, the
-counts of asteroids, raiders and fuel pods, and these key names.
-
-- **Earning fuel.** A destroyed asteroid or raider leaves a fuel pod. Pods
-  within tractor range drift toward you and are collected inside the scoop
-  radius. Fuel over the tank's capacity is lost; a full tank ignores pods.
-- **Costs and selection.** Tab cycles the jump targets and wraps. A jump costs
-  the fuel of the system you leave; holding exactly that is enough. The HUD
-  says READY or how much fuel is missing; short of fuel, you stay. Arrival
-  resets the selection. Revisited systems keep their state.
-- **Defeat.** Raiders close in and fire inside their aim cone. At zero
-  structure HP the ship is destroyed and comes back repaired at the arrival
-  point, keeping its fuel and selection. The system is unchanged.
-- **Pause.** Escape freezes the system and opens the pause menu: Resume (or
-  Escape again) carries on, Quit closes the game. Other actions do nothing
-  while paused.
+[How to play and default controls](game.godot.cpp/README.md#play)
 
 ## Develop
 
@@ -64,7 +38,7 @@ nix develop --command just test  # Every test group, every file
 - **Commit, `commit-data`:** read-only generated freshness; ontology and design
   schema, data and scenario tests.
 - **Push, `push-check`:** generator contract probes for both roots; loader.
-- **CI, `ci-check`:** edge cases and all 65 scenarios under ASan and UBSan;
+- **CI, `ci-check`:** edge cases and all scenarios under ASan and UBSan;
   source boot and failure controls; runtime closure; packaged headless boot.
   These need cold native and Nix builds, too slow for a hook, so only CI runs
   them.
@@ -102,13 +76,13 @@ new game files before building: Nix reads tracked files only.
 
 ## Evidence
 
-The 65 scenarios in 12 feature files and the edge cases, including a trip from
-Sol with no fuel that earns fuel, jumps and returns, run against the real C++
-rules without Godot. Native Godot evidence is the startup check: it presses,
-holds and releases bound inputs, opens, focuses, resumes and quits the pause
-menu, and requires `Starflake input`, `Starflake menu` and `Starflake ready`
-markers in order. It runs from source, packaged and headless, and under Xvfb
-with the X11 driver. Failure controls reject bad specs and a missing library.
+The scenarios and edge cases, including a trip from Sol with no fuel that
+earns fuel, jumps and returns, run against the real C++ rules without Godot.
+Native Godot evidence is the startup check: it checks mouse steering, aim and
+capture, tests bound inputs and pause menu transitions, and requires the
+`Starflake input`, `Starflake menu` and `Starflake ready` markers in order.
+It runs from source, packaged and headless, and under Xvfb with the X11 driver.
+Failure controls reject bad specs and a missing library.
 
 ## Package checks
 

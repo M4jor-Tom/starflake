@@ -66,6 +66,7 @@ void muzzle() {
     s.pilot().velocity = model::Vector3D{1, 2, 3};
     s.pilot().orientation = model::Attitude{0, std::sqrt(0.5f), 0, std::sqrt(0.5f)};
     s.pilot().position = {10, 0, 0};
+    s.point({84.f / 720, 0});
     s.step(tick, {{}, 1, true});
     require(s.shots.size() == 1, "one mount fires through step");
     const auto &shot = s.shots.front();

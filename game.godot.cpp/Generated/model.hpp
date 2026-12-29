@@ -30,9 +30,9 @@ struct AsteroidId;
 struct FuelPodId;
 struct PilotShipId;
 struct RaiderShipId;
-struct ControlScheme;
-struct ControlAction;
 struct Binding;
+struct Steering;
+struct ControlAction;
 struct FlightTuning;
 struct RaiderAiTuning;
 struct Vector3D;
@@ -48,6 +48,7 @@ struct DamageableComponent;
 struct GalaxyState;
 struct StarSystemState;
 struct SessionRules;
+struct ControlScheme;
 struct Tuning;
 struct CameraRig;
 struct Region;
@@ -67,30 +68,6 @@ struct FuelPod;
 struct Ship;
 struct PilotShip;
 struct RaiderShip;
-
-/// How an action responds to its input.
-enum class ActionKind {
-    /// Active for as long as the input is held.
-    HOLD,
-    /// Fires once each time the input is pressed.
-    PRESS
-};
-
-/// Convert ActionKind to its string representation.
-inline const char* to_string(ActionKind value) {
-    switch (value) {
-        case ActionKind::HOLD: return "hold";
-        case ActionKind::PRESS: return "press";
-    }
-    return "unknown";
-}
-
-/// Parse a string into ActionKind. Returns false if the string is not a valid value.
-inline bool from_string(const char* str, ActionKind& out) {
-    if (std::strcmp(str, "hold") == 0) { out = ActionKind::HOLD; return true; }
-    if (std::strcmp(str, "press") == 0) { out = ActionKind::PRESS; return true; }
-    return false;
-}
 
 /// A device the player gives input with.
 enum class InputDevice {
@@ -114,17 +91,13 @@ inline bool from_string(const char* str, InputDevice& out) {
     return false;
 }
 
-/// A keyboard key by physical position, named by its W3C UI Events `code` value, so the binding does not depend on the keyboard layout. Lists only the keys in use.
+/// A keyboard key by physical position, named by its W3C UI Events `code` value, so the binding does not depend on the keyboard layout. Space is reserved for upward strafing.
 enum class PhysicalKey {
     KEY_W,
     KEY_S,
-    KEY_A,
-    KEY_D,
     KEY_Q,
     KEY_E,
     KEY_J,
-    ARROW_UP,
-    ARROW_DOWN,
     SPACE,
     TAB,
     ESCAPE
@@ -135,13 +108,9 @@ inline const char* to_string(PhysicalKey value) {
     switch (value) {
         case PhysicalKey::KEY_W: return "KeyW";
         case PhysicalKey::KEY_S: return "KeyS";
-        case PhysicalKey::KEY_A: return "KeyA";
-        case PhysicalKey::KEY_D: return "KeyD";
         case PhysicalKey::KEY_Q: return "KeyQ";
         case PhysicalKey::KEY_E: return "KeyE";
         case PhysicalKey::KEY_J: return "KeyJ";
-        case PhysicalKey::ARROW_UP: return "ArrowUp";
-        case PhysicalKey::ARROW_DOWN: return "ArrowDown";
         case PhysicalKey::SPACE: return "Space";
         case PhysicalKey::TAB: return "Tab";
         case PhysicalKey::ESCAPE: return "Escape";
@@ -153,13 +122,9 @@ inline const char* to_string(PhysicalKey value) {
 inline bool from_string(const char* str, PhysicalKey& out) {
     if (std::strcmp(str, "KeyW") == 0) { out = PhysicalKey::KEY_W; return true; }
     if (std::strcmp(str, "KeyS") == 0) { out = PhysicalKey::KEY_S; return true; }
-    if (std::strcmp(str, "KeyA") == 0) { out = PhysicalKey::KEY_A; return true; }
-    if (std::strcmp(str, "KeyD") == 0) { out = PhysicalKey::KEY_D; return true; }
     if (std::strcmp(str, "KeyQ") == 0) { out = PhysicalKey::KEY_Q; return true; }
     if (std::strcmp(str, "KeyE") == 0) { out = PhysicalKey::KEY_E; return true; }
     if (std::strcmp(str, "KeyJ") == 0) { out = PhysicalKey::KEY_J; return true; }
-    if (std::strcmp(str, "ArrowUp") == 0) { out = PhysicalKey::ARROW_UP; return true; }
-    if (std::strcmp(str, "ArrowDown") == 0) { out = PhysicalKey::ARROW_DOWN; return true; }
     if (std::strcmp(str, "Space") == 0) { out = PhysicalKey::SPACE; return true; }
     if (std::strcmp(str, "Tab") == 0) { out = PhysicalKey::TAB; return true; }
     if (std::strcmp(str, "Escape") == 0) { out = PhysicalKey::ESCAPE; return true; }
@@ -185,23 +150,53 @@ inline bool from_string(const char* str, MouseButton& out) {
     return false;
 }
 
-/// Where the camera looks.
-enum class CameraAim {
-    /// Parallel to the ship's nose, so that shots fly toward the screen centre at any range.
-    PARALLEL_TO_NOSE
+/// Local axis requested by the sight.
+enum class FlightAxis {
+    YAW,
+    PITCH
 };
 
-/// Convert CameraAim to its string representation.
-inline const char* to_string(CameraAim value) {
+/// Convert FlightAxis to its string representation.
+inline const char* to_string(FlightAxis value) {
     switch (value) {
-        case CameraAim::PARALLEL_TO_NOSE: return "parallel_to_nose";
+        case FlightAxis::YAW: return "yaw";
+        case FlightAxis::PITCH: return "pitch";
     }
     return "unknown";
 }
 
-/// Parse a string into CameraAim. Returns false if the string is not a valid value.
-inline bool from_string(const char* str, CameraAim& out) {
-    if (std::strcmp(str, "parallel_to_nose") == 0) { out = CameraAim::PARALLEL_TO_NOSE; return true; }
+/// Parse a string into FlightAxis. Returns false if the string is not a valid value.
+inline bool from_string(const char* str, FlightAxis& out) {
+    if (std::strcmp(str, "yaw") == 0) { out = FlightAxis::YAW; return true; }
+    if (std::strcmp(str, "pitch") == 0) { out = FlightAxis::PITCH; return true; }
+    return false;
+}
+
+/// How an action responds to its input.
+enum class ActionKind {
+    /// Active for as long as the input is held.
+    HOLD,
+    /// Fires once each time the input is pressed.
+    PRESS,
+    /// Sets the absolute two-axis sight position.
+    POINT
+};
+
+/// Convert ActionKind to its string representation.
+inline const char* to_string(ActionKind value) {
+    switch (value) {
+        case ActionKind::HOLD: return "hold";
+        case ActionKind::PRESS: return "press";
+        case ActionKind::POINT: return "point";
+    }
+    return "unknown";
+}
+
+/// Parse a string into ActionKind. Returns false if the string is not a valid value.
+inline bool from_string(const char* str, ActionKind& out) {
+    if (std::strcmp(str, "hold") == 0) { out = ActionKind::HOLD; return true; }
+    if (std::strcmp(str, "press") == 0) { out = ActionKind::PRESS; return true; }
+    if (std::strcmp(str, "point") == 0) { out = ActionKind::POINT; return true; }
     return false;
 }
 
@@ -471,32 +466,40 @@ struct RaiderShipId {
 };
 
 
-/// How the player does things. Every action the game listens for.
-struct ControlScheme {
-    /// The input actions, each with its default bindings.
-    std::vector<ControlAction> actions = {};
-};
-
-
-/// Something the player can ask the game to do.
-struct ControlAction {
-    /// Whether the action is held or pressed.
-    ActionKind kind;
-    /// The inputs that trigger the action. Any one of them is enough.
-    std::vector<Binding> bindings = {};
-    /// A unique identifier.
-    ControlActionId id;
-};
-
-
 /// One physical input on one device.
 struct Binding {
     /// The device the input is on.
     InputDevice device;
     /// The keyboard key. Set only for the keyboard.
     std::optional<PhysicalKey> key = std::nullopt;
+    /// Captured relative motion gain in viewport heights per input unit.
+    std::optional<float> relative_vh_per_unit = std::nullopt;
     /// The mouse button. Set only for the mouse.
     std::optional<MouseButton> button = std::nullopt;
+};
+
+
+/// Shared steering response independent of the input device.
+struct Steering {
+    /// Rightward turn.
+    FlightAxis right;
+    /// Upward turn.
+    FlightAxis up;
+    /// Neutral radius in viewport heights.
+    float neutral_vh;
+    /// Radius for full steering in viewport heights.
+    float full_vh;
+};
+
+
+/// Something the player can ask the game to do.
+struct ControlAction {
+    /// Whether the action is held, pressed or points the sight.
+    ActionKind kind;
+    /// The inputs that trigger the action. Any one of them is enough.
+    std::vector<Binding> bindings = {};
+    /// A unique identifier.
+    ControlActionId id;
 };
 
 
@@ -550,7 +553,7 @@ struct Hud {
 struct HudReadout {
     /// Where on the screen the readout sits.
     HudAnchor anchor;
-    /// What it shows. `{field}` placeholders name HudField values. `{key:action}` placeholders show the inputs bound to a ControlAction, as the HUD feature states.
+    /// What it shows. `{field}` placeholders name HudField values. `{binding:action}` placeholders show the inputs bound to a ControlAction, as the HUD feature states.
     std::string text;
     /// A unique identifier.
     HudReadoutId id;
@@ -665,6 +668,15 @@ struct SessionRules {
 };
 
 
+/// The shared steering response and every action the game listens for.
+struct ControlScheme {
+    /// Two-axis proportional steering in viewport-height units.
+    Steering steering;
+    /// The input actions, each with its default bindings.
+    std::vector<ControlAction> actions = {};
+};
+
+
 /// Which number. Constants that shape how the game feels and that are not properties of anything in the universe.
 struct Tuning {
     /// Constants of ship flight and of a ship as a target.
@@ -684,8 +696,8 @@ struct CameraRig {
     Distance far_plane;
     /// Rate, per second, at which the camera closes the gap to its offset position (exponential smoothing). Greater than zero.
     float follow_rate;
-    /// Where the camera looks.
-    CameraAim aim;
+    /// Exponential angular response toward the sight in inverse seconds, independent of the positional follow_rate.
+    float look_rate;
 };
 
 

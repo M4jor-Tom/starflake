@@ -73,6 +73,7 @@ void add(Rules &rules, const char *uri, const char *role, const char *phrase,
 
 void travel_steps(Rules &rules);
 void motion_steps(Rules &rules);
+float sight_radius(const World &w, std::string_view level);
 void combat_steps(Rules &rules);
 void display_steps(Rules &rules);
 

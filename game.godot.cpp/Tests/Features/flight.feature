@@ -25,16 +25,16 @@ Feature: Flight
 
   Scenario: Pitch turns the ship about its own lateral axis
     Given a pilot ship whose ship blueprint has a turn rate of 1.5 radians per second
-    When the player holds "pitch_up"
+    When the player moves the crosshair to full steering up
     Then the nose rises at 1.5 radians per second relative to the ship itself
-    When the player holds "pitch_down"
+    When the player moves the crosshair to full steering down
     Then the nose drops at 1.5 radians per second relative to the ship itself
 
   Scenario: Yaw turns the ship about its own vertical axis
     Given a pilot ship whose ship blueprint has a turn rate of 1.5 radians per second
-    When the player holds "yaw_left"
+    When the player moves the crosshair to full steering left
     Then the nose swings to the ship's left at 1.5 radians per second
-    When the player holds "yaw_right"
+    When the player moves the crosshair to full steering right
     Then the nose swings to the ship's right at 1.5 radians per second
 
   Scenario: Roll turns the ship about its own nose axis
@@ -53,3 +53,14 @@ Feature: Flight
     Given a pilot ship moving at 30 metres per second
     When the player holds "thrust" and "reverse" together
     Then the ship slows down at the "flight.drag_fraction" of its ship blueprint acceleration
+
+  Scenario: Steering persists until the player centres the crosshair
+    Given a pilot ship whose ship blueprint has a turn rate of 1.8 radians per second
+    When the player places the crosshair at half steering to the right
+    And the crosshair stays there for 0.1 seconds
+    Then the nose swings to the ship's right at 0.9 radians per second
+    When the player places the crosshair at twice full radius to the right
+    And the crosshair stays there for 0.1 seconds
+    Then the nose swings to the ship's right at 1.8 radians per second
+    When the player centres the crosshair
+    Then the ship holds its heading for 0.1 seconds

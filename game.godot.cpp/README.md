@@ -10,9 +10,17 @@ plain C++ values; `Game/` adapts them to Godot input, the 3D scene and the HUD.
 From the repository root, `nix run .`. In this directory inside the game shell,
 `just build` then `godot --path .`.
 
-Controls come from `spec/controls.json`: W/S thrust and reverse, A/D yaw,
-Up/Down pitch, Q/E roll, Space or the left mouse button to fire, Tab for the
-next jump target, J to jump and Escape to pause. The HUD names the bound keys.
+Mouse: steer and request aim with the `+`. The camera leads the ship, which
+turns proportionally faster beyond a small neutral zone, up to its turn limit
+at 2/9 of the viewport height. Motion retains the same aim across resolutions;
+stopping the mouse holds the sight. Centre the `+` to stop the ship turning
+while the view settles back to the nose. Shots still travel along the nose until
+[weapon aiming (#10)](https://github.com/M4jor-Tom/starflake/issues/10).
+
+Controls come from `spec/controls.json`: W/S thrust and reverse, Q/E roll,
+left click to fire, Tab for the next jump target, J to jump and Escape to pause.
+Space is unbound in flight, reserved for upward strafing. The HUD shows control
+hints.
 
 - **Earning fuel:** destroyed asteroids and raiders leave fuel pods; the
   tractor pulls pods in range and the scoop collects them up to the tank's
@@ -24,8 +32,10 @@ next jump target, J to jump and Escape to pause. The HUD names the bound keys.
 - **Defeat:** raiders close in and fire in their aim cone. At zero structure
   HP the ship returns repaired at the arrival point with its fuel and
   selection; the system is unchanged.
-- **Pause:** Escape freezes the game and opens Resume and Quit. Escape again
-  resumes; other actions do nothing while paused.
+- **Pause:** Escape freezes the game, releases the mouse and opens Resume
+  and Quit. Resume or Escape recaptures the mouse with the sight centred.
+  Menu input doesn't steer or fire; release and press fire again if it was
+  held on resume.
 
 ## Use the shared root workspace
 
@@ -80,9 +90,10 @@ changed tests only. It invokes `--id-references --nominal-types`.
 
 Scenarios, edge cases and the earned Sol round trip exercise `Sim/` directly,
 without Godot. The Godot evidence is `tools/boot-check.sh`: real input events,
-the pause menu's focus, freeze, resume and quit, then the ready marker. It runs
-headless from source (`just boot`), packaged (`nix flake check`) and, in CI and
-the root README's local command, under Xvfb with the X11 driver.
+sight placement, aim projection, capture and pause menu transitions, then the
+ready marker. It runs headless from source (`just boot`) and as a package
+(`nix flake check`). CI and the root README's local command run it under Xvfb
+with the X11 driver.
 
 Package verification from the root:
 

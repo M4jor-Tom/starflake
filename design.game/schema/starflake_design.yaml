@@ -5,8 +5,8 @@ title: Starflake design
 description: |-
   Gameplay specification for Starflake: what the player does, what the player
   sees, and the constants that shape how it feels. Reuses the types of the
-  local Starflake ontology and never redefines its terms. One module per
-  file of `spec/`.
+  local Starflake ontology and never redefines its terms. One root module per
+  file of `spec/`, with helper modules for shared binding types.
 
   Units: distances in metres, time in seconds, angles in radians.
 

@@ -1,6 +1,7 @@
 #include "play.hpp"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <iomanip>
 #include <limits>
 #include <set>
@@ -29,15 +30,28 @@ void validate_template(std::string_view text, std::string_view file, std::string
             const std::string name(token);
             if (name.find('\0') == std::string::npos && from_string(name.c_str(), field))
                 return std::string{};
-            constexpr std::string_view key = "key:";
-            if (token.substr(0, key.size()) == key && token.size() > key.size() &&
-                action(controls, token.substr(key.size())))
+            constexpr std::string_view binding = "binding:";
+            if (token.substr(0, binding.size()) == binding && token.size() > binding.size() &&
+                action(controls, token.substr(binding.size())))
                 return std::string{};
             throw std::invalid_argument("unknown placeholder '" + name + "'");
         });
     } catch (const std::invalid_argument &error) {
         throw std::invalid_argument(std::string(file) + ".json: " + std::string(id) + ": " +
                                     error.what());
+    }
+}
+
+void validate_motion(const ControlAction &row) {
+    for (const auto &binding : row.bindings) {
+        const auto gain = binding.relative_vh_per_unit;
+        if (row.kind == ActionKind::POINT)
+            reject(binding.device == InputDevice::MOUSE && !binding.key && !binding.button &&
+                       gain && std::isfinite(*gain) && *gain > 0,
+                   "controls",
+                   "action '" + row.id.value + "' requires relative_vh_per_unit motion");
+        else
+            reject(!gain, "controls", "action '" + row.id.value + "' forbids relative_vh_per_unit");
     }
 }
 
@@ -58,23 +72,33 @@ const model::ControlAction *action(const model::ControlScheme &controls, std::st
 }
 
 void validate_controls(const model::ControlScheme &controls) {
-    constexpr std::array<std::string_view, 9> hold = {"thrust",    "reverse",    "yaw_left",
-                                                      "yaw_right", "pitch_up",   "pitch_down",
-                                                      "roll_left", "roll_right", "fire"};
+    constexpr std::array<std::string_view, 5> hold = {"thrust", "reverse", "roll_left",
+                                                      "roll_right", "fire"};
     constexpr std::array<std::string_view, 3> press = {"next_target", "jump", "pause"};
+    const auto &stick = controls.steering;
+    reject(stick.right == FlightAxis::YAW, "controls", "steering.right must be yaw");
+    reject(stick.up == FlightAxis::PITCH, "controls", "steering.up must be pitch");
+    reject(std::isfinite(stick.neutral_vh) && stick.neutral_vh >= 0, "controls",
+           "steering.neutral_vh invalid: " + value(stick.neutral_vh));
+    reject(std::isfinite(stick.full_vh) && stick.full_vh > stick.neutral_vh, "controls",
+           "steering.full_vh invalid: " + value(stick.full_vh));
     std::set<std::string> seen;
     for (const auto &row : controls.actions) {
         const auto id = row.id.value;
         reject(seen.insert(id).second, "controls", "duplicate action '" + id + "'");
         const auto held = std::find(hold.begin(), hold.end(), id);
         const auto pressed = std::find(press.begin(), press.end(), id);
-        reject(held != hold.end() || pressed != press.end(), "controls",
+        reject(held != hold.end() || pressed != press.end() || id == "steer_aim", "controls",
                "unexpected action '" + id + "'");
-        const auto expected = held != hold.end() ? ActionKind::HOLD : ActionKind::PRESS;
+        const auto expected = id == "steer_aim"    ? ActionKind::POINT
+                              : held != hold.end() ? ActionKind::HOLD
+                                                   : ActionKind::PRESS;
         reject(row.kind == expected, "controls",
                "action '" + id + "' has wrong kind '" + to_string(row.kind) + "'");
         reject(!row.bindings.empty(), "controls", "action '" + id + "' has no bindings");
+        validate_motion(row);
     }
+    reject(seen.count("steer_aim") != 0, "controls", "missing action 'steer_aim'");
     for (const auto id : hold)
         reject(seen.count(std::string(id)) != 0, "controls",
                "missing action '" + std::string(id) + "'");
@@ -94,8 +118,8 @@ void validate_play(const Spec &spec) {
     validate_controls(spec.controls);
     reject(spec.session.max_players >= 1, "session",
            "max_players must be at least 1: " + std::to_string(spec.session.max_players));
-    reject(spec.camera.aim == CameraAim::PARALLEL_TO_NOSE, "camera",
-           "aim must be 'parallel_to_nose': " + std::string(to_string(spec.camera.aim)));
+    reject(std::isfinite(spec.camera.look_rate) && spec.camera.look_rate > 0, "camera",
+           "look_rate must be positive and finite: " + value(spec.camera.look_rate));
     reject(spec.camera.follow_rate > 0, "camera",
            "follow_rate must be positive: " + value(spec.camera.follow_rate));
     reject(spec.camera.fov_degrees > 0 && spec.camera.fov_degrees < 180, "camera",

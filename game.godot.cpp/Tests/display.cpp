@@ -52,7 +52,16 @@ void authored_message() {
 }
 
 void shipped_readouts() {
-    auto s = fixture::start();
+    auto s = fixture::start(fixture::core(), fixture::docs(), 1,
+                            {{"thrust", "W"},
+                             {"reverse", "S"},
+                             {"roll_left", "Q"},
+                             {"roll_right", "E"},
+                             {"fire", "click"},
+                             {"next_target", "Tab"},
+                             {"jump", "J"},
+                             {"pause", "Esc"},
+                             {"steer_aim", "Pointer"}});
     require(ids(sim::readouts(s)) == std::vector<std::string>{"system", "structure_hp", "fuel",
                                                               "jump_route_fuel_short", "counts",
                                                               "crosshair", "controls_help"},
@@ -64,9 +73,9 @@ void shipped_readouts() {
             "fuel short line");
     require(text(s, "counts") == "Asteroids 10  ·  Raiders 2  ·  Fuel pods 0", "counts line");
     require(text(s, "controls_help") ==
-                "W/S thrust  ·  A/D yaw  ·  ↑/↓ pitch  ·  Q/E roll  ·  Space or click fire  ·  "
+                "W/S thrust  ·  Pointer steer/aim  ·  Q/E roll  ·  click fire  ·  "
                 "Tab next jump target  ·  J jump  ·  Esc pause",
-            "US fallback key names");
+            "injected binding labels");
     s.pilot().fuel = model::Amount{60};
     require(text(s, "jump_route_ready") == "Jump to Alpha Centauri: READY, press J", "ready line");
     require(text(s, "jump_route_fuel_short") == "(hidden)", "one route wording");
@@ -116,22 +125,33 @@ void numbers() {
     require(text(rounded, "structure_hp") == "Structure HP  37 / 100", "rounded to zero decimals");
 }
 
-void key_names() {
-    auto files = fixture::docs();
-    auto controls = json::parse(files.at("controls"));
-    for (auto &action : controls["actions"])
-        if (action.at("id") == "jump")
-            action["bindings"] = json::array({{{"device", "keyboard"}, {"key", "KeyQ"}}});
-    files["controls"] = controls.dump();
-    const sim::Labels azerty{{model::PhysicalKey::KEY_Q, "A"}, {model::PhysicalKey::KEY_W, "Z"}};
-    auto s = fixture::start(fixture::core(), files, 1, azerty);
+void labels_refresh() {
+    auto s = fixture::start();
     s.pilot().fuel = model::Amount{60};
-    require(text(s, "jump_route_ready") == "Jump to Alpha Centauri: READY, press A",
-            "remapped key printed by the layout");
-    require(text(s, "controls_help").rfind("Z/S thrust", 0) == 0, "layout letters, US fallback");
-    for (const auto &action : s.spec().controls.actions)
-        if (action.id.value == "fire")
-            require(sim::keys(action, {}) == "Space or click", "Space or click");
+    s.point({20.f / 720, -10.f / 720});
+    require(text(s, "jump_route_ready") == "Jump to Alpha Centauri: READY, press jump",
+            "standalone prompts fall back to action names");
+    const auto before = s;
+    const auto rows = sim::readouts(s);
+    s.set_labels({{"jump", "First"}, {"fire", "Second or Third"}, {"steer_aim", "Aim-label"}});
+    require(text(s, "jump_route_ready") == "Jump to Alpha Centauri: READY, press First",
+            "updated route prompt");
+    require(text(s, "controls_help").find("First jump") != std::string::npos &&
+                text(s, "controls_help").find("Second or Third fire") != std::string::npos &&
+                text(s, "controls_help").find("Aim-label steer/aim") != std::string::npos,
+            "updated help prompts");
+    for (const auto &row : rows)
+        if (row.id.value != "controls_help" && row.id.value != "jump_route_ready")
+            require(text(s, row.id.value.c_str()) == row.text, "other readouts unchanged");
+    require(s.pilot().fuel.value == before.pilot().fuel.value &&
+                sim::vec(s.pilot().position) == sim::vec(before.pilot().position) &&
+                sim::velocity(s.pilot()) == sim::velocity(before.pilot()) &&
+                sim::rotation(s.pilot()) == sim::rotation(before.pilot()) &&
+                s.crosshair() == before.crosshair() && s.selected == before.selected &&
+                s.camera.position == before.camera.position &&
+                s.camera.rotation == before.camera.rotation && s.next_shot == before.next_shot &&
+                s.message_text == before.message_text && s.message_left == before.message_left,
+            "labels do not advance or change gameplay");
 }
 
 void message_timing() {
@@ -186,16 +206,30 @@ void death_flash() {
             "death partway through a tick flashes for the full duration");
 }
 
-// Only the "key:" prefix names a control action: a placeholder that merely sorts before it is
-// unknown, even when its tail is an action.
-void key_prefix_only() {
+// A known action is not enough: only the exact binding prefix is accepted.
+void binding_prefix_only() {
     const auto s = fixture::start();
-    try {
-        (void)sim::render(s, "{kex:fire}", std::nullopt);
-    } catch (const std::invalid_argument &) {
-        return;
+    for (const auto &action : s.spec().controls.actions)
+        require(sim::render(s, "{binding:" + action.id.value + "}", std::nullopt) ==
+                    action.id.value,
+                "standalone action name");
+    for (const std::string token :
+         {"key:jump", "bindinf:fire", "binding:jmp", "binding:", "fire", "prefixbinding:fire"}) {
+        bool rendered = false, validated = false;
+        try {
+            (void)sim::render(s, "{" + token + "}", std::nullopt);
+            rendered = true;
+        } catch (const std::invalid_argument &) {
+        }
+        try {
+            (void)fixture::start(fixture::core(), with_hud([&](json &hud) {
+                                     hud["readouts"][0]["text"] = "{" + token + "}";
+                                 }));
+            validated = true;
+        } catch (const std::invalid_argument &) {
+        }
+        require(!rendered && !validated, "unknown binding placeholder rejected at both boundaries");
     }
-    require(false, "lookalike key placeholder rejected");
 }
 } // namespace
 
@@ -204,9 +238,9 @@ void display_checks() {
     shipped_readouts();
     no_route_and_order();
     numbers();
-    key_names();
+    labels_refresh();
     message_timing();
     death_flash();
     precision_guard();
-    key_prefix_only();
+    binding_prefix_only();
 }
