@@ -1,6 +1,5 @@
 #include "Design/play.hpp"
 #include "Design/spec.hpp"
-#include "Game/boot.hpp"
 #include "Game/input.hpp"
 #include "Game/overlay.hpp"
 #include "Game/view.hpp"
@@ -12,7 +11,6 @@
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/input.hpp>
 #include <godot_cpp/classes/node3d.hpp>
-#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -23,6 +21,10 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#ifdef STARFLAKE_BOOT_CHECKS
+#include "Tests/boot.hpp"
+#include <godot_cpp/classes/os.hpp>
+#endif
 
 using namespace godot;
 
@@ -52,7 +54,9 @@ class StarflakeMain : public Node3D {
     std::optional<model::ControlScheme> bound; // the actions this scene added to InputMap
     game::View view;
     game::Overlay overlay;
+#ifdef STARFLAKE_BOOT_CHECKS
     std::optional<game::Boot> boot;
+#endif
     bool failed = false;
     bool captured = false;
     game::FlightInput flight_input;
@@ -101,8 +105,10 @@ class StarflakeMain : public Node3D {
         refresh_input();
         Input::get_singleton()->connect("joy_connection_changed",
                                         callable_mp(this, &StarflakeMain::joy_connection_changed));
+#ifdef STARFLAKE_BOOT_CHECKS
         if (OS::get_singleton()->get_cmdline_user_args().has("--boot-check"))
             boot.emplace();
+#endif
         set_physics_process(true);
         set_process_unhandled_input(true);
         set_process_input(true);
@@ -130,6 +136,7 @@ class StarflakeMain : public Node3D {
         });
     }
 
+#ifdef STARFLAKE_BOOT_CHECKS
     void pass() {
         boot.reset();
         UtilityFunctions::print("Starflake input: flight fire release");
@@ -138,6 +145,7 @@ class StarflakeMain : public Node3D {
                                 String::utf8(session->pilot().current_system.value.c_str()));
         get_tree()->quit();
     }
+#endif
 
   public:
     void _ready() override {
@@ -155,8 +163,10 @@ class StarflakeMain : public Node3D {
             session->step(delta, flight_input.sample(session->spec().controls));
             view.refresh(*session, session->paused || session->quit ? 0 : delta);
             overlay.refresh(*session);
+#ifdef STARFLAKE_BOOT_CHECKS
             if (boot && boot->tick(*session, view, overlay, *this, flight_input) && !failed)
                 pass();
+#endif
         });
     }
 
@@ -190,9 +200,13 @@ class StarflakeMain : public Node3D {
             const std::string button = id.utf8().get_data();
             session->choose(button);
             refresh_input();
-            if (boot)
+#ifdef STARFLAKE_BOOT_CHECKS
+            if (boot) {
                 boot->chose(button);
-            else if (session->quit)
+                return;
+            }
+#endif
+            if (session->quit)
                 get_tree()->quit();
         });
     }

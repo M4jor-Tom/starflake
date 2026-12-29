@@ -70,7 +70,7 @@ void design_values(const Documents &files, const Catalog &catalog) {
     check(aim && aim->kind == ActionKind::POINT);
     check(aim->bindings[0].relative_vh_per_unit == 1.f / 720);
     check(spec.controls.actions.size() == 12);
-    check(aim->bindings[1].stick->axes == StickAxes::RIGHT);
+    check(aim->bindings[1].stick->axes == AimStickAxes::RIGHT);
     check(fire.bindings.at(1).pad_button == PadButton::LEFT_STICK_CLICK);
     check(fire.bindings.at(2).pad_button == PadButton::RIGHT_STICK_CLICK);
     for (const auto *id : {"menu_up", "menu_down", "menu_confirm"}) {
@@ -413,7 +413,7 @@ void xbox_bindings(const Documents &files, const Catalog &catalog) {
         check(binding.stick.has_value() == payload.contains("stick"));
         check(binding.trigger.has_value() == payload.contains("trigger"));
         if (binding.stick) {
-            check(binding.stick->axes == StickAxes::RIGHT);
+            check(binding.stick->axes == AimStickAxes::RIGHT);
             check(binding.stick->dead_zone == 0.15f);
             check(binding.stick->full_at == 0.75f);
         }

@@ -72,21 +72,21 @@ struct PilotShip;
 struct RaiderShip;
 
 /// Sticks used for absolute aim.
-enum class StickAxes {
+enum class AimStickAxes {
     RIGHT
 };
 
-/// Convert StickAxes to its string representation.
-inline const char* to_string(StickAxes value) {
+/// Convert AimStickAxes to its string representation.
+inline const char* to_string(AimStickAxes value) {
     switch (value) {
-        case StickAxes::RIGHT: return "right";
+        case AimStickAxes::RIGHT: return "right";
     }
     return "unknown";
 }
 
-/// Parse a string into StickAxes. Returns false if the string is not a valid value.
-inline bool from_string(const char* str, StickAxes& out) {
-    if (std::strcmp(str, "right") == 0) { out = StickAxes::RIGHT; return true; }
+/// Parse a string into AimStickAxes. Returns false if the string is not a valid value.
+inline bool from_string(const char* str, AimStickAxes& out) {
+    if (std::strcmp(str, "right") == 0) { out = AimStickAxes::RIGHT; return true; }
     return false;
 }
 
@@ -558,7 +558,7 @@ struct RaiderShipId {
 /// Absolute sight input, calibrated in fractions of physical travel.
 struct AimStick {
     /// The stick supplying aim.
-    StickAxes axes;
+    AimStickAxes axes;
     /// Radial drift rejection, strictly below full_at.
     float dead_zone;
     /// Physical travel reaching full steering, strictly below one.

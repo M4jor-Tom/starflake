@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -11,7 +12,7 @@ from pathlib import Path
 import yaml
 
 MANAGED = {
-    Path("Generated"): "model.hpp",
+    Path("Generated"): "*.hpp",
     Path("content/Generated"): "core.json",
     Path("spec"): "*.json",
     Path("Tests/Features"): "*.feature",
@@ -61,6 +62,37 @@ def validate(inputs: Path):
             subprocess.run(command, cwd=inputs / directory, env=env, check=True)
 
 
+def control_labels(labels: dict) -> bytes:
+    """Compile the enum-keyed captions into exhaustive, typed C++ lookups."""
+    lines = [
+        "// Generated from design.game/spec/control_labels.yaml.",
+        "#pragma once",
+        '#include "model.hpp"',
+        "#include <stdexcept>",
+        "namespace control_labels {",
+    ]
+    for name, values in labels.items():
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name):
+            raise ValueError(f"Invalid caption group: {name}")
+        if isinstance(values, str):
+            literal = json.dumps(values, ensure_ascii=False)
+            lines.append(f"inline constexpr char {name}[] = {literal};")
+            continue
+        lines.append(f"constexpr const char* caption(model::{name} input) {{")
+        lines.append("    switch (input) {")
+        for key, text in values.items():
+            member = re.sub(r"([a-z])([A-Z])", r"\1_\2", key).upper()
+            if not re.fullmatch(r"[A-Z][A-Z0-9_]*", member):
+                raise ValueError(f"Invalid control: {key}")
+            literal = json.dumps(text, ensure_ascii=False)
+            lines.append(f"    case model::{name}::{member}: return {literal};")
+        lines.extend(
+            ["    }", '    throw std::invalid_argument("unknown control");', "}"]
+        )
+    lines.append("} // namespace control_labels")
+    return ("\n".join(lines) + "\n").encode()
+
+
 def snapshots(inputs: Path) -> dict[Path, bytes]:
     outputs = {
         Path("Generated/model.hpp"): generate(inputs),
@@ -70,6 +102,9 @@ def snapshots(inputs: Path) -> dict[Path, bytes]:
     }
     for source in sorted((inputs / "design.game/spec").glob("*.yaml")):
         data = yaml.safe_load(source.read_bytes())
+        if source.stem == "control_labels":
+            outputs[Path("Generated/control_labels.hpp")] = control_labels(data)
+            continue
         outputs[Path("spec") / (source.stem + ".json")] = (
             json.dumps(data, ensure_ascii=False, indent=2) + "\n"
         ).encode()
@@ -114,6 +149,8 @@ def publish(outputs: dict[Path, bytes]):
                 "-std=c++17",
                 "-pedantic-errors",
                 "-DCOMBINED",
+                "-include",
+                "control_labels.hpp",
                 "-I" + str(stage / "new/Generated"),
                 "-fsyntax-only",
                 "Tests/model_contract.cpp",

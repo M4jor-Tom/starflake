@@ -36,7 +36,7 @@ static_assert(same<decltype(Binding::relative_vh_per_unit), std::optional<float>
 static_assert(same<decltype(Binding::pad_button), std::optional<PadButton>>);
 static_assert(same<decltype(Binding::stick), std::optional<AimStick>>);
 static_assert(same<decltype(Binding::trigger), std::optional<Trigger>>);
-static_assert(same<decltype(AimStick::axes), StickAxes>);
+static_assert(same<decltype(AimStick::axes), AimStickAxes>);
 static_assert(same<decltype(AimStick::dead_zone), float>);
 static_assert(same<decltype(AimStick::full_at), float>);
 static_assert(same<decltype(Trigger::axis), TriggerAxis>);

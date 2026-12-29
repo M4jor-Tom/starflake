@@ -82,7 +82,7 @@ ControlScheme scheme() {
             b.trigger->threshold = 0.05f;
         } else if (i == 8) {
             b.stick = AimStick{};
-            b.stick->axes = StickAxes::RIGHT;
+            b.stick->axes = AimStickAxes::RIGHT;
             b.stick->dead_zone = 0.15f;
             b.stick->full_at = 0.75f;
         } else

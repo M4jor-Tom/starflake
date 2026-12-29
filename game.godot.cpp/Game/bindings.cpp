@@ -1,4 +1,5 @@
 #include "Game/bindings.hpp"
+#include "Generated/control_labels.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -6,54 +7,25 @@
 namespace game {
 namespace {
 std::string label(const model::Binding &binding, const KeyLabels &labels) {
+    using control_labels::caption;
     if (binding.relative_vh_per_unit)
-        return "Mouse";
+        return control_labels::mouse_motion;
     if (binding.button)
-        return "click";
-    if (!binding.key)
-        throw std::invalid_argument("controls.json: binding without key or button");
-    switch (*binding.key) {
-    case model::PhysicalKey::SPACE:
-        return "Space";
-    case model::PhysicalKey::TAB:
-        return "Tab";
-    case model::PhysicalKey::ESCAPE:
-        return "Esc";
-    default:
-        break;
-    }
-    const auto found = labels.find(*binding.key);
-    if (found != labels.end())
-        return found->second;
-    return us_name(*binding.key);
-}
-
-std::string pad_label(const model::Binding &binding) {
+        return caption(*binding.button);
     if (binding.stick)
-        return "Right stick";
+        return caption(binding.stick->axes);
     if (binding.trigger)
-        return binding.trigger->axis == model::TriggerAxis::LEFT ? "LT" : "RT";
-    switch (*binding.pad_button) {
-    case model::PadButton::LEFT_BUMPER:
-        return "LB";
-    case model::PadButton::RIGHT_BUMPER:
-        return "RB";
-    case model::PadButton::LEFT_STICK_CLICK:
-        return "LS click";
-    case model::PadButton::RIGHT_STICK_CLICK:
-        return "RS click";
-    case model::PadButton::FACE_A:
-        return "A";
-    case model::PadButton::DPAD_RIGHT:
-        return "D-pad right";
-    case model::PadButton::DPAD_UP:
-        return "D-pad up";
-    case model::PadButton::DPAD_DOWN:
-        return "D-pad down";
-    case model::PadButton::MENU:
-        return "Menu";
-    }
-    throw std::invalid_argument("controls.json: unknown pad button");
+        return caption(binding.trigger->axis);
+    if (binding.pad_button)
+        return caption(*binding.pad_button);
+    if (!binding.key)
+        throw std::invalid_argument("controls.json: binding without an input");
+    const auto key = *binding.key;
+    if (key == model::PhysicalKey::SPACE || key == model::PhysicalKey::TAB ||
+        key == model::PhysicalKey::ESCAPE)
+        return caption(key);
+    const auto found = labels.find(key);
+    return found == labels.end() ? caption(key) : found->second;
 }
 
 std::string keys(const model::ControlAction &action, const KeyLabels &labels, bool pad) {
@@ -62,18 +34,13 @@ std::string keys(const model::ControlAction &action, const KeyLabels &labels, bo
         if ((binding.device == model::InputDevice::XBOX) != pad)
             continue;
         if (!out.empty())
-            out += " or ";
-        out += pad ? pad_label(binding) : label(binding, labels);
+            out += control_labels::separator;
+        out += label(binding, labels);
     }
     return out;
 }
 
 } // namespace
-
-std::string us_name(model::PhysicalKey key) {
-    std::string name = model::to_string(key);
-    return name.rfind("Key", 0) == 0 ? name.substr(3) : name;
-}
 
 godot::Vector2 sight_limit(godot::Vector2 viewport, godot::Vector2 inset) {
     if (!viewport.is_finite() || !inset.is_finite() || viewport.x <= 0 || viewport.y <= 0 ||

@@ -1,6 +1,6 @@
 #include "Game/bindings.hpp"
-#include "Game/boot.hpp"
 #include "Game/input.hpp"
+#include "Tests/boot.hpp"
 #include <cmath>
 #include <godot_cpp/classes/input.hpp>
 #include <godot_cpp/classes/input_event_joypad_button.hpp>

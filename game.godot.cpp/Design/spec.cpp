@@ -119,7 +119,7 @@ float fraction(const Json &value, const std::string &key, const std::string &pat
 AimStick aim_stick(const Json &value, const std::string &path) {
     only(value, path, {"axes", "dead_zone", "full_at"});
     AimStick result{};
-    result.axes = choice<StickAxes>(value, "axes", path);
+    result.axes = choice<AimStickAxes>(value, "axes", path);
     result.dead_zone = fraction(value, "dead_zone", path);
     result.full_at = fraction(value, "full_at", path);
     if (real(required(value, "dead_zone", path), field(path, "dead_zone")) >=

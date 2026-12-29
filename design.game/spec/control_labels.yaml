@@ -1,0 +1,28 @@
+separator: " or "
+mouse_motion: Mouse
+PhysicalKey:
+  KeyW: W
+  KeyS: S
+  KeyQ: Q
+  KeyE: E
+  KeyJ: J
+  Space: Space
+  Tab: Tab
+  Escape: Esc
+MouseButton:
+  left: click
+AimStickAxes:
+  right: Right stick
+TriggerAxis:
+  left: LT
+  right: RT
+PadButton:
+  left_bumper: LB
+  right_bumper: RB
+  left_stick_click: LS click
+  right_stick_click: RS click
+  face_a: A
+  dpad_right: D-pad right
+  dpad_up: D-pad up
+  dpad_down: D-pad down
+  menu: Menu

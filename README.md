@@ -81,22 +81,28 @@ earns fuel, jumps and returns, run against the real C++ rules without Godot.
 Native Godot evidence is the startup check: it checks mouse steering, aim and
 capture, tests bound inputs and pause menu transitions, and requires the
 `Starflake input`, `Starflake menu` and `Starflake ready` markers in order.
-It runs from source, packaged and headless, and under Xvfb with the X11 driver.
-Failure controls reject bad specs and a missing library.
+Only the developer build and `.#game-test` include these playthroughs.
+The default package excludes the runner and both input scripts. CI checks the
+production extension for test code and launches it for ten frames, headless
+and under Xvfb. Failure controls reject bad specs and a missing library.
 
 ## Package checks
 
 `nix build` and `nix run` package checked-in sources and assets; they do not
 regenerate. `nix flake check --no-update-lock-file` checks generated-file
-freshness, the runtime closure and a packaged headless boot. `just release`
-checks both platform build-input graphs and builds only the runtime closure and
-packaged boot checks. The local graphical equivalent of CI is:
+freshness, the production runtime closure and both packages headlessly.
+`just release` runs the closure and package checks. The local graphical
+equivalent of CI is:
 
 ```sh
 id=$(jq -er .starting_system game.godot.cpp/spec/session.json)
 xvfb=$(nix build --no-link --print-out-paths --inputs-from . nixpkgs#xvfb-run)
-bash game.godot.cpp/tools/boot-check.sh "$id" -- "$xvfb/bin/xvfb-run" -a \
-  nix run --no-update-lock-file . -- --display-driver x11 --audio-driver Dummy
+boot() {
+  bash game.godot.cpp/tools/boot-check.sh "$1" -- "$xvfb/bin/xvfb-run" -a \
+    nix run --no-update-lock-file "$2" -- --display-driver x11 --audio-driver Dummy
+}
+boot --production "$PWD"
+boot "$id" "$PWD#game-test"
 ```
 
 CI runs `just test` on x86-64 and, on native x86-64 and ARM64 runners, the

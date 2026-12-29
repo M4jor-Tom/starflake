@@ -167,6 +167,23 @@ def test_unknown_placeholder_is_detected():
     assert unknown_placeholders(hud) == {"hul", "key:jump", "binding:jmp"}
 
 
+def test_control_labels_cover_every_physical_input():
+    view = SchemaView(str(SCHEMA))
+    labels = load("control_labels")
+    for name in (
+        "PhysicalKey",
+        "MouseButton",
+        "PadButton",
+        "AimStickAxes",
+        "TriggerAxis",
+    ):
+        captions = labels.pop(name)
+        assert captions.keys() == view.get_enum(name).permissible_values.keys()
+        assert all(isinstance(s, str) and s.strip() for s in captions.values())
+    assert labels.keys() == {"mouse_motion", "separator"}
+    assert all(isinstance(s, str) and s.strip() for s in labels.values())
+
+
 def test_controls_help_names_every_action_by_its_binding():
     text = next(
         r["text"] for r in load("hud")["readouts"] if r["id"] == "controls_help"

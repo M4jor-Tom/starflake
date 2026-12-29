@@ -90,7 +90,10 @@ its groups:
   Clang and Mull's plugin, then runs the tests once per mutant.
 
 `just generate` refreshes the combined C++ snapshot from the ontology and design
-schemas. `just check-generated` is read-only. Contract tests compile each root
+schemas. It also compiles `design.game/spec/control_labels.yaml` into
+`Generated/control_labels.hpp`. Captions follow physical controls when rebound;
+Godot supplies letter keys from the active keyboard layout when available.
+`just check-generated` is read-only. Contract tests compile each root
 independently; only the combined generated model enters the app. Validation
 checks authored inputs, freshness checks compare generated outputs, and C++
 compilation checks the generated interface. The generator is pinned to reviewed
@@ -103,9 +106,11 @@ changed tests only. It invokes `--id-references --nominal-types`.
 Scenarios, edge cases and the earned Sol round trip exercise `Sim/` directly,
 without Godot. The Godot evidence is `tools/boot-check.sh`: real input events,
 sight placement, aim projection, capture and pause menu transitions, then the
-ready marker. It runs headless from source (`just boot`) and as a package
-(`nix flake check`). CI and the root README's local command run it under Xvfb
-with the X11 driver.
+ready marker. `just boot` runs both playthroughs in the debug build. The
+separate `.#game-test` package runs them headlessly in `nix flake check` and
+under Xvfb in CI. `just native release` and the default Nix package exclude
+`Tests/boot*.cpp` and their command-line hooks. The production smoke test
+uses Godot's `--quit-after 10` instead.
 
 Package verification from the root:
 

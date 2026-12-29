@@ -46,7 +46,7 @@ std::string pad_source(const ControlAction &row, const Binding &b, const std::st
     if (row.kind == ActionKind::POINT) {
         reject(bool(b.stick), "controls", id + " requires stick motion");
         const auto &stick = *b.stick;
-        reject(stick.axes == StickAxes::RIGHT && std::isfinite(stick.dead_zone) &&
+        reject(stick.axes == AimStickAxes::RIGHT && std::isfinite(stick.dead_zone) &&
                    std::isfinite(stick.full_at) && stick.dead_zone >= 0 &&
                    stick.dead_zone < stick.full_at && stick.full_at < 1,
                "controls", id + " invalid stick calibration");

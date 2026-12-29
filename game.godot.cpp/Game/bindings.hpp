@@ -7,7 +7,6 @@
 namespace game {
 // What each physical key prints on the active layout; missing letters use US names.
 using KeyLabels = std::map<model::PhysicalKey, std::string>;
-std::string us_name(model::PhysicalKey key);
 godot::Vector2 sight_limit(godot::Vector2 viewport, godot::Vector2 inset);
 godot::Vector2 relative_sight(godot::Vector2 from, godot::Vector2 delta, float gain,
                               godot::Vector2 limit);

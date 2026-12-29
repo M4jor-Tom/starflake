@@ -38,13 +38,14 @@
           );
           toolchain = pkgs.callPackage ./game.godot.cpp/toolchain.nix { };
           game = pkgs.callPackage ./game.godot.cpp/package.nix { inherit toolchain; };
+          game-test = game.override { bootChecks = true; };
           generator = import ./game.godot.cpp/generator.nix {
             inherit pkgs uv2nix pyproject-build-systems;
           };
         in
         {
           packages = {
-            inherit game;
+            inherit game game-test;
             default = game;
           };
           app = {
@@ -53,7 +54,14 @@
             program = "${game}/bin/Starflake";
           };
           shells = import ./shell.nix { inherit pkgs toolchain generator; };
-          checks = import ./checks.nix { inherit pkgs game generator; };
+          checks = import ./checks.nix {
+            inherit
+              pkgs
+              game
+              game-test
+              generator
+              ;
+          };
         }
       );
     in

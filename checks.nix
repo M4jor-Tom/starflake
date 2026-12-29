@@ -1,6 +1,7 @@
 {
   pkgs,
   game,
+  game-test,
   generator,
 }:
 let
@@ -38,9 +39,15 @@ in
 
   packaged-game-boots = runCommand "packaged-game-boots" { } ''
     export HOME="$TMPDIR" FONTCONFIG_FILE="${pkgs.fontconfig.out}/etc/fonts/fonts.conf"
+    if grep -aEq -- '--boot-check|--boot-pad|boot check failed:|Starflake input:|boot_check|game4Boot' \
+        ${game}/libexec/libstarflake.*.so; then
+      echo 'boot test code found in production extension' >&2
+      exit 1
+    fi
+    bash ${./game.godot.cpp/tools/boot-check.sh} --production -- ${game}/bin/Starflake --headless
     bash ${./game.godot.cpp/tools/boot-check.sh} \
       ${lib.escapeShellArg session.starting_system} -- \
-      ${game}/bin/Starflake --headless
+      ${game-test}/bin/Starflake --headless
     touch "$out"
   '';
 }

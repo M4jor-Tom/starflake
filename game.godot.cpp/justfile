@@ -10,14 +10,15 @@ configure mode="debug" tests="OFF":
     #!/usr/bin/env bash
     set -euo pipefail
     case "{{ mode }}" in
-      debug) type=Debug ;;
-      release) type=Release ;;
+      debug) type=Debug; boot=ON ;;
+      release) type=Release; boot=OFF ;;
       *) exit 2 ;;
     esac
     build_dir=".build/{{ mode }}"
     if [[ "{{ tests }}" == ON ]]; then build_dir=.build/check; fi
     cmake -S . -B "$build_dir" -G Ninja -DCMAKE_BUILD_TYPE="$type" \
-      -DGODOTCPP_TARGET="template_{{ mode }}" -DSTARFLAKE_TESTS="{{ tests }}"
+      -DGODOTCPP_TARGET="template_{{ mode }}" -DSTARFLAKE_TESTS="{{ tests }}" \
+      -DSTARFLAKE_BOOT_CHECKS="${STARFLAKE_BOOT_CHECKS:-$boot}"
 
 native mode="debug":
     #!/usr/bin/env bash

@@ -42,7 +42,7 @@ void sight_checks() {
 }
 model::AimStick aim_binding() {
     model::AimStick stick{};
-    stick.axes = model::StickAxes::RIGHT;
+    stick.axes = model::AimStickAxes::RIGHT;
     stick.dead_zone = 0.15f;
     stick.full_at = 0.75f;
     return stick;
@@ -216,8 +216,13 @@ void binding_checks() {
             action["bindings"][0]["key"] = "KeyQ";
         else if (action.at("id") == "roll_left")
             action["bindings"][0]["key"] = "KeyJ";
+    std::swap(modified["actions"][0]["bindings"][1]["trigger"],
+              modified["actions"][1]["bindings"][1]["trigger"]);
     files["controls"] = modified.dump();
     const auto rebound = fixture::start(fixture::core(), files);
+    const auto swapped = game::pad_labels(rebound.spec().controls);
+    require(swapped.at("thrust") == "LT" && swapped.at("reverse") == "RT",
+            "captions follow the physical trigger after rebinding");
     const auto azerty =
         game::binding_labels(rebound.spec().controls,
                              {{model::PhysicalKey::KEY_Q, "A"}, {model::PhysicalKey::KEY_W, "Z"}});

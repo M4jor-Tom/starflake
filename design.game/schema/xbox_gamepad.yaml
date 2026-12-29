@@ -1,7 +1,7 @@
 ---
-id: https://w3id.org/M4jor-Tom/starflake-design/gamepad
-name: starflake-design-gamepad
-title: "Starflake design: gamepad"
+id: https://w3id.org/M4jor-Tom/starflake-design/xbox_gamepad
+name: starflake-design-xbox-gamepad
+title: "Starflake design: Xbox gamepad"
 description: "The Xbox controls and their physical calibration."
 
 prefixes:
@@ -19,7 +19,7 @@ classes:
     attributes:
       axes:
         description: The stick supplying aim.
-        range: StickAxes
+        range: AimStickAxes
         required: true
       dead_zone:
         description: Radial drift rejection, strictly below full_at.
@@ -48,7 +48,7 @@ classes:
         maximum_value: 1
 
 enums:
-  StickAxes:
+  AimStickAxes:
     description: Sticks used for absolute aim.
     permissible_values:
       right:

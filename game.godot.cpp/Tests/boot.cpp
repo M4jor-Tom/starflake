@@ -1,4 +1,4 @@
-#include "Game/boot.hpp"
+#include "Tests/boot.hpp"
 #include "Game/bindings.hpp"
 #include "Game/input.hpp"
 #include <algorithm>
@@ -152,7 +152,9 @@ void names(const sim::Session &s) {
         for (const auto &binding : action.bindings) {
             if (!binding.key)
                 continue;
-            const auto name = us_name(*binding.key);
+            std::string name = model::to_string(*binding.key);
+            if (name.rfind("Key", 0) == 0)
+                name.erase(0, 3);
             const auto label = godot::OS::get_singleton()->get_keycode_string(key(*binding.key));
             check(label == godot::String(name.c_str()),
                   name + " is bound to Godot's " + label.utf8().get_data());
