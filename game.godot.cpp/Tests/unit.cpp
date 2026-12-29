@@ -95,7 +95,7 @@ ControlScheme base_scheme() {
 ControlScheme scheme() {
     auto result = base_scheme();
     result.strafe_dead_zone = 0.15f;
-    using D = StickDirection;
+    using D = StrafeStickDirection;
     for (const auto &[direction, key] : {std::pair{D::LEFT, PhysicalKey::KEY_A},
                                          {D::RIGHT, PhysicalKey::KEY_D},
                                          {D::UP, PhysicalKey::SPACE},

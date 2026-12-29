@@ -175,7 +175,7 @@ def test_control_labels_cover_every_physical_input():
         "MouseButton",
         "PadButton",
         "AimStickAxes",
-        "StickDirection",
+        "StrafeStickDirection",
         "TriggerAxis",
     ):
         captions = labels.pop(name)

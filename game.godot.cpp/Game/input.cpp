@@ -463,8 +463,8 @@ void FlightInput::resize(sim::Session &s, godot::Vector2 viewport, godot::Vector
 }
 
 namespace {
-float component(godot::Vector2 strafe, model::StickDirection direction) {
-    using D = model::StickDirection;
+float component(godot::Vector2 strafe, model::StrafeStickDirection direction) {
+    using D = model::StrafeStickDirection;
     switch (direction) {
     case D::LEFT:
         return -strafe.x;

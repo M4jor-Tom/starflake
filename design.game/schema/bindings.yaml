@@ -39,7 +39,7 @@ classes:
         range: PadButton
       left_stick:
         description: Direction of proportional strafe input.
-        range: StickDirection
+        range: StrafeStickDirection
       stick:
         description: Absolute right-stick aim calibration.
         range: AimStick

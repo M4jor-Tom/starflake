@@ -16,7 +16,7 @@ MouseButton:
   left: click
 AimStickAxes:
   right: Right stick
-StickDirection:
+StrafeStickDirection:
   left: LS left
   right: LS right
   up: LS up

@@ -137,7 +137,7 @@ Binding xbox_binding(const Json &value, const std::string &path) {
     result.device = InputDevice::XBOX;
     only(value, path, {"device", "pad_button", "stick", "trigger", "left_stick"});
     if (value.contains("left_stick"))
-        result.left_stick = choice<StickDirection>(value, "left_stick", path);
+        result.left_stick = choice<StrafeStickDirection>(value, "left_stick", path);
     if (value.contains("pad_button"))
         result.pad_button = choice<PadButton>(value, "pad_button", path);
     if (value.contains("stick"))

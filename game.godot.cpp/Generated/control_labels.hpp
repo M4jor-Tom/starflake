@@ -33,12 +33,12 @@ constexpr const char* caption(model::AimStickAxes input) {
     }
     throw std::invalid_argument("unknown control");
 }
-constexpr const char* caption(model::StickDirection input) {
+constexpr const char* caption(model::StrafeStickDirection input) {
     switch (input) {
-    case model::StickDirection::LEFT: return "LS left";
-    case model::StickDirection::RIGHT: return "LS right";
-    case model::StickDirection::UP: return "LS up";
-    case model::StickDirection::DOWN: return "LS down";
+    case model::StrafeStickDirection::LEFT: return "LS left";
+    case model::StrafeStickDirection::RIGHT: return "LS right";
+    case model::StrafeStickDirection::UP: return "LS up";
+    case model::StrafeStickDirection::DOWN: return "LS down";
     }
     throw std::invalid_argument("unknown control");
 }

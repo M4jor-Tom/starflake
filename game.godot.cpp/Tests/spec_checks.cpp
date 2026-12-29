@@ -71,7 +71,7 @@ void design_values(const Documents &files, const Catalog &catalog) {
     check(aim->bindings[0].relative_vh_per_unit == 1.f / 720);
     check(spec.controls.actions.size() == 16);
     check(spec.controls.strafe_dead_zone == 0.15f);
-    check(spec.controls.actions.at(12).bindings.at(1).left_stick == StickDirection::LEFT);
+    check(spec.controls.actions.at(12).bindings.at(1).left_stick == StrafeStickDirection::LEFT);
     check(aim->bindings[1].stick->axes == AimStickAxes::RIGHT);
     check(fire.bindings.at(1).pad_button == PadButton::LEFT_STICK_CLICK);
     check(fire.bindings.at(2).pad_button == PadButton::RIGHT_STICK_CLICK);

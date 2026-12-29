@@ -72,30 +72,30 @@ struct PilotShip;
 struct RaiderShip;
 
 /// One direction of the left stick, after radial drift rejection.
-enum class StickDirection {
+enum class StrafeStickDirection {
     LEFT,
     RIGHT,
     UP,
     DOWN
 };
 
-/// Convert StickDirection to its string representation.
-inline const char* to_string(StickDirection value) {
+/// Convert StrafeStickDirection to its string representation.
+inline const char* to_string(StrafeStickDirection value) {
     switch (value) {
-        case StickDirection::LEFT: return "left";
-        case StickDirection::RIGHT: return "right";
-        case StickDirection::UP: return "up";
-        case StickDirection::DOWN: return "down";
+        case StrafeStickDirection::LEFT: return "left";
+        case StrafeStickDirection::RIGHT: return "right";
+        case StrafeStickDirection::UP: return "up";
+        case StrafeStickDirection::DOWN: return "down";
     }
     return "unknown";
 }
 
-/// Parse a string into StickDirection. Returns false if the string is not a valid value.
-inline bool from_string(const char* str, StickDirection& out) {
-    if (std::strcmp(str, "left") == 0) { out = StickDirection::LEFT; return true; }
-    if (std::strcmp(str, "right") == 0) { out = StickDirection::RIGHT; return true; }
-    if (std::strcmp(str, "up") == 0) { out = StickDirection::UP; return true; }
-    if (std::strcmp(str, "down") == 0) { out = StickDirection::DOWN; return true; }
+/// Parse a string into StrafeStickDirection. Returns false if the string is not a valid value.
+inline bool from_string(const char* str, StrafeStickDirection& out) {
+    if (std::strcmp(str, "left") == 0) { out = StrafeStickDirection::LEFT; return true; }
+    if (std::strcmp(str, "right") == 0) { out = StrafeStickDirection::RIGHT; return true; }
+    if (std::strcmp(str, "up") == 0) { out = StrafeStickDirection::UP; return true; }
+    if (std::strcmp(str, "down") == 0) { out = StrafeStickDirection::DOWN; return true; }
     return false;
 }
 
@@ -814,7 +814,7 @@ struct Binding {
     /// A digital Xbox control.
     std::optional<PadButton> pad_button = std::nullopt;
     /// Direction of proportional strafe input.
-    std::optional<StickDirection> left_stick = std::nullopt;
+    std::optional<StrafeStickDirection> left_stick = std::nullopt;
     /// Absolute right-stick aim calibration.
     std::optional<AimStick> stick = std::nullopt;
     /// Analogue trigger calibration.

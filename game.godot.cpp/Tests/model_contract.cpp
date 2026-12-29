@@ -33,7 +33,7 @@ static_assert(std::is_same_v<decltype(SessionRules::starting_ship_blueprint), Sh
 static_assert(std::is_same_v<decltype(CameraRig::offset), Vector3D>);
 static_assert(same<decltype(ControlScheme::steering), Steering>);
 static_assert(same<decltype(ControlScheme::strafe_dead_zone), float>);
-static_assert(same<decltype(Binding::left_stick), std::optional<StickDirection>>);
+static_assert(same<decltype(Binding::left_stick), std::optional<StrafeStickDirection>>);
 static_assert(same<decltype(Binding::relative_vh_per_unit), std::optional<float>>);
 static_assert(same<decltype(Binding::pad_button), std::optional<PadButton>>);
 static_assert(same<decltype(Binding::stick), std::optional<AimStick>>);
