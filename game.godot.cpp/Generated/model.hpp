@@ -826,7 +826,7 @@ struct Binding {
 struct ControlScheme {
     /// Two-axis proportional steering in viewport-height units.
     Steering steering;
-    /// Left-stick radial dead zone, strictly below full travel.
+    /// How far an analog control can move from center without causing the ship to strafe, as a fraction of full travel. Must be less than 1. This setting does not apply to keys or buttons.
     float strafe_dead_zone;
     /// The input actions, each with its default bindings.
     std::vector<ControlAction> actions = {};

@@ -27,7 +27,10 @@ classes:
         required: true
         inlined: true
       strafe_dead_zone:
-        description: Left-stick radial dead zone, strictly below full travel.
+        description: >-
+          How far an analog control can move from center without causing the ship
+          to strafe, as a fraction of full travel. Must be less than 1.
+          This setting does not apply to keys or buttons.
         range: float
         required: true
         minimum_value: 0
