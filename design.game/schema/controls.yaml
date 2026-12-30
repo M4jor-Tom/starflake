@@ -26,6 +26,15 @@ classes:
         range: Steering
         required: true
         inlined: true
+      strafe_dead_zone:
+        description: >-
+          How far an analog control can move from center without causing the ship
+          to strafe, as a fraction of full travel. Must be less than 1.
+          This setting does not apply to keys or buttons.
+        range: float
+        required: true
+        minimum_value: 0
+        maximum_value: 1
       actions:
         description: The input actions, each with its default bindings.
         range: ControlAction

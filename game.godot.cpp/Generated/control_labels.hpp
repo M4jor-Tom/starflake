@@ -12,6 +12,9 @@ constexpr const char* caption(model::PhysicalKey input) {
     case model::PhysicalKey::KEY_Q: return "Q";
     case model::PhysicalKey::KEY_E: return "E";
     case model::PhysicalKey::KEY_J: return "J";
+    case model::PhysicalKey::KEY_A: return "A";
+    case model::PhysicalKey::KEY_D: return "D";
+    case model::PhysicalKey::CTRL: return "Ctrl";
     case model::PhysicalKey::SPACE: return "Space";
     case model::PhysicalKey::TAB: return "Tab";
     case model::PhysicalKey::ESCAPE: return "Esc";
@@ -27,6 +30,15 @@ constexpr const char* caption(model::MouseButton input) {
 constexpr const char* caption(model::AimStickAxes input) {
     switch (input) {
     case model::AimStickAxes::RIGHT: return "Right stick";
+    }
+    throw std::invalid_argument("unknown control");
+}
+constexpr const char* caption(model::StrafeStickDirection input) {
+    switch (input) {
+    case model::StrafeStickDirection::LEFT: return "LS left";
+    case model::StrafeStickDirection::RIGHT: return "LS right";
+    case model::StrafeStickDirection::UP: return "LS up";
+    case model::StrafeStickDirection::DOWN: return "LS down";
     }
     throw std::invalid_argument("unknown control");
 }

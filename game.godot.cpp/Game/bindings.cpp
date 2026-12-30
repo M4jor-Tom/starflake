@@ -14,6 +14,8 @@ std::string label(const model::Binding &binding, const KeyLabels &labels) {
         return caption(*binding.button);
     if (binding.stick)
         return caption(binding.stick->axes);
+    if (binding.left_stick)
+        return caption(*binding.left_stick);
     if (binding.trigger)
         return caption(binding.trigger->axis);
     if (binding.pad_button)
@@ -21,8 +23,8 @@ std::string label(const model::Binding &binding, const KeyLabels &labels) {
     if (!binding.key)
         throw std::invalid_argument("controls.json: binding without an input");
     const auto key = *binding.key;
-    if (key == model::PhysicalKey::SPACE || key == model::PhysicalKey::TAB ||
-        key == model::PhysicalKey::ESCAPE)
+    if (key == model::PhysicalKey::CTRL || key == model::PhysicalKey::SPACE ||
+        key == model::PhysicalKey::TAB || key == model::PhysicalKey::ESCAPE)
         return caption(key);
     const auto found = labels.find(key);
     return found == labels.end() ? caption(key) : found->second;

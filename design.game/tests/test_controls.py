@@ -4,7 +4,7 @@ import math
 from copy import deepcopy
 
 import pytest
-from test_gamepad import xbox_error
+from test_gamepad import HOLDS, STRAFES, xbox_error
 from test_spec import errors, load
 
 
@@ -37,6 +37,7 @@ def test_controls_are_valid():
         "menu_up",
         "menu_down",
         "menu_confirm",
+        *STRAFES,
     ]
     assert stick_error(controls["steering"]) is None
     assert xbox_error(controls) is None
@@ -117,13 +118,17 @@ def test_action_without_binding_is_rejected():
     assert errors(scheme, "ControlScheme") != []
 
 
-def test_space_is_reserved_and_left_click_fires():
-    actions = load("controls")["actions"]
-    for action in actions:
-        for binding in action["bindings"]:
-            assert binding.get("key") != "Space"
-    fire = next(a for a in actions if a["id"] == "fire")
-    assert {"device": "mouse", "button": "left"} in fire["bindings"]
+def test_strafe_bindings():
+    controls = load("controls")
+    actions = {a["id"]: a for a in controls["actions"]}
+    for name, key in zip(STRAFES, ("KeyA", "KeyD", "Space", "Ctrl"), strict=True):
+        assert name in actions
+        assert actions[name]["kind"] == "hold"
+        assert actions[name]["bindings"] == [
+            {"device": "keyboard", "key": key},
+            {"device": "xbox", "left_stick": name.removeprefix("strafe_")},
+        ]
+    assert controls["strafe_dead_zone"] == 0.15
 
 
 def test_point_is_an_action():
@@ -143,9 +148,7 @@ def test_steer_aim_prompt_is_a_binding_token():
 
 
 def action_error(scheme):
-    expected = dict.fromkeys(
-        ("thrust", "reverse", "roll_left", "roll_right", "fire"), "hold"
-    )
+    expected = dict.fromkeys(HOLDS, "hold")
     expected.update(
         dict.fromkeys(
             ("next_target", "jump", "pause", "menu_up", "menu_down", "menu_confirm"),

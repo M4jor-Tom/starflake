@@ -190,9 +190,12 @@ void binding_checks() {
     stick_session_checks();
     const auto s = fixture::start();
     const auto &controls = s.spec().controls;
-    const sim::Labels defaults{{"thrust", "W"},     {"reverse", "S"},  {"roll_left", "Q"},
-                               {"roll_right", "E"}, {"fire", "click"}, {"next_target", "Tab"},
-                               {"jump", "J"},       {"pause", "Esc"},  {"steer_aim", "Mouse"}};
+    const sim::Labels defaults{
+        {"thrust", "W"},        {"reverse", "S"},      {"roll_left", "Q"},
+        {"roll_right", "E"},    {"fire", "click"},     {"next_target", "Tab"},
+        {"jump", "J"},          {"pause", "Esc"},      {"steer_aim", "Mouse"},
+        {"strafe_left", "A"},   {"strafe_right", "D"}, {"strafe_up", "Space"},
+        {"strafe_down", "Ctrl"}};
     require(game::binding_labels(controls, {}) == defaults, "all headless defaults");
     const auto labels = game::binding_labels(controls, {{model::PhysicalKey::KEY_W, "Z"}});
     require(labels.at("thrust") == "Z", "physical layout");
@@ -204,6 +207,9 @@ void binding_checks() {
     require(pad.at("menu_confirm") == "A", "active confirm label");
     require(pad.at("steer_aim") == "Right stick", "point binding label");
     require(pad.at("jump") == "D-pad up", "active jump label");
+    require(pad.at("strafe_left") == "LS left" && pad.at("strafe_right") == "LS right" &&
+                pad.at("strafe_up") == "LS up" && pad.at("strafe_down") == "LS down",
+            "left stick directions are distinct from stick clicks");
     require(pad.at("thrust") == "RT" && pad.at("reverse") == "LT" && pad.at("roll_left") == "LB" &&
                 pad.at("roll_right") == "RB" && pad.at("pause") == "Menu" &&
                 pad.at("next_target") == "D-pad right",

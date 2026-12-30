@@ -57,6 +57,10 @@ void shipped_readouts() {
                              {"reverse", "S"},
                              {"roll_left", "Q"},
                              {"roll_right", "E"},
+                             {"strafe_left", "A"},
+                             {"strafe_right", "D"},
+                             {"strafe_up", "Space"},
+                             {"strafe_down", "Ctrl"},
                              {"fire", "click"},
                              {"next_target", "Tab"},
                              {"jump", "J"},
@@ -72,9 +76,9 @@ void shipped_readouts() {
     require(text(s, "jump_route_fuel_short") == "Jump to Alpha Centauri: 60 more fuel needed",
             "fuel short line");
     require(text(s, "counts") == "Asteroids 10  ·  Raiders 2  ·  Fuel pods 0", "counts line");
-    require(text(s, "controls_help") ==
-                "W/S thrust  ·  Pointer steer/aim  ·  Q/E roll  ·  click fire  ·  "
-                "Tab next jump target  ·  J jump  ·  Esc pause",
+    require(text(s, "controls_help") == "W/S thrust  ·  Pointer steer/aim  ·  Q/E roll  ·  A/D "
+                                        "Space/Ctrl strafe\nclick fire  ·  "
+                                        "Tab next jump target  ·  J jump  ·  Esc pause",
             "injected binding labels");
     s.pilot().fuel = model::Amount{60};
     require(text(s, "jump_route_ready") == "Jump to Alpha Centauri: READY, press J", "ready line");
