@@ -1,6 +1,12 @@
 # Starflake
 
-A solo space game for x86-64 or ARM64 Linux with Nix flakes. Launch it:
+A solo space game for Windows x64 and Linux x86-64 or ARM64.
+
+**Windows:** Download `Starflake-Windows-x64` from the artifacts of a
+[successful Test run on master](https://github.com/M4jor-Tom/starflake/actions/workflows/test.yaml?query=branch%3Amaster+event%3Apush+is%3Asuccess).
+Extract the whole ZIP and run `Starflake.exe` alongside its `.pck` and DLLs.
+
+**Linux:** Launch with Nix flakes:
 
 ```sh
 nix run .
@@ -106,9 +112,9 @@ boot "$id" "$PWD#game-test"
 ```
 
 CI runs `just test` on x86-64 and, on native x86-64 and ARM64 runners, the
-full flake check, a package build and that graphical check. Every job is
-mandatory. An x86-64 host does not check ARM64: its native build and launch
-are CI results, not local ones.
+full flake check, a package build and that graphical check. The Windows x64
+job builds the C++ extension, exports with Godot and runs the production
+smoke test headlessly before uploading the game. Every job is mandatory.
 
 ## Report a problem
 

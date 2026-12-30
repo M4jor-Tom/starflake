@@ -70,3 +70,83 @@ jobs:
           }
           boot --production "$PWD"
           boot "$id" "$PWD#game-test"
+
+  windows:
+    name: Windows x64
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository  # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check out godot-cpp at the game.godot.cpp/toolchain.nix pin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: godotengine/godot-cpp
+          ref: 7d69bf214ce5f4bd2a75ce9047f606bdd536e679
+          path: godot-cpp
+          persist-credentials: false
+
+      - name: Build the editor and release extensions with MinGW
+        env:
+          CXX: g++
+        run: |
+          url=https://github.com/nlohmann/json/releases/download/v3.12.0
+          curl -fsSL --retry 3 -O "$url/json.tar.xz"
+          sha=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+          echo "$sha  json.tar.xz" | sha256sum -c -
+          cmake -E tar xf json.tar.xz
+          cmake -S json -B json-build -G Ninja -DJSON_BuildTests=OFF
+          root=$(cygpath -m "$PWD")
+          cmake --install json-build --prefix "$root/deps"
+          export GODOT_CPP="$root/godot-cpp"
+          for mode in debug release; do
+            cmake -S game.godot.cpp -B "$mode" -G Ninja \
+              -DCMAKE_PREFIX_PATH="$root/deps" \
+              -DCMAKE_BUILD_TYPE="${mode^}" -DGODOTCPP_TARGET="template_$mode"
+            cmake --build "$mode" --target starflake --parallel 4
+          done
+
+      - name: Install Godot and matching Windows export templates
+        run: |
+          url=https://github.com/godotengine/godot/releases/download
+          base="$url/4.7.2-stable/Godot_v4.7.2-stable"
+          curl -fsSL --retry 3 -o editor.zip "${base}_win64.exe.zip"
+          sha=731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953
+          echo "$sha  editor.zip" | sha256sum -c -
+          7z x editor.zip -oeditor
+          curl -fsSL --retry 3 -o templates.tpz "${base}_export_templates.tpz"
+          sha=f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011
+          echo "$sha  templates.tpz" | sha256sum -c -
+          touch editor/_sc_
+          7z e -tzip templates.tpz 'templates/windows_*_x86_64*.exe' \
+            -oeditor/editor_data/export_templates/4.7.2.stable
+
+      - name: Export and boot the production package
+        run: |
+          project=game.godot.cpp
+          mkdir -p dist "$project/.godot"
+          echo res://starflake.gdextension >"$project/.godot/extension_list.cfg"
+          godot=editor/Godot_v4.7.2-stable_win64.exe
+          "$godot" --headless --path "$project" --import 2>&1 | tee import.log
+          "$godot" --headless --path "$project" \
+            --export-release 'Windows x86_64' ../dist/Starflake.exe \
+            2>&1 | tee export.log
+          if grep -F ERROR import.log export.log; then exit 1; fi
+          test -s dist/Starflake.pck
+          test -s dist/libstarflake.template_release.x86_64.dll
+          bash "$project/tools/boot-check.sh" --production -- \
+            "$PWD/dist/Starflake.exe" --headless
+
+      - name: Upload Windows game  # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Starflake-Windows-x64
+          path: dist/
+          if-no-files-found: error

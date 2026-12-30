@@ -66,4 +66,5 @@ target_link_libraries(starflake PRIVATE godot::cpp)
 get_target_property(arch godot-cpp GODOTCPP_ARCH)
 set_target_properties(starflake PROPERTIES
     OUTPUT_NAME "starflake.${GODOTCPP_TARGET}.${arch}"
-    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/bin")
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/bin"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/bin")
